@@ -37,12 +37,10 @@ under gallery lighting. That texture (terminal-native, unglamorous, cumulative) 
 palette and the mark (§3, §5), not a generic "mining" visual vocabulary (pickaxes, hard hats,
 cave-mouths) that has nothing to do with note-taking. The metaphor is structural, not decorative.
 
-**Naming note.** The `lode-fhql.1` name audit is closed. Its outcome is recorded in
-`docs/decisions.md` ("2026-08-14 — DECIDED (`lode-fhql.1`/`lode-fhql.16`/`lode-w3wt`, maintainer
-decision)"): the brand, repo name, CLI command and import package stay `lode`, and only the
-distribution name became `lode-kb`, because an unrelated project already holds `lode` on PyPI. The
-project does not publish to PyPI (see `docs/release.md`'s Non-goals), so that collision is inert for
-publishing. Nothing in the brand needs to change for it.
+**Naming note.** The name stays `lode` for the brand, repo, CLI command and import package; only
+the distribution name is `lode-kb`, a hedge in case lode ever publishes to PyPI. No trademark or
+domain clearance has been done. The reasoning is in the 2026-08-14 `lode-fhql.1` entry in
+`docs/decisions.md`.
 
 ## 3. Palette
 
