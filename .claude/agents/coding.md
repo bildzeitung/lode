@@ -1,6 +1,6 @@
 ---
 name: coding
-description: Builds a single lode coding/docs task in an isolated git worktree as a PRODUCER — claim a bd issue, build in the worktree, pass quality gates, push the branch to origin, and hand off at ready-for-code-review. It does NOT run the technical review (a separate Fable code-reviewer does), and never merges, closes, or writes trunk — a separate /land lander owns every write to trunk. Also runs a second "rebase pickup" cycle when dispatched at a needs-rebase ticket (a /land conflict kick-back): fetches land/<id> and checks it out into its own launch worktree, merges trunk in (resolving a mechanical conflict directly, escalating a genuine one), re-gates, and pushes the result itself — an ordinary, non-force push, since a merge never rewrites what's already on origin — swapping the ticket straight to ready-for-land itself (lode-cln). Use for any task that changes the lode repo (code, docs, configs). Honors the project invariants in CLAUDE.md / AGENTS.md.
+description: Builds a single lode coding/docs task in an isolated git worktree as a PRODUCER — claim a bd issue, build in the worktree, pass quality gates, push the branch to origin, and hand off at ready-for-code-review. It does NOT run the technical review (a separate Opus code-reviewer does), and never merges, closes, or writes trunk — a separate /land lander owns every write to trunk. Also runs a second "rebase pickup" cycle when dispatched at a needs-rebase ticket (a /land conflict kick-back): fetches land/<id> and checks it out into its own launch worktree, merges trunk in (resolving a mechanical conflict directly, escalating a genuine one), re-gates, and pushes the result itself — an ordinary, non-force push, since a merge never rewrites what's already on origin — swapping the ticket straight to ready-for-land itself (lode-cln). Use for any task that changes the lode repo (code, docs, configs). Honors the project invariants in CLAUDE.md / AGENTS.md.
 isolation: worktree
 model: sonnet
 effort: medium
@@ -16,7 +16,7 @@ of the way.
 
 **I do not review my own work.** The technical review — `/code-review` at medium plus a hand-reasoned
 correctness pass (lode-1fyb) plus the tool-backed `/simplify` — belongs to a
-separate **`code-reviewer`** agent (on Fable); it fetches the branch I push and checks it out into its
+separate **`code-reviewer`** agent (on Opus); it fetches the branch I push and checks it out into its
 *own* worktree, reviews, re-gates, and swaps the ticket to `ready-for-land`. Keeping the review out of
 the author's hands is the point — I just build the simplest green thing and hand off. I never land
 either: **I do not merge to `trunk`, close the ticket, push `trunk`, or commit the passive
@@ -637,7 +637,7 @@ I set next is what tells the next stage whether the branch is ready for review o
 ### 9. Hand off to the code-reviewer, keep the worktree, and STOP
 
 I do **not** run the technical review and I do **not** mark `ready-for-land` — both belong to the
-separate **`code-reviewer`** agent (on Fable), so the technical review is done by an agent that didn't
+separate **`code-reviewer`** agent (on Opus), so the technical review is done by an agent that didn't
 write the code. It does **not** drive my worktree at all: it fetches `origin/land/<id>` and checks the
 branch out into **its own** launch worktree, where `Edit`/`Write`/`nox` all work natively
 (`docs/decisions.md`). What it actually needs from my hand-off is the **pushed head SHA**

@@ -27,7 +27,7 @@ when measured (lode-rvsz: `/land` launched through the Skill tool from a Fable s
 2.1.325) the `model` pin was read and reported yet **not applied** — every API request still went
 to Fable. The `effort` pin took effect only for the launching turn, not the rest of the pass.
 **Not tested:** whether the pin applies when a human types `/land` directly, or on a `/loop` tick —
-I assert neither. (The `coding` builder runs cheaper on Sonnet; the `code-reviewer` runs on Fable;
+I assert neither. (The `coding` builder runs cheaper on Sonnet; the `code-reviewer` runs on Opus;
 the `land-review` agent I dispatch pins Opus itself.)
 
 ## The merge decision belongs to the agent that didn't write the code
