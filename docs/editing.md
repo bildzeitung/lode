@@ -279,14 +279,11 @@ line, checked against `textual` 8.2.8); MD018 is dropped from v1; inline code sp
 indented code and block-quoted fences are accepted false positives; MD022 underlines the `#` run of
 a heading with no text, and a whitespace-only line counts as blank.
 
-**Decided (`lode-xq83g`, maintainer, 2026-11-28).** Two edges of caret handling stay as built; no
-code change. A bare `#` typed directly under a non-blank line is underlined by MD022, and the
-underline goes if the next keystroke makes the line a non-heading (`#1234`); this is intended,
-since MD022 stays cursor-blind and only MD009 reads the caret (`lode-kgg0h`). If the line stays a
-heading (`# `), the underline stays, correctly. MD009's caret exemption still applies while the
-body has no focus; this is intended, since the caret is still at the end of the run and typing
-resumes there. A bare `#` typed directly above a non-blank line flashes the same way; the ruling
-named only the case below, so this is a reviewer note, not part of it.
+**Decided (`lode-xq83g`, maintainer, 2026-11-28).** Two edges of caret handling stay as built, both
+intended. A bare `#` typed directly under a non-blank line is underlined by MD022 until a keystroke
+makes the line a non-heading (`#1234`), since MD022 stays cursor-blind and only MD009 reads the
+caret (`lode-kgg0h`). MD009's caret exemption still applies while the body has no focus, since the
+caret is still at the end of the run and typing resumes there.
 
 **Screen set.** `EditScreen` and `CaptureScreen` bodies only; the read-only `VersionViewScreen`
 and `SnapshotViewerScreen` bodies stay clean. Wiring: a `TextArea` subclass in its **own module**
