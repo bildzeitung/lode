@@ -61,14 +61,13 @@ to `#5A4FCF`, but `dark_goldenrod` is deliberately *not* the closest to `#C08A3E
 256-colour value is what a terminal surface uses; do not "correct" it toward the hex.
 "Terminal-safe" here means the **256-colour xterm
 palette** (`\e[38;5;Nm`), not the 16-colour ANSI set — the lesson of `lode-lab1` and `lode-dmbc`,
-recorded in the `lode-dmbc` entry of [decisions.md](decisions.md) (its `lode-d0az7` update): in
-the TUI, Textual replaces an ANSI-named colour (indices 0–15) with one from its own ANSI theme
-before drawing it, unless the selected theme is one of Textual's ANSI themes (`ansi-dark`,
-`ansi-light`), which leave it to the terminal's theme. Either way the colour is not lode's to tune
-(the original note-body magenta, index 5, read as harsh with no way to soften it). 256-colour names
-keep their fixed xterm values and need no truecolor. Checked headless only; not checked against a
-real terminal driver or a terminal without truecolor, where the terminal's own palette may matter
-again.
+recorded in the `lode-dmbc` entry of `docs/decisions.md` (its `lode-d0az7` update): in the TUI,
+Textual replaces an ANSI-named colour (indices 0–15) with one from its own ANSI theme before
+drawing it, unless the selected theme is one of Textual's ANSI themes (`ansi-dark`, `ansi-light`),
+which leave it to the terminal's theme. Either way the colour is not lode's to tune (the original
+note-body magenta, index 5, read as harsh with no way to soften it). 256-colour names keep their
+fixed xterm values and need no truecolor. Checked headless only; not checked against a real
+terminal driver or a terminal without truecolor, where the terminal's own palette may matter again.
 
 | Role | Hex (web) | 256-colour name (TUI) | xterm index |
 |---|---|---|---|
