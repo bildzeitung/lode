@@ -167,7 +167,7 @@ def test_markdown_text_area_uses_markdown_language_when_grammar_present() -> Non
 # ---------------------------------------------------------------------------
 # Note-body markdown palette (lode-lab1, retuned lode-dmbc). MAINTAINER
 # DECISION: colour only, and every value in the 256-colour range rather than
-# the terminal-themed standard 16.
+# the standard 16 ANSI colours.
 # ---------------------------------------------------------------------------
 
 
@@ -189,7 +189,7 @@ def test_note_body_syntax_styles_is_exactly_the_declared_palette() -> None:
     }
 
 
-def test_note_body_palette_avoids_the_terminal_themed_standard_16() -> None:
+def test_note_body_palette_avoids_the_ansi_standard_16() -> None:
     """Every colour resolves outside indices 0-15 (lode-dmbc).
 
     The original ``"magenta"`` was index 5, inside the range Textual's
