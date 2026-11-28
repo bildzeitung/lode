@@ -76,13 +76,13 @@ from lode.tui.widgets.lint_text_area import LintTextArea
 #:
 #: MAINTAINER DECISION (lode-lab1 notes, revised lode-dmbc): colour only -- no
 #: bold, no background tint. Every value sits in the 256-colour range rather
-#: than the standard 16: under every theme except ansi-dark and ansi-light
-#: (which turn it off), Textual's ANSIToTruecolor filter replaces an ANSI-named
-#: colour with one from Textual's own ANSI theme, so the original ``"magenta"``
-#: (index 5) became #f4005f under the default dark theme, which read as harsh
-#: and gave no way to soften it. 256-colour names keep their fixed xterm
-#: values, so hex was not needed. Not checked: a terminal without truecolor,
-#: where the terminal's own palette may matter again.
+#: than the standard 16: Textual's ANSIToTruecolor filter swaps an ANSI-named
+#: colour for one from its own ANSI theme (unless the theme is ansi-dark or
+#: ansi-light, which leave it to the terminal), so the original ``"magenta"``
+#: (index 5) drew as a harsh #f4005f under the default dark theme, with no way
+#: to soften it. 256-colour names keep their fixed xterm values, so hex was not
+#: needed. Checked headless only; not checked against a real terminal driver or
+#: a terminal without truecolor (docs/decisions.md, lode-dmbc entry).
 #:
 #: * ``text.literal`` -- lode-76go's spike confirmed this carries a whole-line
 #:   span on every line of a fenced code block (delimiters, info string, and

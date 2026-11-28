@@ -60,17 +60,15 @@ to `#5A4FCF`, but `dark_goldenrod` is deliberately *not* the closest to `#C08A3E
 `light_salmon3`, which reads pink rather than metallic). Where the two disagree, the named
 256-colour value is what a terminal surface uses; do not "correct" it toward the hex.
 "Terminal-safe" here means the **256-colour xterm
-palette** (`\e[38;5;Nm`), not the 16-colour ANSI set — the lesson already learned and recorded in
-`src/lode/tui/screens/_markdown_area.py` (`lode-lab1`, retuned `lode-dmbc`): in the TUI, under
-every theme except `ansi-dark` and `ansi-light`, Textual replaces an ANSI-named colour (indices
-0–15) with one from its own ANSI theme before drawing it (its `ANSIToTruecolor` filter; checked
-headless under `run_test`), so a colour picked there is Textual's choice, not lode's (the original
-note-body magenta, ANSI index 5, came out as `#f4005f` under the default dark theme and read as
-harsh with no way to soften it). `ansi-dark` and `ansi-light`, selectable through `[tui.theme]`,
-turn the filter off, and ANSI names then go to the terminal, whose theme picks the colour.
-256-colour names keep their fixed xterm values and need no truecolor. Not checked: a real terminal
-driver, or a terminal without truecolor, where the terminal's own palette may matter again. The CLI
-is different: it writes through a rich `Console`, so ANSI names there do follow the terminal theme.
+palette** (`\e[38;5;Nm`), not the 16-colour ANSI set — the lesson of `lode-lab1` and `lode-dmbc`,
+recorded in the `lode-dmbc` entry of [decisions.md](decisions.md) (its `lode-d0az7` update): in
+the TUI, Textual replaces an ANSI-named colour (indices 0–15) with one from its own ANSI theme
+before drawing it, unless the selected theme is one of Textual's ANSI themes (`ansi-dark`,
+`ansi-light`), which leave it to the terminal's theme. Either way the colour is not lode's to tune
+(the original note-body magenta, index 5, read as harsh with no way to soften it). 256-colour names
+keep their fixed xterm values and need no truecolor. Checked headless only; not checked against a
+real terminal driver or a terminal without truecolor, where the terminal's own palette may matter
+again.
 
 | Role | Hex (web) | 256-colour name (TUI) | xterm index |
 |---|---|---|---|
