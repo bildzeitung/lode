@@ -1,5 +1,6 @@
 ---
 name: comment-audit
+model: fable
 description: Sequence a comment quality pass on lode source — comment-auditor (report-only findings) → human veto seam → comment-groomer (applies surviving findings, comment-lines-only). Thin orchestrator; the taxonomy and rubric live solely in the agent files. Examples — "/comment-audit" (current branch's diff), "/comment-audit land/lode-abc", "/comment-audit lode/tui/", "/comment-audit docs/".
 ---
 
