@@ -162,11 +162,16 @@ def _sources_gate_lib(text: str) -> bool:
 
 
 def _consumers() -> list[Path]:
-    """Every tracked .sh that sources gate-lib.sh -- discovered, never listed."""
+    """Every tracked .sh that sources gate-lib.sh -- discovered, never listed.
+
+    Tracked .sh in any directory are read, but `_sources_gate_lib` recognises only the
+    `$(dirname "$0")/gate-lib.sh` form the library's Usage prescribes for scripts/*.sh, so
+    a consumer outside scripts/ that reaches the library by another path is not found.
+    """
     return sorted(
         p
         for p in (REPO_ROOT / name for name in tracked_paths("*.sh"))
-        if p.name != "gate-lib.sh" and _sources_gate_lib(p.read_text())
+        if p != GATE_LIB and _sources_gate_lib(p.read_text())
     )
 
 
@@ -455,8 +460,8 @@ def test_escalate_unless_content_returns_0_on_rc_1_in_both_consumer_regimes(
 
 def test_the_consumer_sweep_discovers_something():
     """Guards the sweeps below against silently passing on an empty set -- a
-    glob that stops matching (renamed directory, changed suffix) would make
-    every parametrized test vanish rather than fail."""
+    discovery that stops matching (changed suffix, drifted source form) would
+    make every parametrized test vanish rather than fail."""
     assert CONSUMERS, "no gate-lib.sh consumers discovered among tracked .sh files"
 
 

@@ -67,7 +67,7 @@ def _consumers() -> list[Path]:
     return sorted(
         p
         for p in (REPO_ROOT / name for name in tracked_paths("*.sh"))
-        if p.name != LIB_NAME
+        if p != LIB
         and any(LIB_NAME in ln for ln in _non_comment_lines(p.read_text()))
     )
 
@@ -79,7 +79,7 @@ def test_the_library_has_consumers_at_all() -> None:
     """Non-vacuity for every sweep below: an over-tight discovery predicate would silently
     reduce them all to zero parametrizations, which pytest reports as passing."""
     assert CONSUMERS, (
-        f"no scripts/*.sh discovered as sourcing {LIB_NAME} -- the discovery predicate in "
+        f"no tracked .sh discovered as sourcing {LIB_NAME} -- the discovery predicate in "
         "_consumers() has drifted, and every sweep in this file is now vacuous"
     )
 
