@@ -8378,11 +8378,15 @@ commit is the open decision `lode-3qi40`. The second: the `bd`-generated Session
 in `CLAUDE.md` and `AGENTS.md` says "Run quality gates (if code changed)"; `bd init` regenerates
 that block, and its own text puts it below repository instructions.
 
-**Update (lode-rzcvv, 2026-11-28) -- DECIDED (maintainer):** the first exemption is closed, option A of
-`lode-3qi40`. Both places in `.claude/skills/land/SKILL.md` that commit a `MISTAKES.md` entry on `trunk`
-(Section 4's block and the copy under Stop and report) run `nox -t everything-else` after the commit and
-before the push; on red the entry is fixed and re-committed, never pushed red. The "nothing `nox` would
-catch" justification is removed from Section 4.
+**Update (lode-rzcvv, 2026-11-28) -- DECIDED (maintainer):** the first exemption is closed, option
+A of `lode-3qi40`. Both places in `.claude/skills/land/SKILL.md` that commit a `MISTAKES.md` entry
+on `trunk` (Section 4's block and the copy under Stop and report) run `nox -t everything-else`
+after the commit and before the push; nothing is pushed red. The "nothing `nox` would catch"
+justification is removed from Section 4. Two details were added at technical review, not by the
+ruling (which allowed amend or re-commit): a red that names `MISTAKES.md` is fixed by amending the
+entry's commit only, because the Stop and report push accepts exactly one unpushed commit; a red
+that names nothing in `MISTAKES.md` stops the pass unpushed, since editing the entry cannot fix it.
+
 ## Decisions migration: how an entry's status is derived (decided, lode-m4rzt)
 
 Maintainer ruling 2026-11-28, option A of `lode-m4rzt`, raised at `/land`'s review of

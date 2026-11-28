@@ -1266,11 +1266,23 @@ grep -niE "<ticket id>|<mechanism or file at fault>|<a paraphrase of the failure
   Then gate it, in the FOREGROUND, before the push below:
 
   ```bash
+  scripts/assert-main-checkout.sh || exit 1     # gate the checkout that holds the commit (lode-pxyt)
   uv run --frozen nox -t everything-else
   ```
 
-  Red: fix the entry, amend or re-commit it, re-run, then push; never push red. A nonzero exit that
-  is a machine fault (not a finding) is a stop-and-report, as for the Section 3 re-gate.
+  Never push red. **Red, and a failure names `MISTAKES.md`:** fix the entry, fold the fix into the
+  same commit, then re-run the gate above:
+
+  ```bash
+  scripts/assert-main-checkout.sh || exit 1
+  git add MISTAKES.md
+  git commit --amend --no-verify -q --no-edit   # --no-verify: same beads pre-commit hook reason as above
+  git show --stat HEAD   # confirm only MISTAKES.md rode along
+  ```
+
+  **Red, and no failure names `MISTAKES.md`:** the entry did not cause it (a machine fault, or a gate
+  already red on `trunk`), so editing the entry cannot fix it. I do not push: I stop the pass and
+  report the gate output and the entry's text, as for a Section 3 exit 2.
 
   This commit rides in the same push as the reformat commit above and the merge commits already on
   `trunk` — I do not push separately per entry.
@@ -1815,12 +1827,26 @@ git commit --no-verify -q -m "docs: record <short incident name> in MISTAKES.md"
 git show --stat HEAD   # confirm only MISTAKES.md rode along
 ```
 
-Gate it in the FOREGROUND before the push (lode-rzcvv; `linkcheck` reads `MISTAKES.md`). Red: fix the
-entry, amend or re-commit, re-run, then push; never push red.
+Gate it in the FOREGROUND before the push (lode-rzcvv; `linkcheck` reads `MISTAKES.md`):
 
 ```bash
+scripts/assert-main-checkout.sh || exit 1
 uv run --frozen nox -t everything-else
 ```
+
+Never push red. **Red, and a failure names `MISTAKES.md`:** fix the entry and amend it, never a
+second commit (the push below accepts exactly one unpushed commit), then re-run the gate above:
+
+```bash
+scripts/assert-main-checkout.sh || exit 1
+git add MISTAKES.md
+git commit --amend --no-verify -q --no-edit
+git show --stat HEAD   # confirm only MISTAKES.md rode along
+```
+
+**Red, and no failure names `MISTAKES.md`:** the entry did not cause it (a machine fault, perhaps
+the one that stopped this pass, or a gate already red on `trunk`). I do not push; I report the gate
+output and the entry's text.
 
 **This path has no merge push to ride in on — push it myself, right here**, since Section 4's own
 `git push origin trunk` never runs on this path:
