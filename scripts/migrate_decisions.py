@@ -73,6 +73,10 @@ _ID_CHARS = "0123456789abcdefghijklmnopqrstuvwxyz"
 _SLUG_MAX = 60
 
 
+# Source line -> (author date in UTC, commit sha).
+Blame = dict[int, tuple[str, str]]
+
+
 class BlameUnavailable(RuntimeError):
     """Blame dates are needed and cannot be had; the run must not guess."""
 
@@ -354,13 +358,13 @@ def apply_overrides(
     return applied
 
 
-def derive_date(entry: Entry, blame: dict[int, tuple[str, str]] | None) -> None:
+def derive_date(entry: Entry, blame: Blame) -> None:
     """The title's ISO date, else the blame date of the entry's first line."""
     m = _ISO_DATE_RE.search(entry.title)
     if m:
         entry.date, entry.date_source = m.group(0), "title"
         return
-    if blame is None or entry.start_line not in blame:
+    if entry.start_line not in blame:
         raise BlameUnavailable(
             f"entry at line {entry.start_line} has no title date and no blame date"
         )
@@ -368,8 +372,9 @@ def derive_date(entry: Entry, blame: dict[int, tuple[str, str]] | None) -> None:
     entry.date, entry.date_source = date, f"git blame -M -C, commit {sha[:10]}"
 
 
-def git_blame_dates(source: Path) -> dict[int, tuple[str, str]]:
-    """Source line -> (author date in UTC, commit sha) from ``git blame -M -C``.
+def git_blame_dates(source: Path, text: str) -> Blame:
+    """Source line -> (author date in UTC, commit sha) from ``git blame -M -C``;
+    ``text`` is the source as the run reads it.
 
     Raises :class:`BlameUnavailable` when git or the repository is missing, the
     file is untracked, a line is uncommitted (a working-tree date would be
@@ -392,7 +397,7 @@ def git_blame_dates(source: Path) -> dict[int, tuple[str, str]]:
         raise BlameUnavailable(f"cannot run git: {exc}") from exc
     if proc.returncode != 0:
         raise BlameUnavailable(f"git blame {source} failed: {proc.stderr.strip()}")
-    dates: dict[int, tuple[str, str]] = {}
+    dates: Blame = {}
     head = None
     for line in proc.stdout.split("\n"):
         header = _BLAME_HEADER_RE.match(line)
@@ -404,7 +409,7 @@ def git_blame_dates(source: Path) -> dict[int, tuple[str, str]]:
                 raise BlameUnavailable(f"line {final} of {source} is uncommitted")
             when = datetime.fromtimestamp(int(line.split()[1]), tz=UTC)
             dates[final] = (when.strftime("%Y-%m-%d"), sha)
-    lines = len(source.read_text(encoding="utf-8").splitlines())
+    lines = len(text.splitlines())
     if len(dates) != lines:
         raise BlameUnavailable(
             f"git blame numbers {len(dates)} lines of {source}, splitlines {lines}"
@@ -585,9 +590,9 @@ def build_mapping(text: str, entries: list[Entry]) -> list[dict]:
 
 def migrate(
     text: str,
+    blame: Blame,
     overrides: tuple[Override, ...] | None = None,
     rng: random.Random | None = None,
-    blame: dict[int, tuple[str, str]] | None = None,
 ) -> Result:
     preamble_lines, entries = split_entries(text)
     if not entries:
@@ -808,12 +813,12 @@ def main(
     if target.exists() and any(target.iterdir()):
         typer.echo(f"{target} is not empty; refusing to write into it", err=True)
         raise typer.Exit(2)
+    text = source.read_text(encoding="utf-8")
     try:
-        blame = git_blame_dates(source)
         result = migrate(
-            source.read_text(encoding="utf-8"),
+            text,
+            git_blame_dates(source, text),
             rng=random.Random(seed) if seed is not None else None,
-            blame=blame,
         )
     except BlameUnavailable as exc:
         typer.echo(f"blame dates unavailable: {exc}", err=True)
