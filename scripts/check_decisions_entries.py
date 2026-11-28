@@ -53,7 +53,7 @@ def parse_frontmatter(text: str) -> dict[str, str | list[str]]:
 
 
 def load_entries(directory: Path) -> tuple[dict[str, dict], list[str]]:
-    """``{id: {"path", "date", "supersedes", "related"}}`` plus the per-file
+    """``{id: {"path", "supersedes", "related"}}`` plus the per-file
     problems found while loading."""
     entries: dict[str, dict] = {}
     problems: list[str] = []
@@ -69,8 +69,8 @@ def load_entries(directory: Path) -> tuple[dict[str, dict], list[str]]:
         if entry_id in entries:
             problems.append(f"{path.name}: duplicate id {entry_id}")
             continue
-        entries[entry_id] = {"path": path, "date": str(meta.get("date", ""))}
-        if not _DATE_RE.match(entries[entry_id]["date"]):
+        entries[entry_id] = {"path": path}
+        if not _DATE_RE.match(str(meta.get("date", ""))):
             problems.append(f"{path.name}: date must be YYYY-MM-DD")
         if meta.get("status") not in _STATUSES:
             problems.append(f"{path.name}: status must be one of {'|'.join(_STATUSES)}")
@@ -104,7 +104,7 @@ def check_edges(directory: Path) -> list[str]:
                 for t in entry[key]
                 if t not in entries
             ]
-    # A fork fails so that every chain stays linear and has exactly one head.
+    # A fork fails so that every chain has exactly one head.
     problems += [
         f"{entries[old]['path'].name}: superseded by {len(new)} entries"
         f" ({', '.join(new)}); only one may supersede it"

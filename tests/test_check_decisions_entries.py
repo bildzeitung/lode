@@ -42,8 +42,8 @@ def entries(tmp_path: Path) -> Path:
 
 def test_a_passing_supersedes_chain(entries: Path) -> None:
     _entry(entries, "aaaaa")
-    _entry(entries, "bbbbb", supersedes="[aaaaa]", related="[aaaaa]", date="2026-02-01")
-    _entry(entries, "ccccc", supersedes="[bbbbb]", date="2026-03-01")
+    _entry(entries, "bbbbb", supersedes="[aaaaa]", related="[aaaaa]")
+    _entry(entries, "ccccc", supersedes="[bbbbb]")
     assert _gate.check_edges(entries) == []
 
 
