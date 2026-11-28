@@ -466,20 +466,28 @@ def test_both_mistakes_md_filing_sites_run_identical_commands() -> None:
     see `_commands`). The append/commit fence is what carries the drift risk;
     the trailing `git push origin trunk` is genuinely unique to the
     Stop-and-report copy and deliberately outside this pin's scope.
+
+    Each site also has a red-recovery fence that amends the entry's commit
+    after the everything-else gate (lode-rzcvv); those two are pinned the same
+    way, apart from the commit fences.
     """
     blocks = _skill_blocks()
-    filing = [_commands(b) for b in blocks if "git add MISTAKES.md" in b]
-    assert len(filing) == 2, (
-        f"expected exactly 2 MISTAKES.md filing fences (Section 4's + Stop and "
-        f"report's, lode-om7o), found {len(filing)} -- re-check by hand before "
-        "adjusting the count"
-    )
-    assert filing[0] == filing[1], (
-        "the two MISTAKES.md filing fences have drifted apart:\n"
-        f"  Section 4:       {filing[0]}\n"
-        f"  Stop and report: {filing[1]}\n"
-        "keep them command-identical, or collapse them to one block"
-    )
+    staging = [_commands(b) for b in blocks if "git add MISTAKES.md" in b]
+    for kind, fences in (
+        ("commit", [f for f in staging if not any("--amend" in c for c in f)]),
+        ("amend", [f for f in staging if any("--amend" in c for c in f)]),
+    ):
+        assert len(fences) == 2, (
+            f"expected exactly 2 MISTAKES.md {kind} fences (Section 4's + Stop "
+            f"and report's, lode-om7o, lode-rzcvv), found {len(fences)} -- "
+            "re-check by hand before adjusting the count"
+        )
+        assert fences[0] == fences[1], (
+            f"the two MISTAKES.md {kind} fences have drifted apart:\n"
+            f"  Section 4:       {fences[0]}\n"
+            f"  Stop and report: {fences[1]}\n"
+            "keep them command-identical, or collapse them to one block"
+        )
 
 
 def test_both_mistakes_md_filing_sites_share_one_dedup_grep() -> None:
