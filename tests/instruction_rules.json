@@ -536,8 +536,8 @@
   },
   {
     "file": ".claude/agents/code-reviewer.md",
-    "rule": "announced-id-not-fable-say-so",
-    "phrase": "if the announced ID is not a Fable model, the pin didn't take effect — I say so plainly"
+    "rule": "announced-id-not-opus-say-so",
+    "phrase": "if the announced ID is not an Opus model, the pin didn't take effect — I say so plainly"
   },
   {
     "file": ".claude/agents/code-reviewer.md",

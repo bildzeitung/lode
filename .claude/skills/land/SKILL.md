@@ -1,7 +1,7 @@
 ---
 name: land
 description: Drain the ready-for-land queue — the SINGLE owner of every write to `trunk`. Per pass: cheap-precheck each `ready-for-land` branch (drift + does it still merge onto `trunk` — a conflict is kicked back `needs-rebase`, no review spent); semantic-review the survivors (via the `land-review` agent) → accept | bounce | escalate; batch-merge the accepted set `--no-ff` into `trunk`, re-gate once, isolate the culprit on red; then push `trunk`, `bd close` the landed tickets, flag any epic whose last child this pass closed with `epic-ready-to-audit` (for `/epic-audit`), `bd dolt push`, and GC the merged `land/<id>` branches and the local builder worktrees. Bounces open a new linked ticket carrying the findings; escalations leave the branch for a human and land nothing. Run self-paced as `/loop 5m /land` on ONE machine; a local lockfile guard skips a tick that would overlap a still-running land. Producers (`/code`) never land their own work — this skill does. Examples — "/land", "/loop 5m /land", "drain the ready-for-land queue", "land the reviewed branches".
-model: opus
+model: fable
 effort: high
 ---
 
@@ -21,13 +21,14 @@ I run on the **main checkout, on `trunk`** — I am the *one* agent allowed to. 
 inverse: they may never touch `trunk`. I never touch a producer's worktree.) I am typically invoked
 self-paced as **`/loop 5m /land`** so I drain the queue while you work, with no daemon to manage.
 
-**Start `/land` from an Opus-or-Fable session: where it has been measured, I run on the model of
-the session that starts me.** This file's frontmatter carries `model: opus` / `effort: high`, but
-when measured (lode-rvsz: `/land` launched through the Skill tool from a Fable session, Claude Code
-2.1.325) the `model` pin was read and reported yet **not applied** — every API request still went
-to Fable. The `effort` pin took effect only for the launching turn, not the rest of the pass.
+**Start `/land` from a Fable session (orchestrators run on Fable): where it has been measured, I
+run on the model of the session that starts me.** This file's frontmatter carries `model: fable` /
+`effort: high`, but when measured (lode-rvsz: the pin then read `model: opus`, `/land` launched
+through the Skill tool from a Fable session, Claude Code 2.1.325) the `model` pin was read and
+reported yet **not applied** — every API request still went to Fable. The `effort` pin took effect
+only for the launching turn, not the rest of the pass.
 **Not tested:** whether the pin applies when a human types `/land` directly, or on a `/loop` tick —
-I assert neither. (The `coding` builder runs cheaper on Sonnet; the `code-reviewer` runs on Fable;
+I assert neither. (The `coding` builder runs cheaper on Sonnet; the `code-reviewer` runs on Opus;
 the `land-review` agent I dispatch pins Opus itself.)
 
 ## The merge decision belongs to the agent that didn't write the code
