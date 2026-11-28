@@ -68,15 +68,14 @@ _MARKER_ID_RE = re.compile(r"\*\*Update \(`?(lode-[\w.]*\w)")
 _ISO_DATE_RE = re.compile(r"\d{4}-\d{2}-\d{2}")
 # First line of a --line-porcelain record: sha, original line, final line.
 _BLAME_HEADER_RE = re.compile(r"^([0-9a-f]{40}) \d+ (\d+)")
+_HEADING_RE = re.compile(r"^#{1,6}\s+(.*?)\s*#*\s*$")
+_ID_CHARS = "0123456789abcdefghijklmnopqrstuvwxyz"
+_SLUG_MAX = 60
 
 
 class BlameUnavailable(RuntimeError):
     """Blame dates are needed and cannot be had; the run must not guess."""
 
-
-_HEADING_RE = re.compile(r"^#{1,6}\s+(.*?)\s*#*\s*$")
-_ID_CHARS = "0123456789abcdefghijklmnopqrstuvwxyz"
-_SLUG_MAX = 60
 
 # Status wording. A ruling marker is looked for in the 250 characters after an
 # Update's lead-in.
@@ -361,10 +360,9 @@ def derive_date(entry: Entry, blame: dict[int, tuple[str, str]] | None) -> None:
     if m:
         entry.date, entry.date_source = m.group(0), "title"
         return
-    if blame is None:
+    if blame is None or entry.start_line not in blame:
         raise BlameUnavailable(
-            f"entry at line {entry.start_line} has no title date and no blame dates "
-            "were supplied"
+            f"entry at line {entry.start_line} has no title date and no blame date"
         )
     date, sha = blame[entry.start_line]
     entry.date, entry.date_source = date, f"git blame -M -C, commit {sha[:10]}"
@@ -374,16 +372,20 @@ def git_blame_dates(source: Path) -> dict[int, tuple[str, str]]:
     """Source line -> (author date in UTC, commit sha) from ``git blame -M -C``.
 
     Raises :class:`BlameUnavailable` when git or the repository is missing, the
-    file is untracked, or a line is uncommitted: a working-tree date would be
-    today's, not the line's.
+    file is untracked, a line is uncommitted (a working-tree date would be
+    today's, not the line's), or git's line count differs from
+    ``str.splitlines``', which numbers the entries' lines and also breaks on
+    characters such as a form feed.
     """
+    resolved = source.resolve()
     try:
         proc = subprocess.run(
-            ["git", "blame", "-M", "-C", "--line-porcelain", "--", source.name],
-            cwd=source.resolve().parent,
+            ["git", "blame", "-M", "-C", "--line-porcelain", "--", resolved.name],
+            cwd=resolved.parent,
             capture_output=True,
             text=True,
             encoding="utf-8",
+            errors="replace",
             check=False,
         )
     except OSError as exc:
@@ -392,7 +394,7 @@ def git_blame_dates(source: Path) -> dict[int, tuple[str, str]]:
         raise BlameUnavailable(f"git blame {source} failed: {proc.stderr.strip()}")
     dates: dict[int, tuple[str, str]] = {}
     head = None
-    for line in proc.stdout.splitlines():
+    for line in proc.stdout.split("\n"):
         header = _BLAME_HEADER_RE.match(line)
         if header:
             head = (header.group(1), int(header.group(2)))
@@ -402,6 +404,11 @@ def git_blame_dates(source: Path) -> dict[int, tuple[str, str]]:
                 raise BlameUnavailable(f"line {final} of {source} is uncommitted")
             when = datetime.fromtimestamp(int(line.split()[1]), tz=UTC)
             dates[final] = (when.strftime("%Y-%m-%d"), sha)
+    lines = len(source.read_text(encoding="utf-8").splitlines())
+    if len(dates) != lines:
+        raise BlameUnavailable(
+            f"git blame numbers {len(dates)} lines of {source}, splitlines {lines}"
+        )
     return dates
 
 

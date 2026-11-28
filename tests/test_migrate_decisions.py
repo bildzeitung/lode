@@ -595,9 +595,12 @@ def test_an_iso_date_past_the_title_is_not_a_date_source() -> None:
 
 
 @pytest.mark.usefixtures("_no_new_entry_bullets")
-def test_an_undated_entry_without_blame_is_an_error_not_a_guess() -> None:
-    with pytest.raises(_mig.BlameUnavailable):
-        _mig.migrate("# t\n\n- **Undated.** body\n", overrides=())
+@pytest.mark.parametrize("blame", [None, {1: ("2026-07-28", "c" * 40)}])
+def test_an_undated_entry_without_its_blame_date_is_an_error_not_a_guess(
+    blame: dict[int, tuple[str, str]] | None,
+) -> None:
+    with pytest.raises(_mig.BlameUnavailable, match="line 3"):
+        _mig.migrate("# t\n\n- **Undated.** body\n", overrides=(), blame=blame)
 
 
 def _git(repo: Path, *args: str, when: str = "2026-05-01T12:00:00+00:00") -> None:
@@ -626,6 +629,20 @@ def test_git_blame_dates_reads_each_lines_commit_date_in_utc(tmp_path: Path) -> 
     ]
     f.write_text("one\ntwo\nthree\nfour\n")
     with pytest.raises(_mig.BlameUnavailable, match="uncommitted"):
+        _mig.git_blame_dates(f)
+
+
+def test_git_blame_dates_refuses_a_line_break_git_does_not_count(
+    tmp_path: Path,
+) -> None:
+    """A form feed is a line break to splitlines, which numbers the entries, and
+    not to git: every later entry would take the date of the line above it."""
+    _git(tmp_path, "init", "-q")
+    f = tmp_path / "d.md"
+    f.write_text("one\x0ctwo\nthree\n")
+    _git(tmp_path, "add", "d.md")
+    _git(tmp_path, "commit", "-q", "-m", "a")
+    with pytest.raises(_mig.BlameUnavailable, match="numbers 2 lines"):
         _mig.git_blame_dates(f)
 
 
