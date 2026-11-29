@@ -302,7 +302,9 @@ differs is a **previous** pass that died between
 [Section 3](#3-batch-merge-the-accepted-set-re-gate-once-isolate-on-red)'s `--no-ff` merges and
 [Section 4](#4-land-the-survivors)'s push — `validate-mermaid.sh` or `nox -s lock_currency` exit 2
 (2b's precheck cannot: it runs before anything merges), or an ungraceful crash / `SIGTERM` / kill.
-Those merges were never gated green **on their own** and never reached origin: residue, not work.
+Those merges were never gated green **on their own** and never reached origin: residue, not
+work. A previous pass can also leave a `MISTAKES.md` entry commit unpushed on purpose, when the
+everything-else gate after it went red (lode-rzcvv); that commit is the same residue.
 
 **This line is the *only* place that residue is cleared — every exit site below points here rather
 than restoring `trunk` itself.** That generality costs timing: the residue is discarded at the *next*
@@ -1284,7 +1286,8 @@ grep -niE "<ticket id>|<mechanism or file at fault>|<a paraphrase of the failure
 
   **Red, and no failure names `MISTAKES.md`:** the entry did not cause it (a machine fault, or a gate
   already red on `trunk`). I do not push; I stop the pass and report the gate output and the entry's
-  text, since the next pass's Section 1 reset drops the unpushed commit.
+  text, since the next pass's Section 1 reset drops the unpushed commit and this pass's merge
+  commits with it (their tickets stay `ready-for-land` and re-land on a later pass).
 
   This commit rides in the same push as the reformat commit above and the merge commits already on
   `trunk` — I do not push separately per entry.

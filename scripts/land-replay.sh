@@ -104,8 +104,8 @@
 # BASELINE GATES, before attributing anything (lode-sys4, extended to `nox -s
 # tests` by lode-kq4v, to `nox -t fix` by lode-mps0, and to `nox -t
 # everything-else` by lode-b9qy -- matching lode-6ldh's staged reviewer/land
-# gate policy, so a shellcheck/linkcheck/docstringcheck/docs regression a
-# merged branch introduces is reproduced here instead of silently missed).
+# gate policy, so a shellcheck/linkcheck/docstringcheck/decisions_entries/docs regression
+# a merged branch introduces is reproduced here instead of silently missed).
 # No gate this script attributes is a pure function of the tree -- an
 # ambient FORCE_COLOR in the calling shell, a stale lock against today's
 # PyPI, can turn a gate red with no branch involved at all. So every gate
@@ -118,9 +118,10 @@
 # (grep -rn "lode-mps0" docs/) for why a
 # dirty baseline reformat is gate-could-not-run, never committed invisibly
 # or discarded. `nox -t everything-else` needs neither check -- every
-# session in that bucket (shellcheck/linkcheck/docstringcheck/docs) is a
-# read-only check with no tracked-tree side effect, same as `nox -s
-# tests`, so it baselines on its exit code alone.
+# session in that bucket
+# (shellcheck/linkcheck/docstringcheck/decisions_entries/docs) is a read-only
+# check with no tracked-tree side effect, same as `nox -s tests`, so it
+# baselines on its exit code alone.
 #
 # Output (stdout), one line per id processed, in accepted-set order:
 #   LANDED\t<id>      merged AND gated clean; stays merged on the current
@@ -348,7 +349,7 @@ fi
 if ! "${NOX[@]}" -t everything-else; then
   gate_could_not_run "'nox -t everything-else' is red on bare '$BASE_REF', before any branch merged." \
     "Not attributable to anything in --accepted -- '$BASE_REF' itself needs a human's fix" \
-    "(shellcheck/linkcheck/docstringcheck/docs bucket, lode-6ldh)."
+    "(shellcheck/linkcheck/docstringcheck/decisions_entries/docs bucket, lode-6ldh)."
 fi
 lc_rc=0
 "${NOX[@]}" -s lock_currency || lc_rc=$?
@@ -481,9 +482,9 @@ for id in $ACCEPTED_IDS; do
   fi
 
   # lode-b9qy: the everything-else bucket
-  # (shellcheck/linkcheck/docstringcheck/docs), matching lode-6ldh's staged
-  # reviewer/land gate policy -- so a red finding in any of those a merged
-  # branch introduces is attributed to it here, not silently missed. Same
+  # (shellcheck/linkcheck/docstringcheck/decisions_entries/docs), matching
+  # lode-6ldh's staged reviewer/land gate policy -- so a red finding in any of
+  # those a merged branch introduces is attributed to it here, not silently missed. Same
   # `escalate_unless_content` partition, and the same arm shape, as the two
   # gates above -- see their comment for why both are written this way.
   if "${NOX[@]}" -t everything-else; then
