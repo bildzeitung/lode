@@ -37,7 +37,9 @@ title and every status derived from open wording:
   that reads as a ruling turns an open entry decided. Both kinds of wording in
   one title, or open wording with Updates none of which reads as a ruling, is
   UNCLEAR: it gets ``open`` and is listed. Entries whose status differs from
-  what the title alone gives are listed as TITLE DISAGREEMENTS.
+  what the title alone gives are listed as TITLE DISAGREEMENTS. A reviewed
+  :data:`STATUS_OVERRIDES` row then sets an entry's status, and the report
+  lists each with the derived status, the overridden one and the reason.
 - ``supersedes`` and ``related`` are empty: the migration invents no edges.
 
 Also written: a mapping file (JSON) from every old heading anchor and every
@@ -203,6 +205,76 @@ OVERRIDES: tuple[Override, ...] = (
 )
 
 
+@dataclass(frozen=True)
+class StatusOverride:
+    """A reviewed correction to one entry's derived status.
+
+    ``key`` names the entry by a bd id found in exactly one entry's title, or
+    by a title prefix; it must match exactly one entry. The row is applied
+    after :func:`derive_status` and listed in the report with the status the
+    wording rules gave.
+    """
+
+    key: str
+    status: str
+    reason: str
+
+    def __post_init__(self) -> None:
+        if self.status not in ("open", "decided"):
+            raise ValueError(
+                f"status override {self.key!r}: bad status {self.status!r}"
+            )
+
+
+# The eight lode-zbcyn group C entries (maintainer ruling 2026-11-28): each is
+# settled, and the wording that read it as open is about something else.
+# Group B (a "Revisit if" clause is a live trigger) deliberately has no rows.
+STATUS_OVERRIDES: tuple[StatusOverride, ...] = (
+    StatusOverride(
+        "Eval harness for retrieval + faithfulness",
+        "decided",
+        '"no longer deferred" is skipped, but "tuning knobs" 78 lines into the '
+        "first paragraph matches; the harness is built",
+    ),
+    StatusOverride(
+        "Loop topology \u2014 landing-side loops",
+        "decided",
+        'a different item "stays separately deferred"; the one-machine invariant is stated',
+    ),
+    StatusOverride(
+        "The revisit trigger above fired: `/land`'s GC backstop",
+        "decided",
+        "the title reports a revisit trigger that fired, and the entry is decided "
+        "(its title says decided 2026-07-10)",
+    ),
+    StatusOverride(
+        'The "revisit only if a comparable incident shows up" trigger above fired',
+        "decided",
+        "the title reports a revisit trigger that fired; the entry settles it",
+    ),
+    StatusOverride(
+        "lode-ag7j",
+        "decided",
+        '"revisit baseRef" names a possible follow-up; the verdict is keep every guard',
+    ),
+    StatusOverride(
+        "lode-568v.1",
+        "decided",
+        'one field mapping "is deferred to lode-568v.3"; the seam itself is pinned',
+    ),
+    StatusOverride(
+        "2026-08-04 (lode-o7ai)",
+        "decided",
+        "deferred is the bd status name, not the entry's state; it is a human decision",
+    ),
+    StatusOverride(
+        "`/sweep` \u00a78's report ends with the full",
+        "decided",
+        "deferred is the bd status name, not the entry's state",
+    ),
+)
+
+
 @dataclass
 class Entry:
     kind: str  # "bullet" or "section"
@@ -218,6 +290,8 @@ class Entry:
     title_status: str = ""
     wording: str = ""  # the wording the status was read from, and where it is
     status_note: str = ""  # how an entry with open wording was read, when not unclear
+    derived_status: str = ""  # set only when a STATUS_OVERRIDES row changed it
+    override_reason: str = ""
     entry_id: str = ""
     filename: str = ""
 
@@ -553,6 +627,34 @@ def derive_status(entry: Entry) -> None:
         entry.wording = f"title's {alone.group(0)!r} is not read as open wording"
 
 
+def apply_status_overrides(
+    entries: list[Entry], overrides: tuple[StatusOverride, ...]
+) -> list[Entry]:
+    """Set each row's status on the one entry its key names. Run after
+    :func:`derive_status`. Every row is resolved before any is applied, and a
+    row that matches no entry or two raises."""
+    rows = []
+    for ov in overrides:
+        hits = {id(e): e for e in _titled(entries, ov.key)}
+        hits.update({id(e): e for e in entries if e.title.startswith(ov.key)})
+        if len(hits) != 1:
+            raise ValueError(
+                f"status override key {ov.key!r} matches {len(hits)} entry titles"
+            )
+        rows.append((ov, next(iter(hits.values()))))
+    if len({id(e) for _, e in rows}) != len(rows):
+        raise ValueError("two status override rows name the same entry")
+    changed = []
+    for ov, entry in rows:
+        entry.derived_status = entry.status
+        entry.override_reason = ov.reason
+        entry.status = ov.status
+        entry.status_unclear = ""
+        entry.status_note = "overridden, see STATUS OVERRIDES"
+        changed.append(entry)
+    return changed
+
+
 def assign_names(entries: list[Entry], rng: random.Random) -> None:
     taken: set[str] = set()
     for entry in entries:
@@ -680,6 +782,7 @@ def migrate(
     blame: Blame,
     overrides: tuple[Override, ...] | None = None,
     rng: random.Random | None = None,
+    status_overrides: tuple[StatusOverride, ...] | None = None,
 ) -> Result:
     preamble_lines, entries = split_entries(text)
     if not entries:
@@ -696,6 +799,9 @@ def migrate(
     for entry in entries:
         derive_date(entry, blame)
         derive_status(entry)
+    apply_status_overrides(
+        entries, STATUS_OVERRIDES if status_overrides is None else status_overrides
+    )
     assign_names(entries, rng or random.SystemRandom())
     result.rewrites = [
         (entry.start_line, target)
@@ -870,6 +976,13 @@ def render_report(
         f"SUSPECTS ({len(result.suspects)}, for the reviewer to add or reject):",
     ]
     out += [f"  {s}" for s in result.suspects]
+    overridden = [x for x in e if x.override_reason]
+    out += ["", f"STATUS OVERRIDES ({len(overridden)}):"]
+    out += [
+        f"  line {x.start_line}: {x.derived_status} -> {x.status}: "
+        f"{x.title[:70]!r}: {x.override_reason}"
+        for x in overridden
+    ]
     worded = [x for x in e if x.status_unclear or x.status_note]
     out += [
         "",

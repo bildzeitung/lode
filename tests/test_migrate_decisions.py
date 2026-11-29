@@ -22,6 +22,7 @@ FIXTURE = REPO_ROOT / "tests" / "fixtures" / "decisions_small.md"
 DECISIONS = REPO_ROOT / "docs" / "decisions.md"
 # Read at import: every test runs with the list swapped (the autouse fixture).
 REAL_NEW_ENTRY_BULLETS = _mig.NEW_ENTRY_BULLETS
+REAL_STATUS_OVERRIDES = _mig.STATUS_OVERRIDES
 runner = CliRunner()
 
 MOVE = _mig.Override(
@@ -44,6 +45,13 @@ def _fixture_new_entry_bullets(monkeypatch: pytest.MonkeyPatch) -> None:
         "NEW_ENTRY_BULLETS",
         (("Update (lode-ggg1", "a correction filed as its own entry"),),
     )
+
+
+# The real table names entries of docs/decisions.md; the tests that build their
+# own texts set the rows they need.
+@pytest.fixture(autouse=True)
+def _no_status_overrides(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(_mig, "STATUS_OVERRIDES", ())
 
 
 @pytest.fixture
@@ -853,3 +861,73 @@ def test_an_insert_point_missing_or_not_unique_is_an_error(before: str) -> None:
 def test_an_insert_point_on_a_drop_row_is_an_error() -> None:
     with pytest.raises(ValueError, match="no target"):
         _mig.Override("lode-b1", "**Update (lode-a1", "x", before="**Update (")
+
+
+_DEFERRED = (
+    "# t\n\n- **A thing (lode-aaa1).** Deferred to later.\n\n"
+    "- **Other thing (lode-bbb1).** Deferred to later.\n"
+)
+
+
+def _status_migrate(rows):
+    return _mig.migrate(
+        _DEFERRED, _blame(_DEFERRED), overrides=(), status_overrides=rows
+    )
+
+
+@pytest.mark.usefixtures("_no_new_entry_bullets")
+def test_a_status_override_sets_one_entry_and_the_report_lists_it() -> None:
+    row = _mig.StatusOverride("lode-aaa1", "decided", "built, deferred is a bd name")
+    result = _status_migrate((row,))
+    first, second = result.entries
+    assert (first.status, first.derived_status) == ("decided", "open")
+    assert second.status == "open"
+    assert "status: decided" in _mig.render(first)
+    report = _mig.render_report(result, [], None, [])
+    assert "STATUS OVERRIDES (1):" in report
+    assert "line 3: open -> decided: 'A thing (lode-aaa1).': built, deferred" in report
+    assert "UNCLEAR, defaulted to open" in report
+
+
+@pytest.mark.usefixtures("_no_new_entry_bullets")
+def test_a_status_override_key_may_be_a_title_prefix() -> None:
+    row = _mig.StatusOverride("Other thing", "decided", "x")
+    assert _status_migrate((row,)).entries[1].status == "decided"
+
+
+@pytest.mark.usefixtures("_no_new_entry_bullets")
+def test_a_status_override_that_matches_nothing_or_twice_is_an_error() -> None:
+    for key in ("lode-nope", "thing"):
+        with pytest.raises(ValueError, match="matches"):
+            _status_migrate((_mig.StatusOverride(key, "decided", "x"),))
+    same = (
+        _mig.StatusOverride("lode-aaa1", "decided", "x"),
+        _mig.StatusOverride("A thing", "decided", "y"),
+    )
+    with pytest.raises(ValueError, match="same entry"):
+        _status_migrate(same)
+    with pytest.raises(ValueError, match="bad status"):
+        _mig.StatusOverride("lode-aaa1", "closed", "x")
+
+
+def test_the_real_status_table_sets_the_group_c_entries_and_nothing_else(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(_mig, "STATUS_OVERRIDES", REAL_STATUS_OVERRIDES)
+    monkeypatch.setattr(_mig, "NEW_ENTRY_BULLETS", REAL_NEW_ENTRY_BULLETS)
+    text = DECISIONS.read_text(encoding="utf-8")
+    result = _mig.migrate(text, _blame(text), rng=random.Random(0))
+    changed = [e for e in result.entries if e.override_reason]
+    assert len(changed) == len(REAL_STATUS_OVERRIDES) == 8
+    for entry in changed:
+        assert (entry.derived_status, entry.status) == ("open", "decided")
+    # Group B keeps its "Revisit if" entries open, and group D stays decided.
+    for fragment, status in (
+        ("`bd dolt push` retry-on-reject", "open"),
+        ("`/code` invocation topology", "open"),
+        ("Enrichment LLM: does its default", "open"),
+        ("read of a `$SWEEP_T", "open"),
+        ('the "qualifies by construc', "decided"),
+        ("(`lode-oca9`)", "decided"),
+    ):
+        assert _by_title(result, fragment).status == status
