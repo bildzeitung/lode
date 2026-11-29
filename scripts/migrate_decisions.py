@@ -209,11 +209,11 @@ OVERRIDES: tuple[Override, ...] = (
 class StatusOverride:
     """A reviewed correction to one entry's derived status.
 
-    ``key`` names the entry by text its title starts with, or carries anywhere
-    as a whole id (a bd id, say); counting both ways, it must match exactly
-    one entry. The row is applied
-    after :func:`derive_status` and listed in the report with the status the
-    wording rules gave.
+    ``key`` names the entry as an :class:`Override` source does (by
+    :func:`find_entry`): a bd id, or other text such as the title's opening
+    words, found in exactly one entry's title. The row is applied after
+    :func:`derive_status` and listed in the report with the status and the
+    wording the rules gave.
     """
 
     key: str
@@ -291,7 +291,7 @@ class Entry:
     title_status: str = ""
     wording: str = ""  # the wording the status was read from, and where it is
     status_note: str = ""  # how an entry with open wording was read, when not unclear
-    derived_status: str = ""  # derive_status's status, set by a STATUS_OVERRIDES row
+    derived_status: str = ""  # derive_status's, when a STATUS_OVERRIDES row replaced it
     override_reason: str = ""
     entry_id: str = ""
     filename: str = ""
@@ -632,27 +632,16 @@ def apply_status_overrides(
     entries: list[Entry], overrides: tuple[StatusOverride, ...]
 ) -> None:
     """Set each row's status on the one entry its key names. Run after
-    :func:`derive_status`. Every row is resolved before any is applied, and a
-    row that matches no entry or two raises. An entry stays in the report's
-    open-wording list only if its wording read open."""
-    rows = []
+    :func:`derive_status`, whose reading of the wording is kept for the
+    report. A row that matches no entry or two, or names an entry an earlier
+    row named, raises."""
     for ov in overrides:
-        hits = {id(e): e for e in _titled(entries, ov.key)}
-        hits.update({id(e): e for e in entries if e.title.startswith(ov.key)})
-        if len(hits) != 1:
-            raise ValueError(
-                f"status override key {ov.key!r} matches {len(hits)} entry titles"
-            )
-        rows.append((ov, next(iter(hits.values()))))
-    if len({id(e) for _, e in rows}) != len(rows):
-        raise ValueError("two status override rows name the same entry")
-    for ov, entry in rows:
-        if entry.status_unclear or entry.status_note:
-            entry.status_note = "overridden, see STATUS OVERRIDES"
+        entry = find_entry(entries, ov.key)
+        if entry.derived_status:
+            raise ValueError(f"two status override rows name the entry {ov.key!r}")
         entry.derived_status = entry.status
         entry.override_reason = ov.reason
         entry.status = ov.status
-        entry.status_unclear = ""
 
 
 def assign_names(entries: list[Entry], rng: random.Random) -> None:
@@ -782,7 +771,6 @@ def migrate(
     blame: Blame,
     overrides: tuple[Override, ...] | None = None,
     rng: random.Random | None = None,
-    status_overrides: tuple[StatusOverride, ...] | None = None,
 ) -> Result:
     preamble_lines, entries = split_entries(text)
     if not entries:
@@ -799,9 +787,7 @@ def migrate(
     for entry in entries:
         derive_date(entry, blame)
         derive_status(entry)
-    apply_status_overrides(
-        entries, STATUS_OVERRIDES if status_overrides is None else status_overrides
-    )
+    apply_status_overrides(entries, STATUS_OVERRIDES)
     assign_names(entries, rng or random.SystemRandom())
     result.rewrites = [
         (entry.start_line, target)
@@ -979,18 +965,20 @@ def render_report(
     overridden = [x for x in e if x.override_reason]
     out += ["", f"STATUS OVERRIDES ({len(overridden)}):"]
     out += [
-        f"  line {x.start_line}: {x.derived_status} -> {x.status}: "
-        f"{x.title[:70]!r}: {x.override_reason}"
+        f"  line {x.start_line}: {x.derived_status} -> {x.status} "
+        f"({x.wording or 'no open wording'}): {x.title[:70]!r}: {x.override_reason}"
         for x in overridden
     ]
-    worded = [x for x in e if x.status_unclear or x.status_note]
+    worded = [
+        x for x in e if (x.status_unclear or x.status_note) and not x.override_reason
+    ]
     out += [
         "",
         (
             f"STATUS: {sum(x.status == 'open' for x in e)} open, "
             f"{sum(x.status == 'decided' for x in e)} decided; "
-            f"{sum(bool(x.status_unclear) for x in e)} UNCLEAR, defaulted to open. "
-            f"Every entry with open wording ({len(worded)}):"
+            f"{sum(bool(x.status_unclear) for x in worded)} UNCLEAR, defaulted to open. "
+            f"Every entry with open wording and no override ({len(worded)}):"
         ),
     ]
     out += [

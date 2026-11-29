@@ -404,7 +404,7 @@ def test_cli_writes_entries_and_mapping_and_prints_the_report(
     assert "NEW-ENTRY BULLETS (1):" in result.output
     assert "line 46: 'Update (lode-ggg1, 2026-03-10)" in result.output
     assert "SUSPECTS" in result.output
-    assert "Every entry with open wording (2):" in result.output
+    assert "Every entry with open wording and no override (2):" in result.output
     assert "line 13: open (no Update)" in result.output
     # A date not in the title is listed with its blame source.
     assert "line 10: 2026-04-01 (git blame -M -C, commit aaaaaaaaaa)" in result.output
@@ -869,69 +869,78 @@ _DEFERRED = (
 )
 
 
-def _status_migrate(rows):
-    return _mig.migrate(
-        _DEFERRED, _blame(_DEFERRED), overrides=(), status_overrides=rows
-    )
+def _status_migrate(monkeypatch: pytest.MonkeyPatch, rows, text: str = _DEFERRED):
+    monkeypatch.setattr(_mig, "STATUS_OVERRIDES", rows)
+    return _migrate(text=text)
 
 
 @pytest.mark.usefixtures("_no_new_entry_bullets")
-def test_a_status_override_sets_one_entry_and_the_report_lists_it() -> None:
+def test_a_status_override_sets_one_entry_and_the_report_lists_it(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     row = _mig.StatusOverride("lode-aaa1", "decided", "built, deferred is a bd name")
-    result = _status_migrate((row,))
+    result = _status_migrate(monkeypatch, (row,))
     first, second = result.entries
     assert (first.status, first.derived_status) == ("decided", "open")
     assert second.status == "open"
     assert "status: decided" in _mig.render(first)
     report = _mig.render_report(result, [], None, [])
     assert "STATUS OVERRIDES (1):" in report
-    assert "line 3: open -> decided: 'A thing (lode-aaa1).': built, deferred" in report
     assert (
-        "line 3: decided (overridden, see STATUS OVERRIDES): 'A thing (lode-aaa1).'"
-        in report
-    )
+        "line 3: open -> decided (first paragraph says 'Deferred'): "
+        "'A thing (lode-aaa1).': built, deferred"
+    ) in report
+    # Only the entry no row overrode is left in the open-wording list.
+    assert "Every entry with open wording and no override (1):" in report
+    assert "line 5: open (no Update): 'Other thing" in report
 
 
 @pytest.mark.usefixtures("_no_new_entry_bullets")
-def test_a_status_override_clears_unclear_and_can_open_a_decided_entry() -> None:
+def test_a_status_override_drops_unclear_and_can_open_a_decided_entry(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     text = (
         "# t\n\n- **C thing (lode-ccc1).** Deferred to later.\n"
         "  **Update (lode-x1, 2026-01-01):** more notes.\n\n"
         "- **D thing (lode-ddd1).** Done.\n"
     )
+    plain = _status_migrate(monkeypatch, (), text)
+    assert "1 UNCLEAR" in _mig.render_report(plain, [], None, [])
     rows = (
         _mig.StatusOverride("lode-ccc1", "decided", "x"),
         _mig.StatusOverride("lode-ddd1", "open", "y"),
     )
-    plain = _mig.migrate(text, _blame(text), overrides=(), status_overrides=())
-    assert "1 UNCLEAR" in _mig.render_report(plain, [], None, [])
-    result = _mig.migrate(text, _blame(text), overrides=(), status_overrides=rows)
+    result = _status_migrate(monkeypatch, rows, text)
     c, d = result.entries
-    assert (c.derived_status, c.status, c.status_unclear) == ("open", "decided", "")
+    assert (c.derived_status, c.status) == ("open", "decided")
     assert (d.derived_status, d.status) == ("decided", "open")
     report = _mig.render_report(result, [], None, [])
-    # D has no open wording, so only C is in the open-wording list.
-    assert "0 UNCLEAR, defaulted to open. Every entry with open wording (1):" in report
-    assert "line 6: decided -> open: 'D thing (lode-ddd1).': y" in report
+    assert "0 UNCLEAR, defaulted to open." in report
+    assert "Every entry with open wording and no override (0):" in report
+    assert "line 6: decided -> open (no open wording): 'D thing" in report
 
 
 @pytest.mark.usefixtures("_no_new_entry_bullets")
-def test_a_status_override_key_may_be_a_title_prefix() -> None:
+def test_a_status_override_key_may_be_title_text(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     row = _mig.StatusOverride("Other thing", "decided", "x")
-    assert _status_migrate((row,)).entries[1].status == "decided"
+    assert _status_migrate(monkeypatch, (row,)).entries[1].status == "decided"
 
 
 @pytest.mark.usefixtures("_no_new_entry_bullets")
-def test_a_status_override_that_matches_nothing_or_twice_is_an_error() -> None:
+def test_a_status_override_that_matches_nothing_or_twice_is_an_error(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     for key in ("lode-nope", "thing"):
         with pytest.raises(ValueError, match="matches"):
-            _status_migrate((_mig.StatusOverride(key, "decided", "x"),))
+            _status_migrate(monkeypatch, (_mig.StatusOverride(key, "decided", "x"),))
     same = (
         _mig.StatusOverride("lode-aaa1", "decided", "x"),
         _mig.StatusOverride("A thing", "decided", "y"),
     )
-    with pytest.raises(ValueError, match="same entry"):
-        _status_migrate(same)
+    with pytest.raises(ValueError, match="two status override rows"):
+        _status_migrate(monkeypatch, same)
     with pytest.raises(ValueError, match="bad status"):
         _mig.StatusOverride("lode-aaa1", "closed", "x")
 
@@ -941,8 +950,7 @@ def test_the_real_status_table_sets_the_group_c_entries_and_nothing_else(
 ) -> None:
     monkeypatch.setattr(_mig, "STATUS_OVERRIDES", REAL_STATUS_OVERRIDES)
     monkeypatch.setattr(_mig, "NEW_ENTRY_BULLETS", REAL_NEW_ENTRY_BULLETS)
-    text = DECISIONS.read_text(encoding="utf-8")
-    result = _mig.migrate(text, _blame(text), rng=random.Random(0))
+    result = _migrate(overrides=None, text=DECISIONS.read_text(encoding="utf-8"))
     changed = [e for e in result.entries if e.override_reason]
     assert len(changed) == len(REAL_STATUS_OVERRIDES) == 8
     for entry in changed:
