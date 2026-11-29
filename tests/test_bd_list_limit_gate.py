@@ -32,7 +32,9 @@ really reaches each. Shell files are selected by tracking, so a tracked `.sh` fi
 directory is scanned and an untracked one never is: a scratch script cannot fail the gate,
 and a new script is gated from its `git add`, not from the moment it is written. A tracked
 `tests/**/*.sh` fixture would be scanned too (none exists; accepted, since an operative
-`bd list` in a fixture needs `--limit` as much as anywhere). The one worth
+`bd list` in a fixture needs `--limit` as much as anywhere). Markdown is NOT selected by
+tracking: an untracked skill or agent file is still scanned (why: conftest's
+`MARKDOWN_CORPUS_GLOBS`). The one worth
 arguing here is `.claude/agents/*.md`: a subagent definition is not a skill, but it
 carries 20+ fenced-bash lines invoking `bd` (`bd show`, `bd update`, ...), so a
 `bd list` added there is exactly as operative as one in a SKILL.md -- scoping this gate

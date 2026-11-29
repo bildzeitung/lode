@@ -35,10 +35,10 @@ from pathlib import Path
 
 import pytest
 from _gitrepo import os_env
+from conftest import tracked_paths
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-SCRIPTS_DIR = REPO_ROOT / "scripts"
-LIB = SCRIPTS_DIR / "shell-quote-split.sh"
+LIB = REPO_ROOT / "scripts" / "shell-quote-split.sh"
 LIB_NAME = LIB.name
 
 # A command that reaches the fail-closed block in each consumer. This mapping is unavoidably
@@ -58,7 +58,7 @@ def _non_comment_lines(text: str) -> list[str]:
 
 
 def _consumers() -> list[Path]:
-    """Every scripts/*.sh that sources shell-quote-split.sh -- discovered, never listed.
+    """Every tracked .sh that sources shell-quote-split.sh -- discovered, never listed.
 
     Comment lines are skipped: both guards name the library in their header prose and in a
     `# shellcheck source=` directive, and this library's own header quotes its consumers, so a
@@ -66,9 +66,8 @@ def _consumers() -> list[Path]:
     """
     return sorted(
         p
-        for p in SCRIPTS_DIR.glob("*.sh")
-        if p.name != LIB_NAME
-        and any(LIB_NAME in ln for ln in _non_comment_lines(p.read_text()))
+        for p in (REPO_ROOT / name for name in tracked_paths("*.sh"))
+        if p != LIB and any(LIB_NAME in ln for ln in _non_comment_lines(p.read_text()))
     )
 
 
@@ -79,7 +78,7 @@ def test_the_library_has_consumers_at_all() -> None:
     """Non-vacuity for every sweep below: an over-tight discovery predicate would silently
     reduce them all to zero parametrizations, which pytest reports as passing."""
     assert CONSUMERS, (
-        f"no scripts/*.sh discovered as sourcing {LIB_NAME} -- the discovery predicate in "
+        f"no tracked .sh discovered as sourcing {LIB_NAME} -- the discovery predicate in "
         "_consumers() has drifted, and every sweep in this file is now vacuous"
     )
 

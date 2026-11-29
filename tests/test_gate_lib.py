@@ -76,10 +76,10 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from conftest import tracked_paths
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-SCRIPTS_DIR = REPO_ROOT / "scripts"
-GATE_LIB = SCRIPTS_DIR / "gate-lib.sh"
+GATE_LIB = REPO_ROOT / "scripts" / "gate-lib.sh"
 
 # The fixed part of every consumer's guard -- the three lines it prints/does
 # on a missing library, still byte-identical across all five consumers. What
@@ -161,11 +161,16 @@ def _sources_gate_lib(text: str) -> bool:
 
 
 def _consumers() -> list[Path]:
-    """Every scripts/*.sh that sources gate-lib.sh -- discovered, never listed."""
+    """Every tracked .sh that sources gate-lib.sh -- discovered, never listed.
+
+    Tracked .sh in any directory are read, but `_sources_gate_lib` recognises only the
+    `$(dirname "$0")/gate-lib.sh` form the library's Usage prescribes for scripts/*.sh, so
+    a consumer outside scripts/ that reaches the library by another path is not found.
+    """
     return sorted(
         p
-        for p in SCRIPTS_DIR.glob("*.sh")
-        if p.name != "gate-lib.sh" and _sources_gate_lib(p.read_text())
+        for p in (REPO_ROOT / name for name in tracked_paths("*.sh"))
+        if p != GATE_LIB and _sources_gate_lib(p.read_text())
     )
 
 
@@ -454,9 +459,9 @@ def test_escalate_unless_content_returns_0_on_rc_1_in_both_consumer_regimes(
 
 def test_the_consumer_sweep_discovers_something():
     """Guards the sweeps below against silently passing on an empty set -- a
-    glob that stops matching (renamed directory, changed suffix) would make
-    every parametrized test vanish rather than fail."""
-    assert CONSUMERS, "no gate-lib.sh consumers discovered under scripts/"
+    discovery that stops matching (changed suffix, drifted source form) would
+    make every parametrized test vanish rather than fail."""
+    assert CONSUMERS, "no gate-lib.sh consumers discovered among tracked .sh files"
 
 
 def test_merely_naming_gate_lib_does_not_make_a_consumer():
