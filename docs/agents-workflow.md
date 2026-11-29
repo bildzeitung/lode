@@ -2506,8 +2506,8 @@ still copies from the whole input, once per ~958 bytes: about 66 ms in all at 20
 per-expansion figures in the lode-5lv5e Update above, not measured on its own. The cause of the
 quadratic cost was not checked against the bash source: the measurements in the lode-5lv5e Update
 above show a `${s:i:1}` costing time in proportion to the length of `s`, and one on a 1 KiB window
-costs the 1 KiB price whatever the input length. Output is byte-identical to the pre-change function on a
-differential fuzz (2,400 inputs of 5 to 3,300 bytes, every byte value 1 to 255, specials and
+costs the 1 KiB price whatever the input length. Output is byte-identical to the pre-change function
+on a differential fuzz (2,400 inputs of 5 to 3,300 bytes, every byte value 1 to 255, specials and
 backslash pairs placed within 2 bytes of offsets 958-960, 1,023-1,025, 1,980, 2,047-2,049 and 3,071,
 under `LC_ALL=C` and `C.UTF-8`, no mismatch; the harness was shown to fail with a window limit past
 the window end). Measured, bash 5.2.21, C locale, user+sys, min of 5, load average 2-10, old then
