@@ -886,7 +886,33 @@ def test_a_status_override_sets_one_entry_and_the_report_lists_it() -> None:
     report = _mig.render_report(result, [], None, [])
     assert "STATUS OVERRIDES (1):" in report
     assert "line 3: open -> decided: 'A thing (lode-aaa1).': built, deferred" in report
-    assert "UNCLEAR, defaulted to open" in report
+    assert (
+        "line 3: decided (overridden, see STATUS OVERRIDES): 'A thing (lode-aaa1).'"
+        in report
+    )
+
+
+@pytest.mark.usefixtures("_no_new_entry_bullets")
+def test_a_status_override_clears_unclear_and_can_open_a_decided_entry() -> None:
+    text = (
+        "# t\n\n- **C thing (lode-ccc1).** Deferred to later.\n"
+        "  **Update (lode-x1, 2026-01-01):** more notes.\n\n"
+        "- **D thing (lode-ddd1).** Done.\n"
+    )
+    rows = (
+        _mig.StatusOverride("lode-ccc1", "decided", "x"),
+        _mig.StatusOverride("lode-ddd1", "open", "y"),
+    )
+    plain = _mig.migrate(text, _blame(text), overrides=(), status_overrides=())
+    assert "1 UNCLEAR" in _mig.render_report(plain, [], None, [])
+    result = _mig.migrate(text, _blame(text), overrides=(), status_overrides=rows)
+    c, d = result.entries
+    assert (c.derived_status, c.status, c.status_unclear) == ("open", "decided", "")
+    assert (d.derived_status, d.status) == ("decided", "open")
+    report = _mig.render_report(result, [], None, [])
+    # D has no open wording, so only C is in the open-wording list.
+    assert "0 UNCLEAR, defaulted to open. Every entry with open wording (1):" in report
+    assert "line 6: decided -> open: 'D thing (lode-ddd1).': y" in report
 
 
 @pytest.mark.usefixtures("_no_new_entry_bullets")

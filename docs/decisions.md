@@ -8456,3 +8456,15 @@ The script cannot set one entry's status by hand: a row found wrong needs a chan
 rules, or a table added for the purpose. The hand check, and how a row it finds wrong is corrected
 before the cutover (`lode-ebayj.4`), are tracked in `lode-zbcyn`, a `human`-labelled ticket that
 carries the reviewer's reading of each row and blocks the cutover.
+
+**Update (lode-ebayj.12, 2026-11-29):** the paragraph above is out of date. Maintainer ruling
+2026-11-28 on `lode-zbcyn`: option (a), a status table in the script. The reviewer's reading was
+confirmed for the 18 rows open as the ruling intends and the 4 "left open" rows; the 8 rows that
+looked settled are decided; the 4 decisions with a "Revisit if" clause stay open, since the clause is
+a live trigger. `lode-ebayj.12` built the table, `STATUS_OVERRIDES`: one row per corrected entry with
+its status and a reason, applied after the wording rules. A row's key is text the entry's title
+starts with or carries as a whole id, and must match exactly one entry. The report lists each row
+with the derived status, the new one and the reason. Run on this file at that branch's review,
+before the table the listing had the same 34 rows as `lode-zbcyn` (the two highest source lines
+14 further down); with it the listing has 26 rows, and the count is 27 open, 143 decided, 4 of the
+open ones UNCLEAR.
