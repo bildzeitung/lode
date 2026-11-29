@@ -251,7 +251,7 @@ def test_a_branch_that_fails_a_nox_gate_is_bounced_and_backed_out(
     still bounces. Parametrized over all three gates since lode-lmu9 split
     `nox -t fix` and `nox -s tests` into separate arms (each arm owns its own
     bounce path, so neither is covered by the other), and lode-b9qy added
-    `nox -t everything-else` (shellcheck/linkcheck/docstringcheck/decisions_entries/docs) as a
+    `nox -t everything-else` (shellcheck/linkcheck/docstringcheck/docs) as a
     third per-branch nox gate, matching lode-6ldh's staged reviewer/land gate
     policy -- a red finding there must be attributed to the branch that
     introduced it, not silently missed."""
@@ -362,7 +362,7 @@ def test_a_real_conflict_drops_the_id_and_continues(tmp_path: Path) -> None:
         ((("TESTS_FAIL", ""),), "'nox -s tests' is red"),
         ((("FIX_FAIL", ""),), "'nox -t fix' is red"),
         # lode-b9qy: the everything-else bucket must be baselined too, same as
-        # tests/fix -- a red shellcheck/linkcheck/docstringcheck/decisions_entries/docs on bare
+        # tests/fix -- a red shellcheck/linkcheck/docstringcheck/docs on bare
         # origin/trunk is unattributable to any branch in --accepted.
         ((("EVERYTHING_ELSE_FAIL", ""),), "'nox -t everything-else' is red"),
         # `nox -t fix` exits 0 here but REFORMATS the tree anyway (the real
