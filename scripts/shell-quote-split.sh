@@ -19,7 +19,7 @@
 #
 # 16 KiB. The cap is a COST ceiling, not a "nothing real ever gets this big"
 # claim -- 16 KiB already costs ~210-240ms of `#*`, `a#a#...` or quoted newlines
-# (the costliest inputs found, about equal) and ~30ms of quoted prose, so
+# (the costliest inputs found) and ~30ms of quoted prose, so
 # raising it to clear every observed input would defeat the
 # point. Measured against this repo's own traffic
 # (review, lode-rjqm -- the pre-review figure here sampled only the ~20 OPEN bd
