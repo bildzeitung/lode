@@ -145,13 +145,20 @@ class Override:
     ``marker`` is the exact opening text of the one marker block in that entry
     to act on. A block runs from its marker line to the next blank line or the
     next marker line. With a ``target`` (an entry key like ``source``) the
-    block moves to the end of that entry; without one it is dropped.
+    block moves to that entry, just before the one block there whose marker is
+    ``before``, or to its end when ``before`` is None; without a ``target`` it
+    is dropped, and a ``before`` is an error.
     """
 
     source: str
     marker: str
     reason: str
     target: str | None = None
+    before: str | None = None
+
+    def __post_init__(self) -> None:
+        if self.before and not self.target:
+            raise ValueError(f"override {self.marker!r} has a before but no target")
 
     @property
     def action(self) -> str:
@@ -190,6 +197,8 @@ OVERRIDES: tuple[Override, ...] = (
         "**Update (lode-ucpu, 2026-11-20, maintainer):**",
         "answers the lode-vlok entry, per the lode-smpk pointer",
         target="lode-vlok",
+        # The lode-smpk Update settles what this one leaves open.
+        before="**Update (lode-smpk, 2026-11-21, maintainer):**",
     ),
 )
 
@@ -401,7 +410,10 @@ def apply_overrides(
     entries: list[Entry], overrides: tuple[Override, ...]
 ) -> list[Applied]:
     """Move or drop each override's block. Every block is located against the
-    original lines first, so one override cannot shift another's."""
+    original lines first, so one override cannot shift another's. A ``before``
+    insert point is found when its block goes in, after every removal and every
+    earlier move, so it must match exactly one line of the target as it then
+    stands."""
     located = []
     for ov in overrides:
         source = find_entry(entries, ov.source)
@@ -423,9 +435,12 @@ def apply_overrides(
     for item in applied:
         if item.target_entry is not None:
             lines = item.target_entry.lines
-            at = len(lines)
-            while at and not lines[at - 1].strip():
-                at -= 1
+            if item.override.before:
+                at = _find_block(item.target_entry, item.override.before)[0]
+            else:
+                at = len(lines)
+                while at and not lines[at - 1].strip():
+                    at -= 1
             lines[at:at] = item.text.splitlines(keepends=True)
     return applied
 
