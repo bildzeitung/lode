@@ -4,6 +4,22 @@ Log of mistakes made while working on this repo (CLAUDE.md, General Directive 9)
 Each entry: what happened / root cause / consequence / the rule that prevents a repeat.
 Newest first.
 
+## 2026-11-28 — A scaling claim extrapolated from one input size priced two maintainer decisions
+
+- **What happened:** the `_split_unquoted` header in `scripts/shell-quote-split.sh` and the
+  lode-rjqm section of `docs/agents-workflow.md` said the scan was O(n) once `LC_ALL=C` was set,
+  and gave costs at 36 KB (~1.1 s) and 200 KB (~6 s) extrapolated linearly from a single 16 KiB
+  measurement. Two cap decisions (`lode-qzg4`, `lode-mxo0h`) were priced on those figures. The
+  scan was in fact quadratic (`${s:i:1}` costs time in proportion to the string's length), and
+  200 KB measured 2-48 s (`lode-snn5v`).
+- **Root cause:** the complexity claim came from reasoning about the algorithm, not from
+  measurement at several sizes. One size cannot tell O(n) from O(n^2).
+- **Consequence:** a wrong cost figure sat in a doc and a script header for months, and a
+  maintainer decision rested on it. The decision happened to stand, on wrong numbers.
+- **Rule that prevents a repeat:** never write a complexity or scaling claim ("O(n)", "linear",
+  or a cost at a size not measured) without measuring at least three sizes spanning about 10x
+  and showing the cost per unit is flat. Quote only sizes that were measured.
+
 ## 2026-11-27 — A shell-only change merged to trunk outside `/land` turned the full test suite red
 
 - **What happened:** `0ff4626c` added `lode.sh` at the repo root and was merged directly to
