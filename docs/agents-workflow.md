@@ -2503,11 +2503,11 @@ the input grows; undoing quoted-newline joins is still quadratic.** `_split_unqu
 `wb`, refreshed at `i` once fewer than 66 bytes of it lie ahead of `i` (only the one-byte lookahead
 needs the window to extend past `i`; the margin keeps a 64-byte plain run whole). Each refresh
 still copies from the whole input, once per ~958 bytes: about 66 ms in all at 200 KB by the
-per-expansion figures in the Update above, not measured on its own. The cause of the quadratic
-cost was not checked against the bash source: the measurements in the Update above show a
-`${s:i:1}` costing time in proportion to the length of `s`, and one on a 1 KiB window costs the
-1 KiB price whatever the input length. Output is byte-identical to the pre-change function on a
-differential fuzz (2,400 inputs of 5 to 3,300 bytes, every byte value 1 to 255, specials and
+per-expansion figures in the lode-5lv5e Update above, not measured on its own. The cause of the
+quadratic cost was not checked against the bash source: the measurements in the lode-5lv5e Update
+above show a `${s:i:1}` costing time in proportion to the length of `s`, and one on a 1 KiB window
+costs the 1 KiB price whatever the input length. Output is byte-identical to the pre-change function
+on a differential fuzz (2,400 inputs of 5 to 3,300 bytes, every byte value 1 to 255, specials and
 backslash pairs placed within 2 bytes of offsets 958-960, 1,023-1,025, 1,980, 2,047-2,049 and 3,071,
 under `LC_ALL=C` and `C.UTF-8`, no mismatch; the harness was shown to fail with a window limit past
 the window end). Measured, bash 5.2.21, C locale, user+sys, min of 5, load average 2-10, old then
@@ -4364,15 +4364,17 @@ assumption would not have closed it.
   local `trunk` at its own exit site — by design, so the remedy is implemented **once**, not restated
   per gate. **The remedy is deliberately blind to that list**, so a fourth machine-fault gate needs no
   change here and this passage cannot rot as gates are added. `/land` is the only **agent** that writes
-  `trunk`, so local `trunk` should already equal `origin/trunk` at pass start; the only way it can
-  legitimately differ is a **previous** pass interrupted after
+  `trunk`, so local `trunk` should already equal `origin/trunk` at pass start; it can legitimately
+  differ in only two ways. One is a **previous** pass interrupted after
   [Section 3](../.claude/skills/land/SKILL.md#3-batch-merge-the-accepted-set-re-gate-once-isolate-on-red)
   had already `--no-ff`-merged into local `trunk` but before
   [Section 4](../.claude/skills/land/SKILL.md#4-land-the-survivors) pushed it — which only a gate that
   fires *after* Section 3 starts merging can cause (2b's precheck runs before `trunk` is touched at
   all, so it never leaves residue), or an ungraceful crash/`SIGTERM`/killed harness. Those leftover
   merges were never gated green on their own and never reached origin, so they are not legitimate work
-  to preserve. Section 1 now runs `git fetch origin` followed by `git reset --hard origin/trunk` in
+  to preserve. The other is a previous pass that stopped on purpose with a `MISTAKES.md` entry
+  commit unpushed, because the everything-else gate after it went red (lode-rzcvv): the same
+  residue. Section 1 now runs `git fetch origin` followed by `git reset --hard origin/trunk` in
   place of `git pull --rebase`, discarding the residue unconditionally, every pass — self-healing
   regardless of *how* the previous pass died, which a per-exit-site restore cannot be (a bare crash or
   kill runs no exit-site code at all). The cost of doing it at pass start rather than at each exit is

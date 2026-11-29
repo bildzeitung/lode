@@ -297,12 +297,15 @@ unqualified — no `-C` on any of them — because the assertion is what guarant
 main checkout, which a `-C` derived from cwd itself never could.
 
 **Why a hard reset, not `pull --rebase` (lode-k9ef).** I am the only **agent** that writes `trunk`, so
-at pass start local `trunk` should already be bit-for-bit `origin/trunk`. The only way it legitimately
-differs is a **previous** pass that died between
+at pass start local `trunk` should already be bit-for-bit `origin/trunk`. It legitimately differs in
+only two ways, both left by a **previous** pass. One is a pass that died between
 [Section 3](#3-batch-merge-the-accepted-set-re-gate-once-isolate-on-red)'s `--no-ff` merges and
 [Section 4](#4-land-the-survivors)'s push — `validate-mermaid.sh` or `nox -s lock_currency` exit 2
 (2b's precheck cannot: it runs before anything merges), or an ungraceful crash / `SIGTERM` / kill.
-Those merges were never gated green **on their own** and never reached origin: residue, not work.
+Those merges were never gated green **on their own** and never reached origin: residue, not
+work. The other is a pass that stopped on purpose with a `MISTAKES.md` entry commit unpushed,
+because the everything-else gate after it went red (lode-rzcvv); that commit, and anything the pass
+committed before it, is the same residue.
 
 **This line is the *only* place that residue is cleared — every exit site below points here rather
 than restoring `trunk` itself.** That generality costs timing: the residue is discarded at the *next*
@@ -1283,7 +1286,8 @@ grep -niE "<ticket id>|<mechanism or file at fault>|<a paraphrase of the failure
 
   **Red, and no failure names `MISTAKES.md`:** the entry did not cause it (a machine fault, or a gate
   already red on `trunk`). I do not push; I stop the pass and report the gate output and the entry's
-  text, since the next pass's Section 1 reset drops the unpushed commit.
+  text, since the next pass's Section 1 reset drops every commit this pass made (the merged tickets
+  stay `ready-for-land` and re-land on a later pass).
 
   This commit rides in the same push as the reformat commit above and the merge commits already on
   `trunk` — I do not push separately per entry.
