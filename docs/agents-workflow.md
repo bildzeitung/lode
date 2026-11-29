@@ -1579,14 +1579,14 @@ owns the wording ("purely *how to word it*"; a judgment call about *what to say*
 length is the symptom, not the test). That paragraph stays the single source — this decision only
 changes where a qualifying nit *goes*, never what qualifies.
 
-**Locate the collector by LABEL, never by id.** `bd list --label docs-nits --limit 0 --json` — every
-file that appends a nit does it this way; nothing hardcodes `lode-59da` as the mechanism (naming it as
-the *current instance* in prose, as this paragraph does, is fine — the mechanism is still the label).
-**[`scripts/bd-docs-nit.sh`](../scripts/bd-docs-nit.sh) owns that query** (lode-y86u): call sites run
-`scripts/bd-docs-nit.sh append …` to resolve-and-append and `scripts/bd-docs-nit.sh count` for §2d's
-per-collector tally, rather than re-inlining the `bd list`/`jq` pipeline in markdown where nothing
-gates it. The query, the lifecycle policy below, the `NIT` prefix and the `bd dolt push` all live in
-that one script (plus its sibling [`scripts/bd-docs-nit-create.sh`](../scripts/bd-docs-nit-create.sh));
+**Locate the collector by LABEL, never by id.** `bd list --label docs-nits --status open --limit 0
+--json` — every file that appends a nit does it this way; nothing hardcodes `lode-59da` as the
+mechanism (naming it as the *current instance* in prose, as this paragraph does, is fine — the
+mechanism is still the label). **[`scripts/bd-docs-nit.sh`](../scripts/bd-docs-nit.sh) owns that
+query** (lode-y86u): call sites run `scripts/bd-docs-nit.sh append …` to resolve-and-append and
+`scripts/bd-docs-nit.sh count` for §2d's per-collector tally, rather than re-inlining the `bd
+list`/`jq` pipeline in markdown where nothing gates it. The query, the lifecycle policy below, the
+`NIT` prefix and the `bd dolt push` all live in that one script (plus its sibling [`scripts/bd-docs-nit-create.sh`](../scripts/bd-docs-nit-create.sh));
 only the wording-only *discriminator* stays restated per file, because that half is genuinely
 per-stage judgment. The script's optional `--what` flag adds the "What it changes:" clause several
 hand-written notes on the collector already carry — a one-line summary of the effect, never a
@@ -1683,9 +1683,9 @@ not reopen the dupe generator that rule exists to kill: even the agent-open path
 creates the collector, never a one-off ticket for an individual nit, and every append still lands on
 the same collector by construction (converged, if a race briefly produced two).
 
-**`/sweep` is visibility-only here.** Its §2d renders the open/in_progress collector(s) and each one's
-`^NIT` note count so a human can see when the batch is worth draining; it never enters `$CURRENT`, the
-digest, or notify.
+**`/sweep` is visibility-only here.** Its §2d renders the open collector(s) and each one's `^NIT` note
+count so a human can see when the batch is worth draining (a claimed, `in_progress` collector is
+already being drained, so it is left out); it never enters `$CURRENT`, the digest, or notify.
 
 Every instruction file implementing this decision links back to this subsection instead of restating
 the rationale — no roster of them is kept here, since a hand-typed one would lag the next file that

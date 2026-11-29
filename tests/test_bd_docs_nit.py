@@ -50,7 +50,6 @@ def _fake_bd(
     bin_dir: Path,
     *,
     open_rows: object,
-    all_rows: object | None = None,
     show_fixtures: dict[str, object] | None = None,
     update_ok: bool = True,
     close_ok: bool = True,
@@ -61,21 +60,16 @@ def _fake_bd(
     """A fake `bd` on PATH.
 
     `bd list --label docs-nits --status open --limit 0 --json` serves
-    `open_rows`. `bd list --label docs-nits --limit 0 --json` (no --status,
-    `count`'s own query) serves `all_rows` (defaults to `open_rows` when not
-    given -- most tests don't exercise `count` and `append` in the same run).
+    `open_rows`. Any other `bd list` without `--id` exits 97: no script query
+    may list collectors without `--status open`, so every test guards that.
     `bd list --label docs-nits --status open --id <id> --json` (the create
     script's confirm query) always reports exactly the id it was asked about
     as freshly created. `bd show <id> --json` serves `show_fixtures[<id>]`.
     `bd update`/`bd close`/`bd create` are logged to `update.log`/`close.log`
     and controlled by their own `_ok` flags.
     """
-    if all_rows is None:
-        all_rows = open_rows
     open_payload = bin_dir / "open_rows.json"
     open_payload.write_text(json.dumps(open_rows) if open_rows is not None else "null")
-    all_payload = bin_dir / "all_rows.json"
-    all_payload.write_text(json.dumps(all_rows) if all_rows is not None else "null")
     show_payload = bin_dir / "show_fixtures.json"
     show_payload.write_text(json.dumps(show_fixtures or {}))
     update_log = bin_dir / "update.log"
@@ -104,7 +98,8 @@ def _fake_bd(
                 elif [[ "$args" == *"--status open"* ]]; then
                   cat {open_payload}
                 else
-                  cat {all_payload}
+                  echo "fake bd: unexpected bd list without --status open: $args" >&2
+                  exit 97
                 fi
             """,
             "show": f"""
@@ -147,7 +142,6 @@ def _run(
     args: list[str],
     *,
     open_rows: object = None,
-    all_rows: object | None = None,
     show_fixtures: dict[str, object] | None = None,
     update_ok: bool = True,
     close_ok: bool = True,
@@ -178,7 +172,6 @@ def _run(
     _fake_bd(
         bin_dir,
         open_rows=open_rows,
-        all_rows=all_rows,
         show_fixtures=show_fixtures,
         update_ok=update_ok,
         close_ok=close_ok,
@@ -502,7 +495,7 @@ def test_append_dolt_push_failure_is_exit_2(tmp_path: Path) -> None:
     assert dolt_marker.exists(), "the push was attempted, just failed"
 
 
-def test_count_lists_every_non_closed_collector_with_its_nit_count(
+def test_count_lists_every_open_collector_with_its_nit_count(
     tmp_path: Path,
 ) -> None:
     rows = [
@@ -513,27 +506,42 @@ def test_count_lists_every_non_closed_collector_with_its_nit_count(
         },
         {"id": "lode-dup2", "title": "second collector", "notes": None},
     ]
-    r, _ = _run(tmp_path, ["count"], all_rows=rows)
+    r, _ = _run(tmp_path, ["count"], open_rows=rows)
     assert r.returncode == 0, r.stderr
     lines = r.stdout.strip("\n").split("\n")
     assert lines[0] == "lode-59da\tDocs wording nits\t2"
     assert lines[1] == "lode-dup2\tsecond collector\t0"
 
 
+def test_count_excludes_in_progress_collector(tmp_path: Path) -> None:
+    # The fake serves only `--status open` rows; an unfiltered query (the
+    # only way an in_progress collector could reach `count`) exits 97.
+    open_row = {"id": "lode-succ", "title": "successor", "notes": None}
+    r, _ = _run(tmp_path, ["count"], open_rows=[open_row])
+    assert r.returncode == 0, r.stderr
+    assert r.stdout == "lode-succ\tsuccessor\t0\n"
+
+
+def test_count_query_failure_is_exit_2(tmp_path: Path) -> None:
+    r, _ = _run(tmp_path, ["count"], open_rows=[], list_exit=1)
+    assert r.returncode == 2
+    assert r.stdout == ""
+
+
 def test_count_on_empty_result_set_prints_nothing_not_an_error(tmp_path: Path) -> None:
-    r, _ = _run(tmp_path, ["count"], all_rows=[])
+    r, _ = _run(tmp_path, ["count"], open_rows=[])
     assert r.returncode == 0, r.stderr
     assert r.stdout == ""
 
 
 def test_count_null_result_set_is_treated_as_empty(tmp_path: Path) -> None:
-    r, _ = _run(tmp_path, ["count"], all_rows=None)
+    r, _ = _run(tmp_path, ["count"], open_rows=None)
     assert r.returncode == 0, r.stderr
     assert r.stdout == ""
 
 
 def test_count_takes_no_arguments(tmp_path: Path) -> None:
-    r, _ = _run(tmp_path, ["count", "unexpected"], all_rows=[])
+    r, _ = _run(tmp_path, ["count", "unexpected"], open_rows=[])
     assert r.returncode == 2
     assert r.stdout == ""
 
@@ -610,7 +618,7 @@ def test_ensure_open_create_failure_is_exit_2(tmp_path: Path) -> None:
 
 
 def test_unknown_subcommand_is_exit_2(tmp_path: Path) -> None:
-    r, _ = _run(tmp_path, ["bogus"], all_rows=[])
+    r, _ = _run(tmp_path, ["bogus"], open_rows=[])
     assert r.returncode == 2
 
 

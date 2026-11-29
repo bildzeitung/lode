@@ -515,11 +515,12 @@ contract](#report-only-sections-2a-2b-2c-2d--shared-contract) above. **Rendering
 those sections use, because this section's whole point is the `^NIT`-prefixed note count per
 collector, not the collector's own title alone (the note-prefix convention `docs/agents-workflow.md`
 above establishes). Listing **every** open collector is deliberate even though the appenders expect
-exactly one (see the docs subsection linked above): a second one appearing is precisely what a human
-needs to see, and this section is the only place it becomes visible. A collector entering or
-leaving this list, or its count changing, is never a new
-human-decision item — it never enters `$CURRENT`, the digest, or notify; a human decides on their own
-schedule whether the batch is worth draining.
+exactly one (see the docs subsection linked above): a second open one appearing is precisely what a
+human needs to see, and this section is the only place it becomes visible. Only `open` collectors
+are listed: an `in_progress` one is already being drained (see the docs subsection linked above,
+lode-ewbyh). A collector entering or leaving this list, or its count changing, is never a
+new human-decision item — it never enters `$CURRENT`, the digest, or notify; a human decides on
+their own schedule whether the batch is worth draining.
 
 ## 3. Build the current queue (dedup on stable IDs)
 
