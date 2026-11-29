@@ -197,10 +197,9 @@ cache"](storage.md#rebuild-the-vector-cache-after-a-schema-mismatch-crash-lode-2
 [`noxfile.py`](../noxfile.py) runs **inside the already-built `./.venv`**, not an isolated
 env, so run it as `uv run --frozen nox ...`. `nox -t fix` and `nox -s tests` are the two entry
 points you will use most; the gates a merge to `trunk` owes are in
-[CLAUDE.md](../CLAUDE.md#python-environment). A bare `nox` invocation also runs
-`nox -s shellcheck`, `nox -s linkcheck`, `nox -s docstringcheck`, `nox -s decisions_entries`, and
-`nox -s docs` (seven sessions total; see [`noxfile.py`](../noxfile.py)'s module docstring for what
-those five check):
+[CLAUDE.md](../CLAUDE.md#python-environment). A bare `nox` invocation runs every session in
+[`noxfile.py`](../noxfile.py)'s `nox.options.sessions` (each session's docstring says what it
+checks):
 
 ```bash
 uv run --frozen nox -t fix    # ruff format + ruff check --fix
@@ -211,8 +210,8 @@ uv run --frozen nox -s tests  # FULL suite, no marker filter
 green run ending `Session tests was successful` is your "environment is wired up" signal.
 
 **Blessed gate-invocation buckets (lode-6ldh).** Agent instruction files (`.claude/agents/coding.md`
-and friends) never enumerate the shellcheck/linkcheck/docstringcheck/docs sessions by name — they
-invoke `nox -t everything-else` instead. The `tests` bucket is the one invoked by session name —
+and friends) never enumerate the everything-else bucket's sessions by name — they invoke
+`nox -t everything-else` instead. The `tests` bucket is the one invoked by session name —
 `nox -s unit` (builders) or `nox -s tests` (reviewer, `/land`) — since `nox -t tests` selects both
 of its views and runs a redundant second pytest pass. See [`docs/conventions.md`](conventions.md) for the full fiat and
 `noxfile.py`'s module docstring for exactly which sessions carry which tag.
