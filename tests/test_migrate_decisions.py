@@ -636,3 +636,88 @@ def test_cli_exits_2_when_blame_is_unavailable(tmp_path: Path) -> None:
     result = runner.invoke(_mig.app, [str(src), str(tmp_path / "out")])
     assert result.exit_code == 2
     assert not (tmp_path / "out").exists()
+
+
+LINKED = """# t
+
+- **A linked entry (2026-03-01).** See [the design](design.md#why), [up](../CLAUDE.md),
+  [web](https://example.com/x.md), [here](#local), [titled](stack.md "T").
+  A bare mention of design.md and `code` stay.
+"""
+
+
+@pytest.mark.usefixtures("_no_new_entry_bullets")
+def test_relative_link_targets_gain_a_prefix_and_nothing_else_changes(
+    tmp_path: Path,
+) -> None:
+    result = _migrate(text=LINKED)
+    _write(result, tmp_path / "out")
+    body = _body(tmp_path / "out" / result.entries[0].filename)
+    assert "[the design](../design.md#why)" in body
+    assert "[up](../../CLAUDE.md)" in body
+    assert '[titled](../stack.md "T")' in body
+    assert "(https://example.com/x.md)" in body
+    assert "[here](#local)" in body
+    assert "A bare mention of design.md and `code` stay." in body
+    assert _mig.verify(tmp_path / "out", result) == []
+    assert [(old, new) for _, old, new in result.rewrites] == [
+        ("design.md#why", "../design.md#why"),
+        ("../CLAUDE.md", "../../CLAUDE.md"),
+        ("stack.md", "../stack.md"),
+    ]
+
+
+@pytest.mark.usefixtures("_no_new_entry_bullets")
+def test_verify_fails_on_a_link_target_pointing_elsewhere(tmp_path: Path) -> None:
+    result = _migrate(text=LINKED)
+    _write(result, tmp_path / "out")
+    victim = tmp_path / "out" / result.entries[0].filename
+    victim.write_text(victim.read_text().replace("../stack.md", "../storage.md"))
+    assert any("link targets" in p for p in _mig.verify(tmp_path / "out", result))
+
+
+@pytest.mark.usefixtures("_no_new_entry_bullets")
+def test_verify_fails_on_an_unprefixed_target_and_on_any_other_body_change(
+    tmp_path: Path,
+) -> None:
+    result = _migrate(text=LINKED)
+    _write(result, tmp_path / "out")
+    victim = tmp_path / "out" / result.entries[0].filename
+    original = victim.read_text()
+    victim.write_text(original.replace("](../stack.md", "](stack.md"))
+    assert any("link targets" in p for p in _mig.verify(tmp_path / "out", result))
+    victim.write_text(original.replace("A bare mention", "A bare remark"))
+    assert any("differ" in p for p in _mig.verify(tmp_path / "out", result))
+    victim.write_text(
+        original.replace("https://example.com/x.md", "https://e.org/x.md")
+    )
+    assert _mig.verify(tmp_path / "out", result)
+
+
+@pytest.mark.usefixtures("_no_new_entry_bullets")
+def test_unresolved_rewrites_lists_a_target_that_never_resolved(tmp_path: Path) -> None:
+    (tmp_path / "design.md").write_text("x")
+    (tmp_path / "stack.md").write_text("x")
+    result = _migrate(text=LINKED)
+    assert _mig.unresolved_rewrites(result.rewrites, tmp_path) == [
+        "line 3: ../CLAUDE.md"
+    ]
+
+
+@pytest.mark.usefixtures("_no_new_entry_bullets")
+def test_cli_reports_the_rewrite_count_and_unresolved_targets(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(_mig, "OVERRIDES", ())
+    monkeypatch.setattr(_mig, "git_blame_dates", lambda src, text: _blame(text))
+    docs = tmp_path / "docs"
+    docs.mkdir()
+    (docs / "decisions.md").write_text(LINKED)
+    (docs / "design.md").write_text("x")
+    result = runner.invoke(
+        _mig.app, [str(docs / "decisions.md"), str(tmp_path / "out"), "--seed", "1"]
+    )
+    assert result.exit_code == 0, result.output
+    assert "LINK TARGETS: 3 rewritten" in result.output
+    assert "2 did not resolve before the migration either" in result.output
+    assert "line 3: ../CLAUDE.md" in result.output
