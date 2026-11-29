@@ -46,9 +46,15 @@ domain clearance has been done. The reasoning is in the 2026-08-14 `lode-fhql.1`
 
 Two constraints, in tension, both real:
 
-1. lode is **TUI-first** — its primary UI runs inside whatever terminal and colour scheme the user
-   already has, which the project does not control (§4 makes the same point about type). A palette
-   stated only as hex values is unusable there.
+1. lode is **TUI-first**, and a hex-only palette cannot be relied on in the TUI, for two reasons.
+   Under `ansi-dark` and `ansi-light` (Textual's ANSI themes) the theme's colours, background
+   included, go to the terminal and its own colour scheme, which the project does not control (§4
+   makes the same point about type); under the other built-in themes they do not (see below). On a
+   terminal without truecolor, a hex colour is reduced to the terminal's colour system: on a
+   256-colour terminal to the nearest 256-colour index, not necessarily the one chosen here, while
+   the two TUI brand values below come through unchanged. On a 16-colour terminal, hex and
+   256-colour values alike are reduced to ANSI 0-15, and the terminal's scheme decides how they
+   look under any theme.
 2. The docs site, README badges, and any SVG mark render on the web, where hex is the only honest
    unit.
 
@@ -65,8 +71,9 @@ Textual replaces an ANSI-named colour (indices 0–15) with one from its own ANS
 drawing it, unless the selected theme is one of Textual's ANSI themes (`ansi-dark`, `ansi-light`),
 which leave it to the terminal's theme. Either way the colour is not lode's to tune (the original
 note-body magenta, index 5, read as harsh with no way to soften it). 256-colour names keep their
-fixed xterm values and need no truecolor. Checked headless only; not checked against a real
-terminal driver or a terminal without truecolor, where the terminal's own palette may matter again.
+fixed xterm values and need no truecolor. Checked headless, with the non-truecolor path of
+constraint 1 traced in the Textual 8.2.8 and Rich 15.0.0 code; not checked against a real terminal
+driver or a real terminal without truecolor.
 
 | Role | Hex (web) | 256-colour name (TUI) | xterm index |
 |---|---|---|---|
