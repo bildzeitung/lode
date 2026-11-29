@@ -161,9 +161,7 @@ def test_the_real_tables_move_the_ucpu_update_and_sflg_stays_decided(
     assert vlok_body.count(settled) == 1
     assert vlok_body.index("Not decided here") < vlok_body.index(moved)
     assert vlok_body.index(moved) < vlok_body.index(settled)
-    dates = [
-        d for d in re.findall(r"\*\*Update \([^)]*?(\d{4}-\d\d-\d\d)", vlok_body)
-    ]
+    dates = [d for d in re.findall(r"\*\*Update \([^)]*?(\d{4}-\d\d-\d\d)", vlok_body)]
     assert dates == sorted(dates)
     assert "  - **Update (lode-smpk, 2026-11-21):** both questions" in sflg_body
     _mig.derive_status(sflg)
@@ -838,7 +836,9 @@ def _moved(before: str | None) -> str:
 @pytest.mark.usefixtures("_no_new_entry_bullets")
 def test_an_override_with_an_insert_point_goes_before_it_else_at_the_end() -> None:
     body = _moved("**Update (lode-a1, 2026-01-04)")
-    assert body.index("2026-01-02") < body.index("2026-01-03") < body.index("2026-01-04")
+    assert (
+        body.index("2026-01-02") < body.index("2026-01-03") < body.index("2026-01-04")
+    )
     default = _moved(None)
     assert default.index("2026-01-05") < default.index("2026-01-03")
 
