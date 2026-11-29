@@ -1584,7 +1584,7 @@ file that appends a nit does it this way; nothing hardcodes `lode-59da` as the m
 the *current instance* in prose, as this paragraph does, is fine — the mechanism is still the label).
 **[`scripts/bd-docs-nit.sh`](../scripts/bd-docs-nit.sh) owns that query** (lode-y86u): call sites run
 `scripts/bd-docs-nit.sh append …` to resolve-and-append and `scripts/bd-docs-nit.sh count` for §2d's
-per-collector tally, rather than re-inlining the `bd list`/`jq` pipeline in markdown where nothing
+per-collector tally (open collectors only: one claimed for a batch is in_progress and excluded), rather than re-inlining the `bd list`/`jq` pipeline in markdown where nothing
 gates it. The query, the lifecycle policy below, the `NIT` prefix and the `bd dolt push` all live in
 that one script (plus its sibling [`scripts/bd-docs-nit-create.sh`](../scripts/bd-docs-nit-create.sh));
 only the wording-only *discriminator* stays restated per file, because that half is genuinely

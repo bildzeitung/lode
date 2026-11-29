@@ -61,9 +61,9 @@ def _fake_bd(
     """A fake `bd` on PATH.
 
     `bd list --label docs-nits --status open --limit 0 --json` serves
-    `open_rows`. `bd list --label docs-nits --limit 0 --json` (no --status,
-    `count`'s own query) serves `all_rows` (defaults to `open_rows` when not
-    given -- most tests don't exercise `count` and `append` in the same run).
+    `open_rows`. `bd list --label docs-nits --limit 0 --json` (no --status)
+    serves `all_rows` (defaults to `open_rows`): no script query uses it, so a
+    test that puts an in_progress row there proves the script filters by status.
     `bd list --label docs-nits --status open --id <id> --json` (the create
     script's confirm query) always reports exactly the id it was asked about
     as freshly created. `bd show <id> --json` serves `show_fixtures[<id>]`.
@@ -502,7 +502,7 @@ def test_append_dolt_push_failure_is_exit_2(tmp_path: Path) -> None:
     assert dolt_marker.exists(), "the push was attempted, just failed"
 
 
-def test_count_lists_every_non_closed_collector_with_its_nit_count(
+def test_count_lists_every_open_collector_with_its_nit_count(
     tmp_path: Path,
 ) -> None:
     rows = [
@@ -513,27 +513,41 @@ def test_count_lists_every_non_closed_collector_with_its_nit_count(
         },
         {"id": "lode-dup2", "title": "second collector", "notes": None},
     ]
-    r, _ = _run(tmp_path, ["count"], all_rows=rows)
+    r, _ = _run(tmp_path, ["count"], open_rows=rows)
     assert r.returncode == 0, r.stderr
     lines = r.stdout.strip("\n").split("\n")
     assert lines[0] == "lode-59da\tDocs wording nits\t2"
     assert lines[1] == "lode-dup2\tsecond collector\t0"
 
 
+def test_count_excludes_in_progress_collector(tmp_path: Path) -> None:
+    open_row = {"id": "lode-succ", "title": "successor", "notes": None}
+    claimed = {"id": "lode-busy", "title": "claimed", "notes": "NIT (a): x\n" * 5}
+    r, _ = _run(tmp_path, ["count"], open_rows=[open_row], all_rows=[claimed, open_row])
+    assert r.returncode == 0, r.stderr
+    assert r.stdout == "lode-succ\tsuccessor\t0\n"
+
+
+def test_count_query_failure_is_exit_2(tmp_path: Path) -> None:
+    r, _ = _run(tmp_path, ["count"], open_rows=[], list_exit=1)
+    assert r.returncode == 2
+    assert r.stdout == ""
+
+
 def test_count_on_empty_result_set_prints_nothing_not_an_error(tmp_path: Path) -> None:
-    r, _ = _run(tmp_path, ["count"], all_rows=[])
+    r, _ = _run(tmp_path, ["count"], open_rows=[])
     assert r.returncode == 0, r.stderr
     assert r.stdout == ""
 
 
 def test_count_null_result_set_is_treated_as_empty(tmp_path: Path) -> None:
-    r, _ = _run(tmp_path, ["count"], all_rows=None)
+    r, _ = _run(tmp_path, ["count"], open_rows=None)
     assert r.returncode == 0, r.stderr
     assert r.stdout == ""
 
 
 def test_count_takes_no_arguments(tmp_path: Path) -> None:
-    r, _ = _run(tmp_path, ["count", "unexpected"], all_rows=[])
+    r, _ = _run(tmp_path, ["count", "unexpected"], open_rows=[])
     assert r.returncode == 2
     assert r.stdout == ""
 
@@ -610,7 +624,7 @@ def test_ensure_open_create_failure_is_exit_2(tmp_path: Path) -> None:
 
 
 def test_unknown_subcommand_is_exit_2(tmp_path: Path) -> None:
-    r, _ = _run(tmp_path, ["bogus"], all_rows=[])
+    r, _ = _run(tmp_path, ["bogus"], open_rows=[])
     assert r.returncode == 2
 
 

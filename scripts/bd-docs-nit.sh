@@ -44,11 +44,14 @@
 # with it), appends via `bd update --append-notes`, calls
 # scripts/bd-dolt-push.sh, and prints the collector's id to stdout.
 #
-# `count` lists EVERY non-closed (open + in_progress) `docs-nits` collector --
-# an in_progress one is precisely what /sweep section 2d wants to see, even
-# though `append` must not touch it -- as `<id>\t<title>\t<count>` TSV rows,
-# one per line, where <count> is the number of `^NIT`-prefixed notes in that
-# issue. Does not refuse on 0 or 2+; an empty result set prints nothing.
+# `count` lists every OPEN `docs-nits` collector -- the same set `append`
+# resolves against -- as `<id>\t<title>\t<count>` TSV rows, one per line,
+# where <count> is the number of `^NIT`-prefixed notes in that issue. An
+# in_progress collector is one a builder is already draining, so it is not
+# pending a human decision and /sweep section 2d must not report it (listing
+# it beside its freshly opened successor read as a second-collector anomaly,
+# lode-ewbyh). Two or more OPEN collectors still all show up. Does not
+# refuse on 0 or 2+; an empty result set prints nothing.
 #
 # `ensure-open` is /land's reopen-on-close backstop (lode-z1n5 part 4) in one
 # call: given the ids a pass just closed, it opens a successor collector --
@@ -89,17 +92,8 @@ usage:
 EOF
 }
 
-list_collectors() {
-  # `cmd_count`'s query: every non-closed row (open + in_progress), unlike
-  # `resolve_open_collector`'s open-only query below.
-  if ! bd list --label "$DOCS_NITS_LABEL" --limit 0 --json 2>/dev/null; then
-    echo "bd-docs-nit.sh: the docs-nits label query failed" >&2
-    return 2
-  fi
-}
-
 open_collector_rows() {
-  # The OPEN-only query both `append`'s resolve and `ensure-open` run (never
+  # The OPEN-only query `append`'s resolve, `ensure-open` and `count` run (never
   # in_progress -- an in_progress collector is one a builder has already
   # claimed, per lode-z1n5 part 3). Prints the raw JSON rows; returns 2 on a
   # machine fault, having already diagnosed it.
@@ -344,7 +338,7 @@ cmd_ensure_open() {
 
 cmd_count() {
   local rows
-  rows="$(list_collectors)" || return 2
+  rows="$(open_collector_rows)" || return 2
   # (?m) is load-bearing, not decoration: in jq 1.7's Oniguruma a bare ^
   # anchors at string start only, so dropping it would count at most 1 per
   # collector regardless of how many NIT notes it actually holds.
