@@ -492,9 +492,10 @@ def test_split_plain_run_stops_at_a_byte_of_every_other_chain_branch(pad: int) -
         assert _split(unchanged) == unchanged
 
 
-WINDOW_EDGES = [
-    pad + shift for pad in (1024, 2048 - 66, 3 * 1024) for shift in range(-70, 4, 3)
-] + [1022, 1023, 1024, 1025]
+WINDOW_EDGES = sorted(
+    {pad + shift for pad in (1024, 2048 - 66, 3 * 1024) for shift in range(-70, 4, 3)}
+    | {1022, 1023, 1024, 1025}
+)
 
 
 @pytest.mark.parametrize("filler", ["a", ";", "a;"])
@@ -506,9 +507,11 @@ def test_split_reads_through_a_window_without_losing_a_byte_at_its_edge(
     Every special byte placed before, on and after a window edge, in each quote state,
     must be handled as it is mid-string: the lookahead after `$` and the byte after a
     backslash are the reads that cross an edge."""
-    lead = (filler * pad)[
-        :pad
-    ]  # `;` is a chain step per byte and leaves the join alone
+    # `a` is read a plain run at a time and `;` one chain step at a time. Neither leaves a
+    # quote open or abandons the join, so the output is the lead's own (each `;` a
+    # newline) followed by the output for `text` alone, which fits in one window.
+    lead = (filler * pad)[:pad]
+    expected_lead = lead.replace(";", "\n")
     for text in (
         ";b'c;d'e;x",
         r'"x|y$(z`w`)"|q',
@@ -516,6 +519,4 @@ def test_split_reads_through_a_window_without_losing_a_byte_at_its_edge(
         r'"$a$(b" $',
         "'a;b\nc' \"d;e\nf\" ;g",
     ):
-        # `lead` leaves the quote state at none and sets no join-abandoning flag, so the
-        # output past it is the output for `text` alone, which no window ever touches.
-        assert _split(lead + text) == _split(lead) + _split(text)
+        assert _split(lead + text) == expected_lead + _split(text)

@@ -1,23 +1,27 @@
 #!/usr/bin/env bash
 #
 # SCAN LENGTH CAP (lode-rjqm). `_split_unquoted` below is a per-byte bash
-# loop; `local LC_ALL=C` (lode-dia6 review) fixed its O(n^2) *indexing* under a
-# UTF-8 locale, and reading through a 1 KiB window instead of the whole string
-# fixed the rest of the growth (lode-snn5v), so cost is now LINEAR in the input.
-# Still a per-byte interpreter loop, though. Measured (bash 5.2.21, C locale,
-# user+sys): ~14us per byte its `plain` pattern does not match, which walks the
-# whole quote-state chain, at 4 KiB, 16 KiB and 36 KB alike; a whole run of
-# bytes it does match is one step (lode-5lv5e), so ordinary prose is ~0.5us a
-# byte. The costliest input alternates one plain byte with one other (`a#a#...`).
-# Cost is UNBOUNDED in the input: a 200 KB command (a file catted into a commit
-# message, a giant heredoc) costs ~3.5s of `#*` or `a#a#...`, ~0.13s of prose,
-# on a hot path both PreToolUse(Bash) guards run on EVERY Bash call.
+# loop. `local LC_ALL=C` (lode-dia6 review) keeps its indexing off the O(n^2)
+# character walk of a UTF-8 locale, and it reads its input through a 1 KiB
+# window (lode-snn5v), so the scan's reads cost the same at any input length.
+# Measured (bash 5.2.21, C locale, user+sys): ~14us per byte its `plain`
+# pattern does not match, which walks the whole quote-state chain, at 4 KiB,
+# 16 KiB and 36 KB alike; a whole run of bytes it does match is one step
+# (lode-5lv5e), so ordinary prose is ~0.5us a byte. `#*` and `a#a#...` cost
+# about the same. NOT linear: newlines inside quotes when the joins are undone
+# at the end, each undo slicing the whole output -- `"` then newlines costs
+# ~620-690ms at 16 KiB and ~2.1s at 36 KB (lode-snn5v review, load average
+# 10-14; filed as lode-mvcj4). Cost is UNBOUNDED in the input: a 200 KB
+# command (a file catted into a commit message, a giant heredoc) costs ~3.5s
+# of `#*`, ~0.13s of prose and far more of quoted newlines, on a hot path
+# both PreToolUse(Bash) guards run on EVERY Bash call.
 # Both guards cap the byte length of the string they hand to `_split_unquoted`
 # and FAIL CLOSED (deny) past the cap, rather than let cost grow without bound.
 #
 # 16 KiB. The cap is a COST ceiling, not a "nothing real ever gets this big"
-# claim -- 16 KiB already costs ~240ms of the costliest input and ~30ms of
-# quoted prose, so raising it to clear every observed input would defeat the
+# claim -- 16 KiB already costs ~620-690ms of the costliest input found
+# (quoted newlines, above), ~240ms of `#*` and ~30ms of quoted prose, so
+# raising it to clear every observed input would defeat the
 # point. Measured against this repo's own traffic
 # (review, lode-rjqm -- the pre-review figure here sampled only the ~20 OPEN bd
 # issues and read as far more headroom than there is): git commit messages sit
@@ -159,14 +163,14 @@ strip_quoted_heredoc_bodies() {
 # PERFORMANCE (review, lode-dia6). `local LC_ALL=C` is load-bearing, not a
 # micro-optimization. Under a UTF-8 locale bash must walk the string to find
 # CHARACTER i, so `${s:i:1}` is O(i) and this loop is O(n^2) -- measured 4.0s on
-# a 25 KB command. It is behaviour-preserving: the
-# loop only ever compares against ASCII operator characters, and every UTF-8
-# non-ASCII byte is >= 0x80, so no byte of a multibyte character can collide
-# with one; every other byte is concatenated through unchanged, so the output
-# is byte-identical. Byte indexing alone is not enough: bash 5.2 still measures
-# the whole string on every `${s:i:1}`, so the loop reads a 1 KiB window instead
-# (lode-snn5v). `local` keeps the C locale out of the callers' grep and
-# [[:space:]] semantics -- pinned by a test.
+# a 25 KB command. It is behaviour-preserving: the loop only ever compares
+# against ASCII operator characters, and every UTF-8 non-ASCII byte is >= 0x80,
+# so no byte of a multibyte character can collide with one; every other byte is
+# concatenated through unchanged, so the output is byte-identical. In the C
+# locale too, one `${s:i:1}` costs time in proportion to the length of s
+# (measured, bash 5.2.21; the cause is not checked against the bash source),
+# hence the 1 KiB window below (lode-snn5v). `local` keeps the C locale out of
+# the callers' grep and [[:space:]] semantics -- pinned by a test.
 _split_unquoted() {
   local LC_ALL=C
   local s="$1" out="" c run state=none i=0 len keep="" p prev=0 unjoined=""
