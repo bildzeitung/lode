@@ -152,6 +152,9 @@ class Override:
     marker: str
     reason: str
     target: str | None = None
+    # Marker of a block in the target that the moved block goes before; None
+    # puts it at the end of the target entry.
+    before: str | None = None
 
     @property
     def action(self) -> str:
@@ -190,6 +193,8 @@ OVERRIDES: tuple[Override, ...] = (
         "**Update (lode-ucpu, 2026-11-20, maintainer):**",
         "answers the lode-vlok entry, per the lode-smpk pointer",
         target="lode-vlok",
+        # The lode-smpk Update settles what this one leaves open.
+        before="**Update (lode-smpk, 2026-11-21, maintainer):**",
     ),
 )
 
@@ -407,6 +412,8 @@ def apply_overrides(
         source = find_entry(entries, ov.source)
         lo, hi = _find_block(source, ov.marker)
         target = find_entry(entries, ov.target) if ov.target else None
+        if target is not None and ov.before:
+            _find_block(target, ov.before)
         located.append((ov, source, lo, hi, target))
     applied = [
         Applied(
@@ -423,9 +430,12 @@ def apply_overrides(
     for item in applied:
         if item.target_entry is not None:
             lines = item.target_entry.lines
-            at = len(lines)
-            while at and not lines[at - 1].strip():
-                at -= 1
+            if item.override.before:
+                at = _find_block(item.target_entry, item.override.before)[0]
+            else:
+                at = len(lines)
+                while at and not lines[at - 1].strip():
+                    at -= 1
             lines[at:at] = item.text.splitlines(keepends=True)
     return applied
 

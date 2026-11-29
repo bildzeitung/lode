@@ -2,6 +2,7 @@
 
 import json
 import random
+import re
 from pathlib import Path
 
 import pytest
@@ -156,6 +157,14 @@ def test_the_real_tables_move_the_ucpu_update_and_sflg_stays_decided(
     moved = "  - **Update (lode-ucpu, 2026-11-20, maintainer):**"
     assert vlok_body.count(moved) == 1
     assert moved not in sflg_body
+    settled = "  - **Update (lode-smpk, 2026-11-21, maintainer):**"
+    assert vlok_body.count(settled) == 1
+    assert vlok_body.index("Not decided here") < vlok_body.index(moved)
+    assert vlok_body.index(moved) < vlok_body.index(settled)
+    dates = [
+        d for d in re.findall(r"\*\*Update \([^)]*?(\d{4}-\d\d-\d\d)", vlok_body)
+    ]
+    assert dates == sorted(dates)
     assert "  - **Update (lode-smpk, 2026-11-21):** both questions" in sflg_body
     _mig.derive_status(sflg)
     assert sflg.status == "decided"
@@ -802,3 +811,40 @@ def test_verify_fails_on_a_link_the_rewrite_cannot_parse(tmp_path: Path) -> None
     assert _mig.verify(tmp_path / "out", result) == [
         "1 '](' the link rewrite cannot parse"
     ]
+
+
+_INSERT = (
+    "# t\n\n"
+    "- **A (lode-a1, 2026-01-01).** x\n"
+    "  - **Update (lode-a1, 2026-01-02):** first.\n"
+    "  - **Update (lode-a1, 2026-01-04):** last.\n"
+    "  - **Update (lode-a1, 2026-01-05):** last twin.\n\n"
+    "## B (lode-b1)\n\n"
+    "  **Update (lode-a1, 2026-01-03):** misfiled.\n"
+)
+
+
+def _moved(before: str | None) -> str:
+    ov = _mig.Override(
+        "lode-b1",
+        "**Update (lode-a1, 2026-01-03)",
+        "misfiled",
+        target="lode-a1",
+        before=before,
+    )
+    return "".join(_by_title(_migrate((ov,), text=_INSERT), "A (lode-a1").lines)
+
+
+@pytest.mark.usefixtures("_no_new_entry_bullets")
+def test_an_override_with_an_insert_point_goes_before_it_else_at_the_end() -> None:
+    body = _moved("**Update (lode-a1, 2026-01-04)")
+    assert body.index("2026-01-02") < body.index("2026-01-03") < body.index("2026-01-04")
+    default = _moved(None)
+    assert default.index("2026-01-05") < default.index("2026-01-03")
+
+
+@pytest.mark.usefixtures("_no_new_entry_bullets")
+@pytest.mark.parametrize("before", ["**Update (lode-a1, 2026-01-0", "**Update (zzz"])
+def test_an_insert_point_missing_or_not_unique_is_an_error(before: str) -> None:
+    with pytest.raises(ValueError):
+        _moved(before)
