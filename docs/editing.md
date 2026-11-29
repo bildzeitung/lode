@@ -244,6 +244,13 @@ keeps nothing. Textual makes such calls (its mouse hit-testing calls `render_lin
 stores what they return in its line cache, and one can come after an edit and before the repaint,
 so a memo kept from the last pass could put a wrong underline on screen until the next edit.
 
+Keying the fence memo on the document lines instead (a copy of `document.lines` kept across passes,
+a rescan only when `lines != copy`) was measured and declined (`lode-r8orn`, figures on the ticket):
+it would save one fence scan per repaint not served from Textual's line cache (0.56 ms at 2,000
+lines, 5.8 ms at 20,000), not worth a second invalidation rule beside the `render_lines` bracket
+(still needed for the lint-range memo), even though its worst case, a by-value comparison after
+`load_text` of equal text, costs 2 to 5% of that scan when checked once per pass.
+
 **Rules (v1).** Hand-rolled pure functions over `(lines, index, fence context, cursor)` returning
 character ranges `[start, end)` on that line; no new dependency (no `pymarkdownlnt`). `cursor` is
 the caret's `(row, column)`, read only by MD009. Textual already re-fetches the line the caret
