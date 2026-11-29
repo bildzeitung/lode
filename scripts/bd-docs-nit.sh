@@ -45,13 +45,10 @@
 # scripts/bd-dolt-push.sh, and prints the collector's id to stdout.
 #
 # `count` lists every OPEN `docs-nits` collector -- the same set `append`
-# resolves against -- as `<id>\t<title>\t<count>` TSV rows, one per line,
-# where <count> is the number of `^NIT`-prefixed notes in that issue. An
-# in_progress collector is one a builder is already draining, so it is not
-# pending a human decision and /sweep section 2d must not report it (listing
-# it beside its freshly opened successor read as a second-collector anomaly,
-# lode-ewbyh). Two or more OPEN collectors still all show up. Does not
-# refuse on 0 or 2+; an empty result set prints nothing.
+# resolves against; an in_progress one is already being drained, so no human
+# decision is pending on it (lode-ewbyh) -- as `<id>\t<title>\t<count>` TSV
+# rows, one per line, where <count> is the number of `^NIT`-prefixed notes in
+# that issue. Does not refuse on 0 or 2+; an empty result set prints nothing.
 #
 # `ensure-open` is /land's reopen-on-close backstop (lode-z1n5 part 4) in one
 # call: given the ids a pass just closed, it opens a successor collector --

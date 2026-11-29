@@ -50,7 +50,6 @@ def _fake_bd(
     bin_dir: Path,
     *,
     open_rows: object,
-    all_rows: object | None = None,
     show_fixtures: dict[str, object] | None = None,
     update_ok: bool = True,
     close_ok: bool = True,
@@ -61,21 +60,16 @@ def _fake_bd(
     """A fake `bd` on PATH.
 
     `bd list --label docs-nits --status open --limit 0 --json` serves
-    `open_rows`. `bd list --label docs-nits --limit 0 --json` (no --status)
-    serves `all_rows` (defaults to `open_rows`): no script query uses it, so a
-    test that puts an in_progress row there proves the script filters by status.
+    `open_rows`. Any other `bd list` without `--id` exits 97: no script query
+    may list collectors without `--status open`, so every test guards that.
     `bd list --label docs-nits --status open --id <id> --json` (the create
     script's confirm query) always reports exactly the id it was asked about
     as freshly created. `bd show <id> --json` serves `show_fixtures[<id>]`.
     `bd update`/`bd close`/`bd create` are logged to `update.log`/`close.log`
     and controlled by their own `_ok` flags.
     """
-    if all_rows is None:
-        all_rows = open_rows
     open_payload = bin_dir / "open_rows.json"
     open_payload.write_text(json.dumps(open_rows) if open_rows is not None else "null")
-    all_payload = bin_dir / "all_rows.json"
-    all_payload.write_text(json.dumps(all_rows) if all_rows is not None else "null")
     show_payload = bin_dir / "show_fixtures.json"
     show_payload.write_text(json.dumps(show_fixtures or {}))
     update_log = bin_dir / "update.log"
@@ -104,7 +98,8 @@ def _fake_bd(
                 elif [[ "$args" == *"--status open"* ]]; then
                   cat {open_payload}
                 else
-                  cat {all_payload}
+                  echo "fake bd: unexpected bd list without --status open: $args" >&2
+                  exit 97
                 fi
             """,
             "show": f"""
@@ -147,7 +142,6 @@ def _run(
     args: list[str],
     *,
     open_rows: object = None,
-    all_rows: object | None = None,
     show_fixtures: dict[str, object] | None = None,
     update_ok: bool = True,
     close_ok: bool = True,
@@ -178,7 +172,6 @@ def _run(
     _fake_bd(
         bin_dir,
         open_rows=open_rows,
-        all_rows=all_rows,
         show_fixtures=show_fixtures,
         update_ok=update_ok,
         close_ok=close_ok,
@@ -521,9 +514,10 @@ def test_count_lists_every_open_collector_with_its_nit_count(
 
 
 def test_count_excludes_in_progress_collector(tmp_path: Path) -> None:
+    # The fake serves only `--status open` rows; an unfiltered query (the
+    # only way an in_progress collector could reach `count`) exits 97.
     open_row = {"id": "lode-succ", "title": "successor", "notes": None}
-    claimed = {"id": "lode-busy", "title": "claimed", "notes": "NIT (a): x\n" * 5}
-    r, _ = _run(tmp_path, ["count"], open_rows=[open_row], all_rows=[claimed, open_row])
+    r, _ = _run(tmp_path, ["count"], open_rows=[open_row])
     assert r.returncode == 0, r.stderr
     assert r.stdout == "lode-succ\tsuccessor\t0\n"
 

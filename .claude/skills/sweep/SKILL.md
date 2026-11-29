@@ -516,13 +516,11 @@ those sections use, because this section's whole point is the `^NIT`-prefixed no
 collector, not the collector's own title alone (the note-prefix convention `docs/agents-workflow.md`
 above establishes). Listing **every** open collector is deliberate even though the appenders expect
 exactly one (see the docs subsection linked above): a second open one appearing is precisely what a
-human needs to see, and this section is the only place it becomes visible. An `in_progress`
-collector is excluded: a builder is already draining it, so its nits are not pending a human
-decision, and listing it beside its freshly opened successor would read as that second-collector
-anomaly (lode-ewbyh). A collector entering or
-leaving this list, or its count changing, is never a new
-human-decision item — it never enters `$CURRENT`, the digest, or notify; a human decides on their own
-schedule whether the batch is worth draining.
+human needs to see, and this section is the only place it becomes visible. Only `open` collectors
+are listed: an `in_progress` one is already being drained (see the docs subsection linked above,
+lode-ewbyh). A collector entering or leaving this list, or its count changing, is never a
+new human-decision item — it never enters `$CURRENT`, the digest, or notify; a human decides on
+their own schedule whether the batch is worth draining.
 
 ## 3. Build the current queue (dedup on stable IDs)
 
