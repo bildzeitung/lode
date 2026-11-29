@@ -12,12 +12,13 @@ fence; it runs to the next entry. A section's entry also holds the column-zero
 bullets after it, its sub-points, up to the next section or the first bullet
 named in :data:`NEW_ENTRY_BULLETS`. Everything before the first entry (the
 preamble, superseded by the directory README) is not migrated. An entry's body
-is its source lines VERBATIM, trailing blank lines included, so the bodies (before the link rewrite below)
-concatenated in source order are the source minus the preamble, byte for byte.
-The only edits are the reviewed :data:`OVERRIDES` (a marker block moved to the
-entry it corrects, or dropped as obsolete) and the relative link targets, each
-prefixed ``../`` so it resolves from ``docs/decisions/`` to the file it named
-from ``docs/`` (:func:`rewrite_links`, lode-pqhhx Q3=A). :func:`verify` re-reads the written
+is its source lines VERBATIM, trailing blank lines included, so the bodies
+concatenated in source order are the source minus the preamble, byte for byte,
+before the link rewrite below. The only edits are the reviewed
+:data:`OVERRIDES` (a marker block moved to the entry it corrects, or dropped as
+obsolete) and the relative link targets outside code, each prefixed ``../`` so
+it resolves from ``docs/decisions/`` to the file it named from ``docs/``
+(:func:`rewrite_links`, lode-pqhhx Q3=A). :func:`verify` re-reads the written
 files and checks that, so a run that prints ``VERIFY: ok`` has proved the
 counts and the bytes.
 
@@ -46,12 +47,12 @@ rewiring in lode-ebayj.4.
 
 from __future__ import annotations
 
-import collections
 import json
 import posixpath
 import random
 import re
 import subprocess
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from itertools import pairwise
@@ -60,8 +61,8 @@ from typing import Annotated
 
 import typer
 
-from lode.docs_slug import anchor_slugs, github_slug
-from lode.fence_parsing import fence_flags
+from lode.docs_slug import _INLINE_CODE_RE, anchor_slugs, github_slug
+from lode.fence_parsing import fence_flags, match_fence_marker
 
 app = typer.Typer(add_completion=False)
 
@@ -69,9 +70,12 @@ _ENTRY_START_RE = re.compile(r"^(?:- \*\*|## )")
 _MARKER_RE = re.compile(r"\*\*Update \(")
 _MARKER_LINE_RE = re.compile(r"^\s*(?:- )?\*\*Update \(")
 _MARKER_ID_RE = re.compile(r"\*\*Update \(`?(lode-[\w.]*\w)")
-# An inline link ``](target)`` or ``](target "title")``: group 1 the target,
-# group 2 the optional title.
-_LINK_RE = re.compile(r'\]\(([^)\s]+)(\s+"[^"]*")?\)')
+# An inline link's destination, from its ``](``: group 1 an angle-bracket
+# target, group 2 any other. Destination and title grammar are
+# scripts/check_links.py's ``_LINK_RE``; matching from ``](`` rather than from
+# ``[`` also finds a link whose text wraps onto an earlier line, and an image,
+# which the gate does not check but which would break all the same.
+_LINK_RE = re.compile(r"\]\(\s*(?:<([^<>]*)>(?=[\s)])|([^\s)]+))(?:\s[^)]*)?\)")
 _ISO_DATE_RE = re.compile(r"\d{4}-\d{2}-\d{2}")
 # First line of a --line-porcelain record: sha, original line, final line.
 _BLAME_HEADER_RE = re.compile(r"^([0-9a-f]{40}) \d+ (\d+)")
@@ -226,8 +230,8 @@ class Result:
     suspects: list[str] = field(default_factory=list)
     mapping: list[dict] = field(default_factory=list)
     source_body: str = ""
-    # (source line of the entry, old target, new target) per rewritten link.
-    rewrites: list[tuple[int, str, str]] = field(default_factory=list)
+    # (source line of the entry, target as written) per link given a ``../``.
+    rewrites: list[tuple[int, str]] = field(default_factory=list)
 
 
 def _is_relative(target: str) -> bool:
@@ -236,20 +240,57 @@ def _is_relative(target: str) -> bool:
     return not re.match(r"[A-Za-z][A-Za-z0-9+.-]*:|#|/", target)
 
 
-def rewrite_links(text: str) -> tuple[str, list[tuple[str, str]]]:
+def _map_targets(text: str, fn: Callable[[str], str]) -> str:
+    """``text`` with ``fn(target)`` in place of every inline link target, where
+    ``scripts/check_links.py`` would read one: outside fenced code blocks (the
+    fence lines included) and outside inline code spans, one line at a time. A
+    link quoted in code is text, so it is left as written, and linkcheck never
+    reads it."""
+    lines = text.split("\n")
+    for i, (line, fenced) in enumerate(zip(lines, fence_flags(lines), strict=True)):
+        if fenced or match_fence_marker(line.strip()):
+            continue
+        code = [s.span() for s in _INLINE_CODE_RE.finditer(line)]
+
+        def one(m: re.Match[str], code: list[tuple[int, int]] = code) -> str:
+            if any(lo <= m.start() < hi for lo, hi in code):
+                return m.group(0)
+            g = 1 if m.group(1) is not None else 2
+            lo, hi = m.start(g) - m.start(), m.end(g) - m.start()
+            return m.group(0)[:lo] + fn(m.group(g)) + m.group(0)[hi:]
+
+        lines[i] = _LINK_RE.sub(one, line)
+    return "\n".join(lines)
+
+
+def rewrite_links(text: str) -> tuple[str, list[str]]:
     """``text`` with every relative link target prefixed ``../`` so it resolves
-    from ``docs/decisions/``, and the ``(old, new)`` pairs. The one listed
+    from ``docs/decisions/``, and those targets as written. The one listed
     exception to verbatim bodies (lode-pqhhx Q3=A)."""
-    pairs: list[tuple[str, str]] = []
+    targets: list[str] = []
 
-    def one(m: re.Match[str]) -> str:
-        target = m.group(1)
+    def one(target: str) -> str:
         if not _is_relative(target):
-            return m.group(0)
-        pairs.append((target, "../" + target))
-        return f"](../{target}{m.group(2) or ''})"
+            return target
+        targets.append(target)
+        return "../" + target
 
-    return _LINK_RE.sub(one, text), pairs
+    return _map_targets(text, one), targets
+
+
+def _normalize_targets(text: str, directory: str) -> str:
+    """``text`` with every relative link target replaced by the repo path it
+    names when ``text`` sits in ``directory``, fragment kept, so a source body
+    and its rewritten copy compare equal exactly when every target still names
+    the same file and nothing else changed."""
+
+    def one(target: str) -> str:
+        if not _is_relative(target):
+            return target
+        path, hash_, frag = target.partition("#")
+        return posixpath.normpath(posixpath.join(directory, path)) + hash_ + frag
+
+    return _map_targets(text, one)
 
 
 def _title(kind: str, lines: list[str]) -> str:
@@ -642,9 +683,9 @@ def migrate(
         derive_status(entry)
     assign_names(entries, rng or random.SystemRandom())
     result.rewrites = [
-        (entry.start_line, old, new)
+        (entry.start_line, target)
         for entry in entries
-        for old, new in rewrite_links("".join(entry.lines))[1]
+        for target in rewrite_links("".join(entry.lines))[1]
     ]
     result.mapping = build_mapping(text, entries)
     return result
@@ -662,49 +703,34 @@ def _strip_frontmatter(text: str) -> str:
     return "".join(lines[close + 1 :])
 
 
-def _mask_targets(text: str) -> str:
-    return _LINK_RE.sub(lambda m: f"](\0{m.group(2) or ''})", text)
-
-
-def _resolved_targets(text: str, directory: str) -> collections.Counter:
-    """Every link target in ``text`` as the file it names when the text sits in
-    ``directory`` (a repo-relative path); a URL or anchor is kept as written."""
-    out: collections.Counter = collections.Counter()
-    for m in _LINK_RE.finditer(text):
-        target = m.group(1)
-        if _is_relative(target):
-            path, hash_, frag = target.partition("#")
-            target = posixpath.normpath(posixpath.join(directory, path)) + hash_ + frag
-        out[target] += 1
-    return out
-
-
 def verify(target: Path, result: Result) -> list[str]:
     """Re-read the written files and check: one file per entry, every Update
     marker accounted for (dropped ones listed), each moved block in its target
     entry's file, and the bodies equal the source minus preamble minus the
     override-affected blocks, apart from relative link targets, each of which
-    must resolve from ``docs/decisions/`` to the file it resolved to from
-    ``docs/``."""
+    must name, from ``docs/decisions/``, the file it named from ``docs/``.
+    Both sides are compared with their targets normalized to repo paths, so a
+    target that names another file, an unprefixed one, or two swapped targets
+    fail like any other byte difference."""
     problems = []
     names = sorted(p.name for p in target.glob("*.md") if p.name != "README.md")
     if names != sorted(e.filename for e in result.entries):
         return [f"{len(names)} files out for {len(result.entries)} entries in"]
     bodies = {
-        e.filename: _strip_frontmatter(
-            (target / e.filename).read_text(encoding="utf-8")
+        e.filename: _normalize_targets(
+            _strip_frontmatter((target / e.filename).read_text(encoding="utf-8")),
+            "docs/decisions",
         )
         for e in result.entries
     }
     actual = "".join(bodies.values())
-    source_targets = _resolved_targets(result.source_body, "docs")
-    if _resolved_targets(actual, "docs/decisions") != source_targets:
-        problems.append(
-            "link targets do not resolve to the same files as in the source"
-        )
-    # Everything else is compared with the targets blanked.
-    actual = _mask_targets(actual)
-    bodies = {k: _mask_targets(v) for k, v in bodies.items()}
+    # The rewrite and the normalization share one link finder, so a link shape
+    # it cannot parse would stay unprefixed on both sides and compare equal.
+    unparsed = result.source_body.count("](") - len(
+        _LINK_RE.findall(result.source_body)
+    )
+    if unparsed:
+        problems.append(f"{unparsed} '](' the link rewrite cannot parse")
     markers_in = len(_MARKER_RE.findall(result.source_body))
     dropped = sum(
         len(_MARKER_RE.findall(a.text))
@@ -716,9 +742,9 @@ def verify(target: Path, result: Result) -> list[str]:
         problems.append(
             f"{markers_in} markers in, {markers_out} out, {dropped} dropped"
         )
-    expected = _mask_targets(result.source_body)
+    expected = _normalize_targets(result.source_body, "docs")
     for a in result.applied:
-        block = _mask_targets(a.text)
+        block = _normalize_targets(a.text, "docs")
         if expected.count(block) != 1:
             problems.append(f"override block {a.override.marker!r} is not unique")
             continue
@@ -733,7 +759,9 @@ def verify(target: Path, result: Result) -> list[str]:
                 continue
             actual = actual.replace(block, "", 1)
     if actual != expected:
-        problems.append("bodies differ from source beyond the listed overrides")
+        problems.append(
+            "bodies differ from source beyond the listed overrides and link rewrite"
+        )
     return problems
 
 
@@ -762,15 +790,13 @@ def unmapped_links(repo_root: Path, mapping: list[dict]) -> tuple[int, list[str]
     return found, missing
 
 
-def unresolved_rewrites(
-    rewrites: list[tuple[int, str, str]], source_dir: Path
-) -> list[str]:
+def unresolved_rewrites(rewrites: list[tuple[int, str]], source_dir: Path) -> list[str]:
     """The rewritten targets that name no file from ``source_dir`` (where the
     source sits), so they were broken before the migration too."""
     return [
-        f"line {line}: {old}"
-        for line, old, _ in rewrites
-        if not (source_dir / old.partition("#")[0]).exists()
+        f"entry at line {line}: {target}"
+        for line, target in rewrites
+        if not (source_dir / target.partition("#")[0]).exists()
     ]
 
 
@@ -778,7 +804,7 @@ def render_report(
     result: Result,
     problems: list[str],
     links: tuple[int, list[str]] | None,
-    unresolved: list[str] | None = None,
+    unresolved: list[str],
 ) -> str:
     e = result.entries
     out = [
@@ -871,11 +897,10 @@ def render_report(
         ]
         out += [f"  {m}" for m in links[1]]
     out += ["", f"LINK TARGETS: {len(result.rewrites)} rewritten with a '../' prefix"]
-    if unresolved is not None:
-        out += [
-            f"  {len(unresolved)} did not resolve before the migration either:",
-            *[f"    {u}" for u in unresolved],
-        ]
+    out += [
+        f"  {len(unresolved)} did not resolve before the migration either:",
+        *[f"    {u}" for u in unresolved],
+    ]
     out += ["", "VERIFY: " + ("ok" if not problems else "FAILED")]
     out += [f"  {p}" for p in problems]
     return "\n".join(out)
@@ -915,7 +940,7 @@ def main(
     )
     problems = verify(target, result)
     links = unmapped_links(repo_root, result.mapping) if repo_root else None
-    unresolved = unresolved_rewrites(result.rewrites, source.resolve().parent)
+    unresolved = unresolved_rewrites(result.rewrites, source.absolute().parent)
     typer.echo(render_report(result, problems, links, unresolved))
     raise typer.Exit(1 if problems or (links and links[1]) else 0)
 

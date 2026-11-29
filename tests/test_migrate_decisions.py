@@ -549,7 +549,7 @@ def test_report_lists_a_title_disagreement_with_the_wording(
 ) -> None:
     text = "# t\n\n" + entry
     result = _mig.migrate(text, _blame(text), overrides=())
-    report = _mig.render_report(result, [], None)
+    report = _mig.render_report(result, [], None, [])
     assert "TITLE DISAGREEMENTS (1" in report
     assert row in report
 
@@ -660,38 +660,93 @@ def test_relative_link_targets_gain_a_prefix_and_nothing_else_changes(
     assert "[here](#local)" in body
     assert "A bare mention of design.md and `code` stay." in body
     assert _mig.verify(tmp_path / "out", result) == []
-    assert [(old, new) for _, old, new in result.rewrites] == [
-        ("design.md#why", "../design.md#why"),
-        ("../CLAUDE.md", "../../CLAUDE.md"),
-        ("stack.md", "../stack.md"),
+    assert [t for _, t in result.rewrites] == [
+        "design.md#why",
+        "../CLAUDE.md",
+        "stack.md",
     ]
 
 
 @pytest.mark.usefixtures("_no_new_entry_bullets")
-def test_verify_fails_on_a_link_target_pointing_elsewhere(tmp_path: Path) -> None:
-    result = _migrate(text=LINKED)
-    _write(result, tmp_path / "out")
-    victim = tmp_path / "out" / result.entries[0].filename
-    victim.write_text(victim.read_text().replace("../stack.md", "../storage.md"))
-    assert any("link targets" in p for p in _mig.verify(tmp_path / "out", result))
-
-
-@pytest.mark.usefixtures("_no_new_entry_bullets")
-def test_verify_fails_on_an_unprefixed_target_and_on_any_other_body_change(
-    tmp_path: Path,
+@pytest.mark.parametrize(
+    ("old", "new"),
+    [
+        pytest.param("](../stack.md", "](../storage.md", id="another-file"),
+        pytest.param("](../stack.md", "](stack.md", id="unprefixed"),
+        pytest.param("example.com", "example.org", id="url"),
+        pytest.param("#why)", "#how)", id="fragment"),
+        pytest.param('"T"', '"U"', id="title"),
+        pytest.param("A bare mention", "A bare remark", id="prose"),
+    ],
+)
+def test_verify_fails_on_a_changed_link_target(
+    tmp_path: Path, old: str, new: str
 ) -> None:
     result = _migrate(text=LINKED)
     _write(result, tmp_path / "out")
     victim = tmp_path / "out" / result.entries[0].filename
-    original = victim.read_text()
-    victim.write_text(original.replace("](../stack.md", "](stack.md"))
-    assert any("link targets" in p for p in _mig.verify(tmp_path / "out", result))
-    victim.write_text(original.replace("A bare mention", "A bare remark"))
+    victim.write_text(victim.read_text().replace(old, new))
     assert any("differ" in p for p in _mig.verify(tmp_path / "out", result))
-    victim.write_text(
-        original.replace("https://example.com/x.md", "https://e.org/x.md")
+
+
+@pytest.mark.usefixtures("_no_new_entry_bullets")
+def test_verify_fails_on_swapped_targets(tmp_path: Path) -> None:
+    """Each target still names a file the source names, the same number of
+    times, but not at the same link."""
+    result = _migrate(text=LINKED)
+    _write(result, tmp_path / "out")
+    victim = tmp_path / "out" / result.entries[0].filename
+    text = victim.read_text()
+    text = text.replace("](../design.md#why)", "](SWAP)").replace(
+        '](../stack.md "T")', '](../design.md#why "T")'
     )
-    assert _mig.verify(tmp_path / "out", result)
+    victim.write_text(text.replace("](SWAP)", "](../stack.md)"))
+    assert any("differ" in p for p in _mig.verify(tmp_path / "out", result))
+
+
+CODE = """# t
+
+- **Code (2026-03-01).** Real [d](design.md), quoted `[q](storage.md#x)`.
+
+  ```
+  [f](stack.md)
+  ```
+"""
+
+
+@pytest.mark.usefixtures("_no_new_entry_bullets")
+def test_links_quoted_in_code_are_left_as_written(tmp_path: Path) -> None:
+    """A link in an inline code span or a fence is text, and linkcheck never
+    reads it (scripts/check_links.py skips both)."""
+    result = _migrate(text=CODE)
+    _write(result, tmp_path / "out")
+    body = _body(tmp_path / "out" / result.entries[0].filename)
+    assert "[d](../design.md)" in body
+    assert "`[q](storage.md#x)`" in body
+    assert "  [f](stack.md)\n" in body
+    assert [t for _, t in result.rewrites] == ["design.md"]
+    assert _mig.verify(tmp_path / "out", result) == []
+
+
+LINKED_OVERRIDES = (
+    "# t\n\n"
+    "- **A (lode-a1, 2026-01-01).** x\n\n"
+    "## B (lode-b1)\n\n"
+    "  **Update (lode-a1, 2026-01-02):** misfiled, see [d](design.md).\n"
+    "  **Update (lode-x1, 2026-01-03):** obsolete, see [s](stack.md).\n\n"
+)
+
+
+@pytest.mark.usefixtures("_no_new_entry_bullets")
+def test_verify_passes_moved_and_dropped_blocks_that_hold_links(
+    tmp_path: Path,
+) -> None:
+    move = _mig.Override("lode-b1", "**Update (lode-a1", "misfiled", target="lode-a1")
+    drop = _mig.Override("lode-b1", "**Update (lode-x1", "obsolete")
+    result = _migrate(overrides=(move, drop), text=LINKED_OVERRIDES)
+    _write(result, tmp_path / "out")
+    assert "[d](../design.md)" in _body(tmp_path / "out" / result.entries[0].filename)
+    assert _mig.verify(tmp_path / "out", result) == []
 
 
 @pytest.mark.usefixtures("_no_new_entry_bullets")
@@ -700,7 +755,7 @@ def test_unresolved_rewrites_lists_a_target_that_never_resolved(tmp_path: Path) 
     (tmp_path / "stack.md").write_text("x")
     result = _migrate(text=LINKED)
     assert _mig.unresolved_rewrites(result.rewrites, tmp_path) == [
-        "line 3: ../CLAUDE.md"
+        "entry at line 3: ../CLAUDE.md"
     ]
 
 
@@ -720,4 +775,30 @@ def test_cli_reports_the_rewrite_count_and_unresolved_targets(
     assert result.exit_code == 0, result.output
     assert "LINK TARGETS: 3 rewritten" in result.output
     assert "2 did not resolve before the migration either" in result.output
-    assert "line 3: ../CLAUDE.md" in result.output
+
+
+SHAPES = """# t
+
+- **Shapes (2026-03-01).** A [link whose text
+  wraps](design.md), [angle](<sp ace.md>), [quoted](stack.md 'T').
+"""
+
+
+@pytest.mark.usefixtures("_no_new_entry_bullets")
+def test_wrapped_angle_and_quoted_title_links_are_rewritten(tmp_path: Path) -> None:
+    result = _migrate(text=SHAPES)
+    _write(result, tmp_path / "out")
+    body = _body(tmp_path / "out" / result.entries[0].filename)
+    assert "  wraps](../design.md)" in body
+    assert "[angle](<../sp ace.md>)" in body
+    assert "[quoted](../stack.md 'T')" in body
+    assert _mig.verify(tmp_path / "out", result) == []
+
+
+@pytest.mark.usefixtures("_no_new_entry_bullets")
+def test_verify_fails_on_a_link_the_rewrite_cannot_parse(tmp_path: Path) -> None:
+    result = _migrate(text="# t\n\n- **Odd (2026-03-01).** [x]( ) and [y](a.md).\n")
+    _write(result, tmp_path / "out")
+    assert _mig.verify(tmp_path / "out", result) == [
+        "1 '](' the link rewrite cannot parse"
+    ]
