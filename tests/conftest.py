@@ -2264,9 +2264,9 @@ REBASE_PICKUP_REFERENCE = SKILLS_DIR / "code" / "rebase-pickup.md"
 #:
 #: The globs read the working tree, not ``git ls-files``, on purpose: an untracked
 #: skill or agent file is loaded by the local Claude Code session, so it is
-#: operative where it sits and its fenced bash should be gated, unlike a scratch
-#: ``.sh``, which no committed hook or script runs (those are selected with
-#: :func:`tracked_paths`).
+#: operative where it sits and its fenced bash should be gated. Contrast the
+#: ``.sh`` sweeps, which select with :func:`tracked_paths`: a scratch script is
+#: run by no committed hook or script.
 MARKDOWN_CORPUS_GLOBS: tuple[tuple[Path, str], ...] = (
     (SKILLS_DIR, "*/SKILL.md"),
     (REBASE_PICKUP_REFERENCE.parent, REBASE_PICKUP_REFERENCE.name),

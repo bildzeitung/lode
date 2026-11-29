@@ -37,8 +37,7 @@ from _gitrepo import os_env
 from conftest import tracked_paths
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-SCRIPTS_DIR = REPO_ROOT / "scripts"
-LIB = SCRIPTS_DIR / "shell-quote-split.sh"
+LIB = REPO_ROOT / "scripts" / "shell-quote-split.sh"
 LIB_NAME = LIB.name
 
 # A command that reaches the fail-closed block in each consumer. This mapping is unavoidably
@@ -67,8 +66,7 @@ def _consumers() -> list[Path]:
     return sorted(
         p
         for p in (REPO_ROOT / name for name in tracked_paths("*.sh"))
-        if p != LIB
-        and any(LIB_NAME in ln for ln in _non_comment_lines(p.read_text()))
+        if p != LIB and any(LIB_NAME in ln for ln in _non_comment_lines(p.read_text()))
     )
 
 

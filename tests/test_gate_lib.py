@@ -79,8 +79,7 @@ import pytest
 from conftest import tracked_paths
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-SCRIPTS_DIR = REPO_ROOT / "scripts"
-GATE_LIB = SCRIPTS_DIR / "gate-lib.sh"
+GATE_LIB = REPO_ROOT / "scripts" / "gate-lib.sh"
 
 # The fixed part of every consumer's guard -- the three lines it prints/does
 # on a missing library, still byte-identical across all five consumers. What
