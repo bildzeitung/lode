@@ -282,8 +282,9 @@ git fetch origin        # I need origin/trunk and every origin/land/<id> fresh
 STATE_DIR="$(git rev-parse --git-dir)/land-state"
 rm -rf "$STATE_DIR"   # per-pass scratch the reset below cannot clear (lode-wjw4) -- see below
 git log --oneline origin/trunk..trunk   # expected EMPTY; non-empty = residue, printed before it goes
-  # Residue here is BY CONSTRUCTION merge commits (a pass that died between Section 3's merges and
-  # Section 4's push), so this print must be faithful about merges -- the reset below destroys them.
+  # Residue here is merge commits (a pass that died between Section 3's merges and Section 4's push)
+  # or a MISTAKES.md entry commit a red gate held unpushed (lode-rzcvv), so this print must be
+  # faithful about merges -- the reset below destroys them.
 git reset --hard origin/trunk   # pass-start reset, NOT `pull --rebase` (lode-k9ef) -- see below
 ```
 
@@ -1253,9 +1254,8 @@ grep -niE "<ticket id>|<mechanism or file at fault>|<a paraphrase of the failure
   `/land` pass — already filed the same incident) → skip. Entries are append-only; do not double-file.
 - **Not present** → append a new entry at the **top** of the log (newest first), in directive 9's
   entry shape, then commit it **directly on `trunk`** — the same narrow exception CLAUDE.md's
-  workflow gotchas already carry for a direct doc-only trunk commit. This file is append-only prose
-  with no gate risk (no code, no tests, nothing `nox` or a technical review would catch), so unlike
-  an ordinary "gap" its remedy is never a decision that needs review:
+  workflow gotchas already carry for a direct doc-only trunk commit. This file is append-only prose,
+  so unlike an ordinary "gap" its remedy is never a decision that needs review:
 
   ```bash
   scripts/assert-main-checkout.sh || exit 1                          # fresh Bash invocation; this commit names no ref or path either (lode-pxyt)
@@ -1263,6 +1263,28 @@ grep -niE "<ticket id>|<mechanism or file at fault>|<a paraphrase of the failure
   git commit --no-verify -q -m "docs: record <short incident name> in MISTAKES.md"   # --no-verify: same beads pre-commit hook reason as above
   git show --stat HEAD   # confirm only MISTAKES.md rode along
   ```
+
+  Then gate it in the FOREGROUND before the push below (lode-rzcvv; `linkcheck` reads `MISTAKES.md`),
+  once, after the last entry's commit if this pass files more than one:
+
+  ```bash
+  scripts/assert-main-checkout.sh || exit 1     # gate the checkout that holds the commit (lode-pxyt)
+  uv run --frozen nox -t everything-else
+  ```
+
+  Never push red. **Red, and a failure names `MISTAKES.md`:** fix the entry and amend its commit,
+  then re-run the gate above:
+
+  ```bash
+  scripts/assert-main-checkout.sh || exit 1
+  git add MISTAKES.md
+  git commit --amend --no-verify -q --no-edit   # --no-verify: same beads pre-commit hook reason as above
+  git show --stat HEAD   # confirm only MISTAKES.md rode along
+  ```
+
+  **Red, and no failure names `MISTAKES.md`:** the entry did not cause it (a machine fault, or a gate
+  already red on `trunk`). I do not push; I stop the pass and report the gate output and the entry's
+  text, since the next pass's Section 1 reset drops the unpushed commit.
 
   This commit rides in the same push as the reformat commit above and the merge commits already on
   `trunk` — I do not push separately per entry.
@@ -1806,6 +1828,28 @@ git add MISTAKES.md
 git commit --no-verify -q -m "docs: record <short incident name> in MISTAKES.md"
 git show --stat HEAD   # confirm only MISTAKES.md rode along
 ```
+
+Gate it in the FOREGROUND before the push (lode-rzcvv; `linkcheck` reads `MISTAKES.md`):
+
+```bash
+scripts/assert-main-checkout.sh || exit 1
+uv run --frozen nox -t everything-else
+```
+
+Never push red. **Red, and a failure names `MISTAKES.md`:** fix the entry and amend its commit,
+never a second commit (the push below accepts exactly one unpushed commit), then re-run the gate
+above:
+
+```bash
+scripts/assert-main-checkout.sh || exit 1
+git add MISTAKES.md
+git commit --amend --no-verify -q --no-edit
+git show --stat HEAD   # confirm only MISTAKES.md rode along
+```
+
+**Red, and no failure names `MISTAKES.md`:** the entry did not cause it (a machine fault, or a gate
+already red on `trunk`). I do not push; I report the gate output and the entry's text, since the
+next pass's Section 1 reset drops the unpushed commit.
 
 **This path has no merge push to ride in on — push it myself, right here**, since Section 4's own
 `git push origin trunk` never runs on this path:
