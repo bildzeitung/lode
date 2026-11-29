@@ -2549,6 +2549,26 @@ the refresh is moved to the window's last byte. The window edge is pinned by
 `test_split_reads_through_a_window_without_losing_a_byte_at_its_edge`, which fails on that same
 change.
 
+**Update (2026-11-28, lode-mvcj4): undoing quoted-newline joins is linear.** The scan no longer
+records each join's offset in the output and slices the output once per join to undo it. A join now
+closes the current output as a segment (`segs+=("$out"); out=""`), and at the end the segments are
+rejoined with a space (the joins stand) or a newline (undone, `keep` set or a quote left open):
+`"${segs[*]}$IFS$out"` with a local `IFS`. Nothing in the loop reads `out`, so the loop is
+otherwise unchanged. Output is byte-identical to the offset-and-slice function on a differential
+fuzz of 4,020 cases (2,159,060 bytes; 1,500 random strings of 3 to 3,000 bytes over quotes,
+newlines, backslash, `$`, `$(`, backtick, `<<`, `;&|(){}`, `#`, an accented character, plus 500
+built from quoted-newline fragments and 10 hand-picked) under `LC_ALL=C` and `C.UTF-8`, no
+mismatch; a smaller corpus of the same kind is pinned by
+`test_split_segment_join_matches_the_offset_join_byte_for_byte`. Measured, bash 5.2.21, C locale,
+wall clock (`date +%s%N` around one call), min of 3, load average about 7 (user+sys not taken, so
+the figures include scheduling), `"` then newlines with the joins undone, old then new, run back
+to back: 81 → 55 ms at 4 KiB, 475 → 219 ms at 16 KiB and 1598 → 478 ms at 36000 bytes. New only,
+at the same time and load: the same input with the quote closed (nothing undone) 54, 216 and
+479 ms, and `#` repeated 56, 219 and 484 ms; per byte, the undone shape is 13.4, 13.4 and 13.3 us
+at the three sizes. So at 16 KiB the undone shape costs the same as `#` repeated, and is no
+longer the costliest input found. Not measured at 200 KB, so the "far more of quoted newlines"
+claim above is withdrawn rather than replaced with a figure.
+
 ### Validate `land_head`/`review_head` shape before trusting them as drift signals (lode-xdg3)
 
 **During the `/code` fan-out of 2026-08-08, a rebase pickup (`lode-r9z0`) wrote a 39-character
