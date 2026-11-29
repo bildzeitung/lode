@@ -104,7 +104,7 @@
 # BASELINE GATES, before attributing anything (lode-sys4, extended to `nox -s
 # tests` by lode-kq4v, to `nox -t fix` by lode-mps0, and to `nox -t
 # everything-else` by lode-b9qy -- matching lode-6ldh's staged reviewer/land
-# gate policy, so a shellcheck/linkcheck/docstringcheck/docs regression a
+# gate policy, so an everything-else regression a
 # merged branch introduces is reproduced here instead of silently missed).
 # No gate this script attributes is a pure function of the tree -- an
 # ambient FORCE_COLOR in the calling shell, a stale lock against today's
@@ -118,7 +118,7 @@
 # (grep -rn "lode-mps0" docs/) for why a
 # dirty baseline reformat is gate-could-not-run, never committed invisibly
 # or discarded. `nox -t everything-else` needs neither check -- every
-# session in that bucket (shellcheck/linkcheck/docstringcheck/docs) is a
+# session in that bucket is a
 # read-only check with no tracked-tree side effect, same as `nox -s
 # tests`, so it baselines on its exit code alone.
 #
@@ -348,7 +348,7 @@ fi
 if ! "${NOX[@]}" -t everything-else; then
   gate_could_not_run "'nox -t everything-else' is red on bare '$BASE_REF', before any branch merged." \
     "Not attributable to anything in --accepted -- '$BASE_REF' itself needs a human's fix" \
-    "(shellcheck/linkcheck/docstringcheck/docs bucket, lode-6ldh)."
+    "(everything-else bucket, lode-6ldh)."
 fi
 lc_rc=0
 "${NOX[@]}" -s lock_currency || lc_rc=$?
@@ -480,9 +480,8 @@ for id in $ACCEPTED_IDS; do
     continue
   fi
 
-  # lode-b9qy: the everything-else bucket
-  # (shellcheck/linkcheck/docstringcheck/docs), matching lode-6ldh's staged
-  # reviewer/land gate policy -- so a red finding in any of those a merged
+  # lode-b9qy: the everything-else bucket, matching lode-6ldh's staged
+  # reviewer/land gate policy -- so a red finding in any of its sessions a merged
   # branch introduces is attributed to it here, not silently missed. Same
   # `escalate_unless_content` partition, and the same arm shape, as the two
   # gates above -- see their comment for why both are written this way.
