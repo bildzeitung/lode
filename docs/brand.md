@@ -46,9 +46,15 @@ domain clearance has been done. The reasoning is in the 2026-08-14 `lode-fhql.1`
 
 Two constraints, in tension, both real:
 
-1. lode is **TUI-first** — its primary UI runs inside whatever terminal and colour scheme the user
-   already has, which the project does not control (§4 makes the same point about type). A palette
-   stated only as hex values is unusable there.
+1. lode is **TUI-first**, and a terminal surface cannot take a hex-only palette, for two reasons.
+   Under `ansi-dark` and `ansi-light` (Textual's ANSI themes) colours go to the terminal and its
+   own colour scheme, which the project does not control (§4 makes the same point about type). On a
+   terminal without truecolor, Textual draws through a Rich console that reads `COLORTERM`/`TERM`,
+   and a hex colour is reduced to the detected colour system (nearest 256-colour or 16-colour
+   index, not necessarily the one chosen here), while a named 256-colour value is reproduced
+   exactly. Under the other built-in themes the user's scheme is not consulted for ANSI 0-15 (see
+   below), so the scheme is not the reason there. A palette stated only as hex values is unusable
+   in the TUI.
 2. The docs site, README badges, and any SVG mark render on the web, where hex is the only honest
    unit.
 
