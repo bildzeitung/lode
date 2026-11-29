@@ -877,6 +877,13 @@ def test_expansion_collapses_on_resize(tmp_path: Path) -> None:
             row_key = next(iter(table.rows))
             expanded_height = table.rows[row_key].height
             await pilot.resize_terminal(100, 30)
+            # The Resize is posted to the App and forwarded to the screen in later
+            # message-loop turns that resize_terminal's own pause() can miss under
+            # load; on_resize clearing the expansion is the signal it was handled.
+            async with asyncio.timeout(30):
+                while app.screen._expanded_note_id is not None:
+                    await pilot.pause()
+            await pilot.pause()
             table = app.screen.query_one(f"#{TABLE_ID}", DataTable)
             row_key = next(iter(table.rows))
             return expanded_height, table.rows[row_key].height
