@@ -8,20 +8,18 @@
 # (bash 5.2.21, C locale, user+sys): ~14us per byte its `plain` pattern does
 # not match, which walks the whole quote-state chain, at 4 KiB, 16 KiB and
 # 36 KB alike; a whole run of bytes it does match is one step (lode-5lv5e), so
-# ordinary prose is ~0.5us a byte. `#*` and `a#a#...` cost about the same. NOT
-# linear: newlines inside quotes when the joins are undone at the end, each
-# undo slicing the whole output -- `"` then newlines costs ~470ms at 16 KiB
-# and ~1.6s at 36 KB (lode-mvcj4; figures and method in
-# docs/agents-workflow.md, lode-snn5v). Cost is UNBOUNDED in the input: a 200 KB
-# command (a file catted into a commit message, a giant heredoc) costs ~3.5s
-# of `#*`, ~0.13s of prose and far more of quoted newlines, on a hot path
-# both PreToolUse(Bash) guards run on EVERY Bash call.
+# ordinary prose is ~0.5us a byte. `#*`, `a#a#...` and `"` then newlines (joins
+# undone at the end, lode-mvcj4) cost about the same; figures and method in
+# docs/agents-workflow.md. Cost is UNBOUNDED in the input: a 200 KB command (a
+# file catted into a commit message, a giant heredoc) costs ~3.5s of `#*` and
+# ~0.13s of prose (quoted newlines at 200 KB not measured), on a hot path both
+# PreToolUse(Bash) guards run on EVERY Bash call.
 # Both guards cap the byte length of the string they hand to `_split_unquoted`
 # and FAIL CLOSED (deny) past the cap, rather than let cost grow without bound.
 #
 # 16 KiB. The cap is a COST ceiling, not a "nothing real ever gets this big"
-# claim -- 16 KiB already costs ~470ms of the costliest input found (quoted
-# newlines, above), ~210-240ms of `#*` and ~30ms of quoted prose, so
+# claim -- 16 KiB already costs ~210-240ms of `#*`, `a#a#...` or quoted newlines
+# (the costliest inputs found) and ~30ms of quoted prose, so
 # raising it to clear every observed input would defeat the
 # point. Measured against this repo's own traffic
 # (review, lode-rjqm -- the pre-review figure here sampled only the ~20 OPEN bd
@@ -151,10 +149,12 @@ strip_quoted_heredoc_bodies() {
 # string, each line a segment of its own. A byte missing from `plain` only
 # costs the join and the fast path, never a segment start; the two conditions
 # for adding one are at its declaration. `<<` abandons it too, quoted or not.
-# The scan cannot know the join is off until it ends, so each join's offset in
-# the output is recorded and the newline put back there -- one pass, since the
-# join changes no other byte of the output. Why, the probes, and the
-# `bash -c "..."` residual: docs/agents-workflow.md.
+# The scan cannot know the join is off until it ends, so a join closes the
+# current output segment into `segs` instead of writing the space, and the
+# segments are rejoined at the end with a space (join stands) or a newline
+# (join undone) -- one pass, since the join changes no other byte of the
+# output. Why, the probes, and the `bash -c "..."` residual:
+# docs/agents-workflow.md.
 #
 # RESIDUAL (fail-OPEN, accepted): an UNBALANCED quote leaves the tail "inside"
 # a quote, so nothing after it splits at a control character -- the PERMISSIVE
@@ -173,10 +173,10 @@ strip_quoted_heredoc_bodies() {
 # test.
 _split_unquoted() {
   local LC_ALL=C
-  local s="$1" out="" c run state=none i=0 len keep="" p prev=0 unjoined=""
+  local s="$1" out="" c run state=none i=0 len keep=""
   local w wb=0 o
   local -r W=1024
-  local -a joins=()
+  local -a segs=()
   # A byte in `plain` is appended before the quote-state chain sees it, in every
   # quote state, and outside quotes it is what the join allowlist above counts
   # as harmless. Add a byte only if BOTH hold: no branch of the chain matches it
@@ -254,20 +254,18 @@ _split_unquoted() {
       out+=$'\n'
       [[ ';&|' == *"$c"* ]] || keep=1
     elif [[ "$state" != "none" && "$c" == $'\n' && -z "$keep" ]]; then
-      joins+=("${#out}")
-      out+=" "
+      segs+=("$out")
+      out=""
     else
       [[ "$state" == "none" && "$c" != $'\n' ]] && keep=1
       out+="$c"
     fi
     i=$((i + 1))
   done
-  if ((${#joins[@]} > 0)) && [[ -n "$keep" || "$state" != "none" ]]; then
-    for p in "${joins[@]}"; do
-      unjoined+="${out:prev:p-prev}"$'\n'
-      prev=$((p + 1))
-    done
-    out="$unjoined${out:prev}"
+  if ((${#segs[@]} > 0)); then
+    local IFS=" "
+    [[ -n "$keep" || "$state" != "none" ]] && IFS=$'\n'
+    out="${segs[*]}$IFS$out"
   fi
   printf '%s' "$out"
 }

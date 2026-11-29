@@ -530,3 +530,36 @@ def test_split_reads_through_a_window_without_losing_a_byte_at_its_edge(
     expected_lead = lead.replace(";", "\n")
     for text in WINDOW_TEXTS:
         assert _split(lead + text) == expected_lead + _split_once(text)
+
+
+@pytest.mark.parametrize(
+    ("command", "expected"),
+    [
+        ('"a\nb\nc" ;d', '"a b c" \nd'),
+        ('"a\nb\nc"`', '"a\nb\nc"\n'),
+        ('"\n\n" x', '"  " x'),
+        ('"\n\n" #', '"\n\n" #'),
+        ('"a\n', '"a\n'),
+        ('"a\n\n', '"a\n\n'),
+        ("'a\nb' \"c\nd\"", "'a b' \"c d\""),
+        ('"a\nb" # "c\nd"', '"a\nb" # "c\nd"'),
+    ],
+    ids=[
+        "joins-stand",
+        "joins-undone",
+        "empty-segments-stand",
+        "empty-segments-undone",
+        "open-quote-last-byte-joined",
+        "open-quote-empty-last-segment",
+        "joins-in-two-arguments-stand",
+        "joins-before-and-after-keep",
+    ],
+)
+def test_split_rejoins_every_quoted_newline_segment_without_losing_a_byte(
+    command: str, expected: str
+) -> None:
+    """lode-mvcj4: each quoted newline closes an output segment, and the segments are rejoined
+    at the end with a space (the joins stand) or a newline (undone). A boundary that drops or
+    repeats a byte is a false ALLOW, so these pin several joins at once, empty segments, and an
+    empty last segment, in both outcomes."""
+    assert _split(command) == expected
