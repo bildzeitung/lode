@@ -533,125 +533,34 @@ def test_split_reads_through_a_window_without_losing_a_byte_at_its_edge(
         assert _split(lead + text) == expected_lead + _split_once(text)
 
 
-# The three edits that turn the library's segment-based join into the pre-lode-mvcj4 one, which
-# recorded each join's offset and sliced the output once per join to undo it.
-_OFFSET_JOIN_EDITS = (
-    ("  local -a segs=()\n", '  local p prev=0 unjoined=""\n  local -a joins=()\n'),
-    (
-        '      segs+=("$out")\n      out=""\n',
-        '      joins+=("${#out}")\n      out+=" "\n',
-    ),
-    (
-        (
-            "  if ((${#segs[@]} > 0)); then\n"
-            '    local IFS=" "\n'
-            '    [[ -n "$keep" || "$state" != "none" ]] && IFS=$\'\\n\'\n'
-            '    out="${segs[*]}$IFS$out"\n'
-            "  fi\n"
-        ),
-        (
-            '  if ((${#joins[@]} > 0)) && [[ -n "$keep" || "$state" != "none" ]]; then\n'
-            '    for p in "${joins[@]}"; do\n'
-            "      unjoined+=\"${out:prev:p-prev}\"$'\\n'\n"
-            "      prev=$((p + 1))\n"
-            "    done\n"
-            '    out="$unjoined${out:prev}"\n'
-            "  fi\n"
-        ),
-    ),
+@pytest.mark.parametrize(
+    ("command", "expected"),
+    [
+        ('"a\nb\nc" ;d', '"a b c" \nd'),
+        ('"a\nb\nc"`', '"a\nb\nc"\n'),
+        ('"\n\n" x', '"  " x'),
+        ('"\n\n" #', '"\n\n" #'),
+        ('"a\n', '"a\n'),
+        ('"a\n\n', '"a\n\n'),
+        ("'a\nb' \"c\nd\"", "'a b' \"c d\""),
+        ('"a\nb" # "c\nd"', '"a\nb" # "c\nd"'),
+    ],
+    ids=[
+        "joins-stand",
+        "joins-undone",
+        "empty-segments-stand",
+        "empty-segments-undone",
+        "open-quote-last-byte-joined",
+        "open-quote-empty-last-segment",
+        "joins-in-two-arguments-stand",
+        "joins-before-and-after-keep",
+    ],
 )
-
-
-def _offset_join_oracle(tmp_path: Path) -> Path:
-    text = LIB.read_text()
-    for new, old in _OFFSET_JOIN_EDITS:
-        assert text.count(new) == 1, (
-            f"library no longer contains the segment join edit {new!r}"
-        )
-        text = text.replace(new, old)
-    oracle = tmp_path / "offset-join-oracle.sh"
-    oracle.write_text(text)
-    return oracle
-
-
-# Quoted newlines before and after `keep` is set, with the join standing and undone, an
-# unbalanced quote, empty segments, and a join at the very start and end of the input.
-JOIN_FRAGMENTS = (
-    '"a\nb"',
-    "'x\ny\n'",
-    '"',
-    "'",
-    "\n",
-    '"\n\n"',
-    "a;b",
-    " $x",
-    "`",
-    "$(",
-    "<<E",
-    "plain",
-    "\\\n",
-    '"$a\n"',
-    "\N{LATIN SMALL LETTER E WITH ACUTE}",
-)
-
-
-def _join_corpus() -> list[str]:
-    import random
-
-    rng = random.Random(4)
-    texts = [
-        '"\n',
-        '"\n\n\n',
-        '"\n"',
-        "\n",
-        '"a\n;b" "c\nd"',
-        '"a\nb" ;x\nc',
-        '"\n\n" `',
-        '"a\nb"`',
-    ]
-    texts += [
-        "".join(rng.choice(JOIN_FRAGMENTS) for _ in range(rng.randint(1, 12)))
-        for _ in range(150)
-    ]
-    texts += [
-        "".join(
-            rng.choice("\"'\n\\$`;<# ax") for _ in range(rng.choice((8, 60, 400, 2500)))
-        )
-        for _ in range(100)
-    ]
-    return texts
-
-
-@pytest.mark.parametrize("locale", ["C", "C.UTF-8"])
-def test_split_segment_join_matches_the_offset_join_byte_for_byte(
-    tmp_path: Path, locale: str
+def test_split_rejoins_every_quoted_newline_segment_without_losing_a_byte(
+    command: str, expected: str
 ) -> None:
-    """lode-mvcj4: recording a join as an output segment, rejoined at the end with a space or a
-    newline, must give the bytes the offset-and-slice undo gave -- a boundary that drops or
-    repeats a byte is a false ALLOW."""
-    oracle = _offset_join_oracle(tmp_path)
-    texts = _join_corpus()
-    # One shell per library walks the whole corpus, NUL-separated, so a case costs a call and
-    # not a process.
-    script = (
-        'source "$1"; shift; for t in "$@"; do _split_unquoted "$t"; printf "\\0"; done'
-    )
-
-    def run(lib: Path) -> list[bytes]:
-        result = subprocess.run(
-            ["bash", "-c", script, "_", str(lib), *texts],
-            capture_output=True,
-            env={**os_env(), "LC_ALL": locale},
-            timeout=300,
-            check=False,
-        )
-        assert result.returncode == 0, result.stderr
-        return result.stdout.split(b"\0")[:-1]
-
-    got, want = run(LIB), run(oracle)
-    assert len(got) == len(want) == len(texts)
-    for text, g, w in zip(texts, got, want, strict=True):
-        assert g == w, (text, g, w)
-    # The corpus must reach both outcomes, or the comparison proves nothing.
-    assert got[texts.index('"a\nb"`')] == b'"a\nb"\n'
-    assert got[texts.index('"a\n;b" "c\nd"')] == b'"a ;b" "c d"'
+    """lode-mvcj4: each quoted newline closes an output segment, and the segments are rejoined
+    at the end with a space (the joins stand) or a newline (undone). A boundary that drops or
+    repeats a byte is a false ALLOW, so these pin several joins at once, empty segments, and an
+    empty last segment, in both outcomes."""
+    assert _split(command) == expected

@@ -2554,20 +2554,27 @@ records each join's offset in the output and slices the output once per join to 
 closes the current output as a segment (`segs+=("$out"); out=""`), and at the end the segments are
 rejoined with a space (the joins stand) or a newline (undone, `keep` set or a quote left open):
 `"${segs[*]}$IFS$out"` with a local `IFS`. Nothing in the loop reads `out`, so the loop is
-otherwise unchanged. Output is byte-identical to the offset-and-slice function on a differential
-fuzz of 4,020 cases (2,159,060 bytes; 1,500 random strings of 3 to 3,000 bytes over quotes,
-newlines, backslash, `$`, `$(`, backtick, `<<`, `;&|(){}`, `#`, an accented character, plus 500
-built from quoted-newline fragments and 10 hand-picked) under `LC_ALL=C` and `C.UTF-8`, no
-mismatch; a smaller corpus of the same kind is pinned by
-`test_split_segment_join_matches_the_offset_join_byte_for_byte`. Measured, bash 5.2.21, C locale,
-wall clock (`date +%s%N` around one call), min of 3, load average about 7 (user+sys not taken, so
-the figures include scheduling), `"` then newlines with the joins undone, old then new, run back
-to back: 81 → 55 ms at 4 KiB, 475 → 219 ms at 16 KiB and 1598 → 478 ms at 36000 bytes. New only,
-at the same time and load: the same input with the quote closed (nothing undone) 54, 216 and
-479 ms, and `#` repeated 56, 219 and 484 ms; per byte, the undone shape is 13.4, 13.4 and 13.3 us
-at the three sizes. So at 16 KiB the undone shape costs the same as `#` repeated, and is no
-longer the costliest input found. Not measured at 200 KB, so the "far more of quoted newlines"
-claim above is withdrawn rather than replaced with a figure.
+otherwise unchanged. Output is byte-identical to the offset-and-slice function on two one-off
+differential fuzzes, neither committed, so neither can be rerun from the repo: the builder's, 4,020
+cases (2,159,060 bytes; 1,500 random strings of 3 to 3,000 bytes over quotes, newlines, backslash,
+`$`, `$(`, backtick, `<<`, `;&|(){}`, `#`, an accented character, plus 500 built from
+quoted-newline fragments and 10 hand-picked), and the reviewer's, 800 cases (651,677 bytes, half
+mostly quoted newlines with an occasional byte that undoes the joins, 100 over every byte value 1
+to 255) run under `set -euo pipefail` as the guards run it; both under `LC_ALL=C` and `C.UTF-8`,
+no mismatch. The segment boundaries are pinned by known outputs in
+`test_split_rejoins_every_quoted_newline_segment_without_losing_a_byte` (several joins, empty
+segments and an empty last segment, with the joins standing and undone), which fails when the
+separator before the last segment is dropped. Measured by the reviewer, bash 5.2.21, C locale,
+user+sys of one call, min of 5, load average 6-12 on 24 cores, so the figures are high by an
+unmeasured margin; a later run under heavier contention read about 30% higher for every shape at
+once. `"` then newlines with the joins undone, old then new, interleaved: 84 → 66 ms at 4 KiB,
+700 → 220 ms at 16 KiB and 1589 → 483 ms at 36,000 bytes. New only, one run a minute later: the
+undone shape 54, 218 and 475 ms (13.2, 13.3 and 13.2 us a byte), the same input with the quote
+closed (nothing undone) 54, 216 and 480 ms, and `#` repeated 54, 221 and 488 ms; `a#` repeated at
+16 KiB read 264-305 ms across runs, against 221-304 ms for `#` over the same runs. So at 16 KiB the
+undone shape costs the same as `#` repeated, and is no longer the costliest input found. Not
+measured at 200 KB, so the "far more of quoted newlines" claim above is withdrawn rather than
+replaced with a figure.
 
 ### Validate `land_head`/`review_head` shape before trusting them as drift signals (lode-xdg3)
 
