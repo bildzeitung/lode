@@ -2497,13 +2497,15 @@ fixed by asserting the full four-name contract in the same block, pinned by a pa
 the identical fail-OPEN class `lode-dia6`'s own review closed for the functions, reopened one line
 lower down.
 
-**Update (2026-11-28, lode-snn5v): the scan reads a 1 KiB window, so its reads cost the same at any
-input length; undoing quoted-newline joins is still quadratic.** `_split_unquoted` now reads `c`,
-the lookahead byte and the plain-run chunk from `w`, a 1 KiB copy of the input from offset `wb`,
-refreshed when `i` passes the point that leaves 66 bytes of window ahead of it; a window that
-reaches the end of the input never refreshes. The cause of the
-quadratic cost was not checked against the bash source: the measurements in the Update above show
-a `${s:i:1}` costing time in proportion to the length of `s`, and one on a 1 KiB window costs the
+**Update (2026-11-28, lode-snn5v): the scan reads a 1 KiB window, so a read no longer costs more as
+the input grows; undoing quoted-newline joins is still quadratic.** `_split_unquoted` now reads
+`c`, the lookahead byte and the plain-run chunk from `w`, a 1 KiB copy of the input from offset
+`wb`, refreshed at `i` once fewer than 66 bytes of it lie ahead of `i` (only the one-byte lookahead
+needs the window to extend past `i`; the margin keeps a 64-byte plain run whole). Each refresh
+still copies from the whole input, once per ~958 bytes: about 66 ms in all at 200 KB by the
+per-expansion figures in the Update above, not measured on its own. The cause of the quadratic
+cost was not checked against the bash source: the measurements in the Update above show a
+`${s:i:1}` costing time in proportion to the length of `s`, and one on a 1 KiB window costs the
 1 KiB price whatever the input length. Output is byte-identical to the pre-change function on a
 differential fuzz (2,400 inputs of 5 to 3,300 bytes, every byte value 1 to 255, specials and
 backslash pairs placed within 2 bytes of offsets 958-960, 1,023-1,025, 1,980, 2,047-2,049 and 3,071,
@@ -2524,24 +2526,28 @@ repeated 3.3 s, `a#` repeated 3.6 s, prose 0.13 s.
 One shape is not linear, and the technical review found it: newlines inside quotes when the joins
 are undone at the end (`keep` set, or a quote left open). The undo slices the whole output once per
 join (`${out:prev:p-prev}`), the same cost as a `${s:i:1}` on the whole input. Measured by the
-reviewer, same method but load average 10-14, so absolute figures run high: `"` followed by
-newlines costs 112 → 109 ms at 4 KiB, 961 → 621-688 ms at 16 KiB and 4504 → 2036-2090 ms at 36 KB;
-the same input with the quote closed, so nothing is undone, costs 71, 317 and 636 ms, flat per
-byte. So recording a join is linear and undoing it is not. That makes it the costliest shape found
-at 16 KiB, before and after this change, and the figures above that it replaces are corrected
-accordingly: the 200 KB command costs ~3.5 s of `#*` or `a#a#…`, not ~6 s or 33-48 s, and far more
-of quoted newlines; 36 KB of `#*` or `a#a#…` costs ~0.5 s, not ~1.1 s or 1.9 s; the worst 16 KiB
-input found costs ~620-690 ms (quoted newlines; the ~500 ms above, for `a#a#…`, was never the worst
-shape either), and `#*` or `a#a#…` at 16 KiB ~240 ms. Fixing the undo is filed as lode-mvcj4. The
+reviewer, same method, min of 3, load average under 1: `"` followed by newlines costs 82 → 77 ms
+at 4 KiB, 623 → 468 ms at 16 KiB and 2435 → 1559 ms at 36 KB; the same input with the quote
+closed, so nothing is undone, costs 55, 223 and 499 ms, 13.4-13.9 us a byte at all three sizes. So
+recording a join is linear and undoing it is not. In the same run `#` repeated cost 54, 213 and
+476 ms (13.0-13.2 us a byte) and `a#` repeated 189 ms at 16 KiB. That makes quoted newlines the
+costliest shape found at 16 KiB, before and after this change, and the figures above that it
+replaces are corrected accordingly: the 200 KB command costs ~3.5 s of `#*` or `a#a#…`, not ~6 s
+or 33-48 s, and far more of quoted newlines; 36 KB of `#*` or `a#a#…` costs ~0.5 s, not ~1.1 s or
+1.9 s; the worst 16 KiB input found costs ~470 ms (quoted newlines; the ~500 ms above, for
+`a#a#…`, was never the worst shape either: the same input cost ~620 ms before this change), and
+`#*` or `a#a#…` at 16 KiB ~190-240 ms. Fixing the undo is filed as lode-mvcj4. The
 cap stays at 16 KiB: this entry re-decides nothing about it (lode-mxo0h's ruling stands, and these
 figures are there for it to be revisited with).
 
-The reviewer's own differential, trunk function against the windowed one: 0 mismatches on 400
-random inputs of 900 to 5,200 bytes (957,635 bytes, dense in specials, every byte value 1 to 255,
-plain runs of 62-67 and 127-129 bytes) under a C and a C.UTF-8 caller locale; it reports
-mismatches when the window limit is moved to the window's last byte. The window edge is
-pinned by `test_split_reads_through_a_window_without_losing_a_byte_at_its_edge`, which fails on
-that limit in the first window and, separately, in a refreshed one.
+The review folded the build's two window-end computations (one before the loop, one in the
+refresh) into the one refresh test above, with no change to which bytes a step reads. The
+reviewer's own differential, trunk function against that final one: 0 mismatches on 800 random
+inputs of 900 to 5,200 bytes (1,942,602 bytes, dense in specials, every byte value 1 to 255, plain
+runs of 62-67 and 127-129 bytes) under a C and a C.UTF-8 caller locale; it reports mismatches when
+the refresh is moved to the window's last byte. The window edge is pinned by
+`test_split_reads_through_a_window_without_losing_a_byte_at_its_edge`, which fails on that same
+change.
 
 ### Validate `land_head`/`review_head` shape before trusting them as drift signals (lode-xdg3)
 

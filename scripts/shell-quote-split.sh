@@ -3,15 +3,16 @@
 # SCAN LENGTH CAP (lode-rjqm). `_split_unquoted` below is a per-byte bash
 # loop. `local LC_ALL=C` (lode-dia6 review) keeps its indexing off the O(n^2)
 # character walk of a UTF-8 locale, and it reads its input through a 1 KiB
-# window (lode-snn5v), so the scan's reads cost the same at any input length.
-# Measured (bash 5.2.21, C locale, user+sys): ~14us per byte its `plain`
-# pattern does not match, which walks the whole quote-state chain, at 4 KiB,
-# 16 KiB and 36 KB alike; a whole run of bytes it does match is one step
-# (lode-5lv5e), so ordinary prose is ~0.5us a byte. `#*` and `a#a#...` cost
-# about the same. NOT linear: newlines inside quotes when the joins are undone
-# at the end, each undo slicing the whole output -- `"` then newlines costs
-# ~620-690ms at 16 KiB and ~2.1s at 36 KB (lode-snn5v review, load average
-# 10-14; filed as lode-mvcj4). Cost is UNBOUNDED in the input: a 200 KB
+# window (lode-snn5v), so a read no longer costs more as the input grows (only
+# the refresh, once per ~958 bytes, copies from the whole string). Measured
+# (bash 5.2.21, C locale, user+sys): ~14us per byte its `plain` pattern does
+# not match, which walks the whole quote-state chain, at 4 KiB, 16 KiB and
+# 36 KB alike; a whole run of bytes it does match is one step (lode-5lv5e), so
+# ordinary prose is ~0.5us a byte. `#*` and `a#a#...` cost about the same. NOT
+# linear: newlines inside quotes when the joins are undone at the end, each
+# undo slicing the whole output -- `"` then newlines costs ~470ms at 16 KiB
+# and ~1.6s at 36 KB (lode-mvcj4; figures and method in
+# docs/agents-workflow.md, lode-snn5v). Cost is UNBOUNDED in the input: a 200 KB
 # command (a file catted into a commit message, a giant heredoc) costs ~3.5s
 # of `#*`, ~0.13s of prose and far more of quoted newlines, on a hot path
 # both PreToolUse(Bash) guards run on EVERY Bash call.
@@ -19,8 +20,8 @@
 # and FAIL CLOSED (deny) past the cap, rather than let cost grow without bound.
 #
 # 16 KiB. The cap is a COST ceiling, not a "nothing real ever gets this big"
-# claim -- 16 KiB already costs ~620-690ms of the costliest input found
-# (quoted newlines, above), ~240ms of `#*` and ~30ms of quoted prose, so
+# claim -- 16 KiB already costs ~470ms of the costliest input found (quoted
+# newlines, above), ~210-240ms of `#*` and ~30ms of quoted prose, so
 # raising it to clear every observed input would defeat the
 # point. Measured against this repo's own traffic
 # (review, lode-rjqm -- the pre-review figure here sampled only the ~20 OPEN bd
@@ -166,15 +167,14 @@ strip_quoted_heredoc_bodies() {
 # a 25 KB command. It is behaviour-preserving: the loop only ever compares
 # against ASCII operator characters, and every UTF-8 non-ASCII byte is >= 0x80,
 # so no byte of a multibyte character can collide with one; every other byte is
-# concatenated through unchanged, so the output is byte-identical. In the C
-# locale too, one `${s:i:1}` costs time in proportion to the length of s
-# (measured, bash 5.2.21; the cause is not checked against the bash source),
-# hence the 1 KiB window below (lode-snn5v). `local` keeps the C locale out of
-# the callers' grep and [[:space:]] semantics -- pinned by a test.
+# concatenated through unchanged, so the output is byte-identical. The C locale
+# alone does not make `${s:i:1}` cheap: see the window below. `local` keeps the
+# C locale out of the callers' grep and [[:space:]] semantics -- pinned by a
+# test.
 _split_unquoted() {
   local LC_ALL=C
   local s="$1" out="" c run state=none i=0 len keep="" p prev=0 unjoined=""
-  local w wb=0 o limit
+  local w wb=0 o
   local -r W=1024
   local -a joins=()
   # A byte in `plain` is appended before the quote-state chain sees it, in every
@@ -192,19 +192,20 @@ _split_unquoted() {
   len=${#s}
   # Every read of the input goes through w, a W-byte window of s starting at
   # offset wb, because one `${s:i:1}` costs time in proportion to the length of
-  # s (lode-snn5v). A step reads at most 64 bytes from i (the plain run) or i+1
-  # (the lookahead), so the window is refreshed whenever i passes `limit`, which
-  # leaves 66 bytes of window ahead of i. A window that already reaches the end
-  # of s never refreshes: limit is len, which i never exceeds in the loop.
+  # s (measured, bash 5.2.21; the cause is not checked against the bash source;
+  # lode-snn5v). The window is refreshed at i once fewer than 66 bytes of it lie
+  # ahead of i. Only the one-byte lookahead (after a backslash, after `$`) needs
+  # the window to extend past i; the margin also keeps the 64-byte plain run
+  # whole, though a run cut at the edge would only be finished on the next step.
+  # Past the end of s, w reads empty exactly as s does.
   w="${s:0:W}"
-  if ((len <= W)); then limit=$len; else limit=$((W - 66)); fi
   while ((i < len)); do
-    if ((i > limit)); then
+    o=$((i - wb))
+    if ((o > W - 66)); then
       wb=$i
       w="${s:i:W}"
-      if ((i + W >= len)); then limit=$len; else limit=$((i + W - 66)); fi
+      o=0
     fi
-    o=$((i - wb))
     c="${w:o:1}"
     # $plain is a glob pattern, so it must be matched unquoted. A statement of
     # its own, so the directive covers this one test and not the chain below.

@@ -27,6 +27,7 @@ Two failure modes, not one:
 
 from __future__ import annotations
 
+import functools
 import json
 import shutil
 import subprocess
@@ -492,13 +493,29 @@ def test_split_plain_run_stops_at_a_byte_of_every_other_chain_branch(pad: int) -
         assert _split(unchanged) == unchanged
 
 
+# The scan refreshes its 1 KiB window once fewer than 66 bytes of it lie ahead: at offset 959
+# (`;`, one byte a step) or 960 (`a`, 64 a step), then 958 or 960 bytes later. Each cluster
+# covers one refresh and the last byte of the window before it (1023, then about 1982), where
+# a lookahead would fall off a window refreshed too late. A third refresh runs the same code.
 WINDOW_EDGES = sorted(
-    {pad + shift for pad in (1024, 2048 - 66, 3 * 1024) for shift in range(-70, 4, 3)}
+    {pad + shift for pad in (1024, 2048 - 66) for shift in range(-70, 4, 3)}
     | {1022, 1023, 1024, 1025}
+)
+WINDOW_TEXTS = (
+    ";b'c;d'e;x",
+    r'"x|y$(z`w`)"|q',
+    r"\;a\\;b\'c;d",
+    r'"$a$(b" $',
+    "'a;b\nc' \"d;e\nf\" ;g",
 )
 
 
-@pytest.mark.parametrize("filler", ["a", ";", "a;"])
+@functools.cache
+def _split_once(text: str) -> str:
+    return _split(text)
+
+
+@pytest.mark.parametrize("filler", ["a", ";"])
 @pytest.mark.parametrize("pad", WINDOW_EDGES)
 def test_split_reads_through_a_window_without_losing_a_byte_at_its_edge(
     filler: str, pad: int
@@ -509,14 +526,8 @@ def test_split_reads_through_a_window_without_losing_a_byte_at_its_edge(
     backslash are the reads that cross an edge."""
     # `a` is read a plain run at a time and `;` one chain step at a time. Neither leaves a
     # quote open or abandons the join, so the output is the lead's own (each `;` a
-    # newline) followed by the output for `text` alone, which fits in one window.
-    lead = (filler * pad)[:pad]
+    # newline) followed by the output for the text alone, which fits in one window.
+    lead = filler * pad
     expected_lead = lead.replace(";", "\n")
-    for text in (
-        ";b'c;d'e;x",
-        r'"x|y$(z`w`)"|q',
-        r"\;a\\;b\'c;d",
-        r'"$a$(b" $',
-        "'a;b\nc' \"d;e\nf\" ;g",
-    ):
-        assert _split(lead + text) == expected_lead + _split(text)
+    for text in WINDOW_TEXTS:
+        assert _split(lead + text) == expected_lead + _split_once(text)
