@@ -320,6 +320,21 @@ correctly; forcing every site onto `_wait_until`/`_press_and_settle` would add c
 mechanism behind it. Reach for one of the two helpers above only when a test hits the actual
 load-dependent failure mode this section describes.
 
+**Resize tests (`lode-u54yv`).** `pilot.resize_terminal()` is not settled by its own trailing
+`pause()`. Traced in Textual 8.2.8: `App._on_resize` holds the event behind a 1/120 s debounce
+timer before posting it to the screen, and `pause()` drains queued messages but not pending timers,
+so under load the screen's `on_resize` can run after the test has already read the table
+(reproduced by stretching that timer to 0.5 s, and once in 400 unpatched runs at load ~270). The
+screen's own `on_resize` also runs *before* that dispatch's layout pass (subclass handlers come
+first in the MRO walk), so it reads the old widget sizes. The layout pass then widens the widgets
+and queues a second `Resize` on the screen, and a reload that depends on a widget's width (the tags
+grid) only builds the new layout on that second one. The precondition to wait for is therefore
+"the widget is laid out at the new size" — `_wait_until(lambda: table.size.width > old_width,
+..., timeout=30)` (flip the comparison for a shrink) — followed by one `pilot.pause()`, whose
+barrier drains the queued second `Resize`. The width is a precondition, not an asserted value. The
+30 s budget matches `_wait_for_screen`'s own; the 5 s default is tight on a machine at load ~270,
+where the browse resize test's setup alone was measured at 31 s.
+
 ## RelatedNotesPanel reserves its maximum height at mount (`lode-35nu.10`)
 
 `RelatedNotesPanel` composes into a `Vertical` alongside the body `TextArea`, whose height is `1fr`.

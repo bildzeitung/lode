@@ -14,7 +14,7 @@ import sqlite3
 from pathlib import Path
 
 import pytest
-from conftest import _press_and_settle
+from conftest import _press_and_settle, _wait_until
 from rich.console import Console
 from rich.text import Text
 from textual.widgets import DataTable, Footer, Header, Input, Static, TextArea
@@ -876,13 +876,15 @@ def test_expansion_collapses_on_resize(tmp_path: Path) -> None:
             table = app.screen.query_one(f"#{TABLE_ID}", DataTable)
             row_key = next(iter(table.rows))
             expanded_height = table.rows[row_key].height
+            narrow_width = table.size.width
             await pilot.resize_terminal(100, 30)
-            # The Resize is posted to the App and forwarded to the screen in later
-            # message-loop turns that resize_terminal's own pause() can miss under
-            # load; on_resize clearing the expansion is the signal it was handled.
-            async with asyncio.timeout(30):
-                while app.screen._expanded_note_id is not None:
-                    await pilot.pause()
+            # resize_terminal's own pause() does not settle a resize: see
+            # docs/tui.md, "Resize tests" (lode-u54yv).
+            await _wait_until(
+                lambda: table.size.width > narrow_width,
+                "the browse table is laid out at the new width",
+                timeout=30,
+            )
             await pilot.pause()
             table = app.screen.query_one(f"#{TABLE_ID}", DataTable)
             row_key = next(iter(table.rows))
