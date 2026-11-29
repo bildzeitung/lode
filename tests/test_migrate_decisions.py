@@ -161,7 +161,7 @@ def test_the_real_tables_move_the_ucpu_update_and_sflg_stays_decided(
     assert vlok_body.count(settled) == 1
     assert vlok_body.index("Not decided here") < vlok_body.index(moved)
     assert vlok_body.index(moved) < vlok_body.index(settled)
-    dates = [d for d in re.findall(r"\*\*Update \([^)]*?(\d{4}-\d\d-\d\d)", vlok_body)]
+    dates = re.findall(r"\*\*Update \([^)]*?(\d{4}-\d\d-\d\d)", vlok_body)
     assert dates == sorted(dates)
     assert "  - **Update (lode-smpk, 2026-11-21):** both questions" in sflg_body
     _mig.derive_status(sflg)
@@ -848,3 +848,8 @@ def test_an_override_with_an_insert_point_goes_before_it_else_at_the_end() -> No
 def test_an_insert_point_missing_or_not_unique_is_an_error(before: str) -> None:
     with pytest.raises(ValueError):
         _moved(before)
+
+
+def test_an_insert_point_on_a_drop_row_is_an_error() -> None:
+    with pytest.raises(ValueError, match="no target"):
+        _mig.Override("lode-b1", "**Update (lode-a1", "x", before="**Update (")

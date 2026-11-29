@@ -145,16 +145,20 @@ class Override:
     ``marker`` is the exact opening text of the one marker block in that entry
     to act on. A block runs from its marker line to the next blank line or the
     next marker line. With a ``target`` (an entry key like ``source``) the
-    block moves to the end of that entry; without one it is dropped.
+    block moves to that entry, just before the one block there whose marker is
+    ``before``, or to its end when ``before`` is None; without a ``target`` it
+    is dropped, and a ``before`` is an error.
     """
 
     source: str
     marker: str
     reason: str
     target: str | None = None
-    # Marker of a block in the target that the moved block goes before; None
-    # puts it at the end of the target entry.
     before: str | None = None
+
+    def __post_init__(self) -> None:
+        if self.before and not self.target:
+            raise ValueError(f"override {self.marker!r} has a before but no target")
 
     @property
     def action(self) -> str:
@@ -406,14 +410,15 @@ def apply_overrides(
     entries: list[Entry], overrides: tuple[Override, ...]
 ) -> list[Applied]:
     """Move or drop each override's block. Every block is located against the
-    original lines first, so one override cannot shift another's."""
+    original lines first, so one override cannot shift another's. A ``before``
+    insert point is found when its block goes in, after every removal and every
+    earlier move, so it must match exactly one line of the target as it then
+    stands."""
     located = []
     for ov in overrides:
         source = find_entry(entries, ov.source)
         lo, hi = _find_block(source, ov.marker)
         target = find_entry(entries, ov.target) if ov.target else None
-        if target is not None and ov.before:
-            _find_block(target, ov.before)
         located.append((ov, source, lo, hi, target))
     applied = [
         Applied(
