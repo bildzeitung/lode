@@ -271,12 +271,7 @@ _OTHER_SKIP_EXTENSIONS = {
 _REMOVED_LOG = "docs/" + "decisions.md"  # no contiguous literal: this file is scanned
 HISTORICAL_DEAD_LINKS = frozenset(
     {
-        *(
-            (source, _REMOVED_LOG)
-            for source in (
-                "MISTAKES.md",
-            )
-        ),
+        *((source, _REMOVED_LOG) for source in ("MISTAKES.md",)),
         (
             "docs/decisions/dfhid-union-merge-driver-for-this-file-lode-4jtc-1-2026-08-09.md",
             "../../scripts/check-decisions-no-silent-rewrite.sh",
