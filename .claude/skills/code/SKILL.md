@@ -407,7 +407,7 @@ correctly **in order, build then review**, one task at a time, and relay what ca
    worktree`, measured sufficient on its own for both roles (`lode-09td`), so the call-site option was
    dropped as redundant — same treatment `land-review` got after `lode-p2vi`. **This is the reference
    statement for all four dispatch sites in this file**; probe design, both runs, and the two limits
-   on what the result licenses live in [`docs/decisions.md`](../../../docs/decisions/README.md) (search
+   on what the result licenses live in [`docs/decisions/`](../../../docs/decisions/README.md) (search
    "lode-09td"). Every `coding` dispatch launches already cwd'd inside
    `.claude/worktrees/agent-<hash>` on its own branch off `origin/trunk` HEAD.
 

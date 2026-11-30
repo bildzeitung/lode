@@ -13,7 +13,7 @@ every tracked ``*.md`` file in the repo (originally just ``docs/`` and
 headings, slugged the same way GitHub slugs them.
 
 CONCRETE EVIDENCE this already happens in trunk (found by an ad-hoc slug
-check before this gate existed): ``docs/decisions/`` carried a dead anchor
+check before this gate existed): the former decisions log carried a dead anchor
 into ``agents-workflow.md#the-landing-loop--build-review-land-planned`` --
 the heading had been reworded to drop "(planned)" and nothing reported it.
 That case is captured verbatim in ``tests/test_check_links.py`` as a
@@ -496,7 +496,7 @@ def github_slug(heading_text: str) -> str:
     """Reproduce GitHub's heading-to-anchor slug algorithm.
 
     Reverse-engineered from a real, currently-dead anchor in this repo
-    (``docs/decisions/`` -> ``agents-workflow.md#the-landing-loop--build-review-land-planned``,
+    (the former decisions log -> ``agents-workflow.md#the-landing-loop--build-review-land-planned``,
     for the heading that used to read "The landing loop -- build, review,
     land (planned)"): strip markdown formatting down to plain text, lowercase
     it, delete every character that isn't a word character, hyphen, or space

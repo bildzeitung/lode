@@ -55,7 +55,7 @@ For owned notes, staleness is free (head moved → you know instantly). For exte
 head lives on someone else's server and changes without telling you.** Consequences:
 
 - **Externals need a refresh policy** (TTL / on-access revalidation / webhook) — there is no
-  structural staleness signal. (Per-connector judgment; see [decisions.md](decisions/README.md). Decided
+  structural staleness signal. (Per-connector judgment; see [decisions/](decisions/README.md). Decided
   for the web connector: a scheduled TTL sweep — see [Refresh policy](#refresh-policy-ttl-based-revalidation-decided-for-web-lode-w0h6) below.)
 - **Every AI claim from an external must cite "as of `fetched_at`."** "The ticket is open" is a
   lie; "the ticket was open as of last sync, 3 days ago" is honest.
@@ -259,7 +259,7 @@ force until a change passes the materiality gate, or the prompt version, model o
 
 ### Refresh policy: TTL-based revalidation (decided-for-web, `lode-w0h.6`)
 
-[decisions.md](decisions/README.md)'s "External refresh" entry leaves each connector to choose between
+[decisions/](decisions/README.md)'s "External refresh" entry leaves each connector to choose between
 **on-access revalidation** and **scheduled background refresh**, both with an eye toward a TTL.
 For the web connector: **scheduled TTL sweep, not a true on-access hook.**
 
@@ -287,7 +287,7 @@ above); an unchanged refetch is free (identical `snapshot_id`, no new row).
 In practice this reads as "revalidate the next time anything drains the queue, if the TTL has
 elapsed" rather than "revalidate the instant a citation reads it" — a coarser cadence than true
 on-access, but one that never adds latency to a read, and matches
-[decisions.md](decisions/README.md)'s own leaning ("on-access with a short TTL cache ... for a single
+[decisions/](decisions/README.md)'s own leaning ("on-access with a short TTL cache ... for a single
 instance with finite API quota") in spirit: bounded, cheap, TTL-gated re-fetching, without the
 network-on-the-read-path cost on-access would actually require.
 
@@ -318,7 +318,7 @@ require a re-key + edge-repoint migration (`lode-0as`'s migration note) — defe
 assumed away.
 
 **A single default TTL, not yet per-source.** `refresh_ttl_s` is one knob for every external
-(only web sources exist today). [decisions.md](decisions/README.md)'s "a closed ticket rarely changes, an
+(only web sources exist today). [decisions/](decisions/README.md)'s "a closed ticket rarely changes, an
 active PR changes hourly" framing is a real per-source judgment call a future connector (or a
 future per-`source_type` override) may want to make — deferred, not built, since there is exactly
 one connector and one judgment to make today.
@@ -629,7 +629,7 @@ A second and third connector alongside the generic web path above: JIRA and Conf
 **Cloud** links draw down via authenticated REST APIs into structured snapshots, instead of
 trafilatura-scraping an auth-fronted login page (what the web path alone would do against
 either product today). **Data Center / Server is explicitly out of scope, deferred** — see
-[decisions.md](decisions/README.md). Each product is its own feature flag, **default off**:
+[decisions/](decisions/README.md). Each product is its own feature flag, **default off**:
 `jira_enabled` / `confluence_enabled` ([configuration.md](configuration.md#atlassian-connectors-jira--confluence-cloud-lode-gpzn)
 has the full knob table — base-URL overrides, the env-var-primary/config.toml-fallback token
 resolution, the `secret=True` exclusion from `lode config` — not repeated here). A connector is
@@ -639,7 +639,7 @@ means a matching link falls straight through to the unchanged generic web path (
 tombstone) — never an error, always a quiet degrade. Credentials resolve **env-var primary**
 (`LODE_JIRA_TOKEN`/`LODE_JIRA_EMAIL`, `LODE_CONFLUENCE_TOKEN`/`LODE_CONFLUENCE_EMAIL`), with an
 optional `config.toml` fallback — no secret is *required* to live on disk, but one *may*, in
-plaintext; there is no OS-keyring integration ([decisions.md](decisions/README.md) records this as a
+plaintext; there is no OS-keyring integration ([decisions/](decisions/README.md) records this as a
 deliberate deferral, not an oversight).
 
 **Raw `httpx2`, no Atlassian SDK.** Both `lode.jira_fetch.JiraHttpFetcher` and
@@ -752,7 +752,7 @@ resolving one to an id would need an API round-trip — exactly the network I/O 
 not do (same owner-decision-F reasoning as the API-base seam above: detection stays synchronous).
 Both forms fall through to the generic web path today (login page ⇒ tombstone), **on a matched
 Confluence host, same as flag-off** — this is a deliberate scope boundary, not a routing bug, and
-is tracked as a known, unfixed gap in [decisions.md](decisions/README.md) rather than silently accepted.
+is tracked as a known, unfixed gap in [decisions/](decisions/README.md) rather than silently accepted.
 JIRA has no analogous gap: its only Cloud permalink shape, `/browse/{KEY}`, already carries the
 issue key directly (`lode.drawdown._JIRA_ISSUE_RE`); anything else on a matched JIRA host (a
 board, a dashboard, a search) has no semantic id either and falls through the same way.
@@ -853,7 +853,7 @@ A note, or a **specific already-captured** external source, can be marked **`no_
 - **never sent to the configured cloud LLM** — no enrichment, and **excluded from cloud Q&A context**;
 - in an answer it is **cited as "present, withheld from cloud synthesis"** rather than silently
   dropped, so the user knows relevant material exists but was kept local. (A local-LLM fallback that
-  could synthesize over withheld notes is a future option — see [decisions.md](decisions/README.md).)
+  could synthesize over withheld notes is a future option — see [decisions/](decisions/README.md).)
 
 This keeps work secrets *in* the KB and retrievable while guaranteeing they never reach the cloud.
 
@@ -1086,7 +1086,7 @@ Alternatives considered and rejected:
   endpoint or the local network) is concrete and severe *whenever a user does opt in* — a default-off
   flag protects users who never turn tools on, not the ones the feature is for.
 
-**Two known residual gaps, left open.** Both are tracked in [decisions.md](decisions/README.md), and
+**Two known residual gaps, left open.** Both are tracked in [decisions/](decisions/README.md), and
 together they mean this guard raises the cost of the direct attack rather than making the ask path
 SSRF-proof — it is worth stating that plainly rather than letting the mechanism read as a solved
 problem:
@@ -1172,7 +1172,7 @@ already-permitted (read-only, budget-bound, audited) tool calls is accepted as u
 is not detected or blocked in-flight, only bounded in scope (read-only, budget-capped) and made
 auditable after the fact. Whether that residual risk needs a structural mitigation beyond the
 `web_fetch`-destination bound `lode-ejfv` is deciding is recorded as an open question in
-[decisions.md](decisions/README.md), not left implicit in this ticket.
+[decisions/](decisions/README.md), not left implicit in this ticket.
 
 ### Egress log (auditability)
 
@@ -1192,7 +1192,7 @@ sees. lode turns that off: `build_client` (`src/lode/auth.py`), the one place lo
 Anthropic client, passes `open_telemetry=False`, and the `ANTHROPIC_OPEN_TELEMETRY*` environment
 variables cannot turn it back on, because the SDK reads them only for a client given no option
 (`lode-sflg`; the ruling is in
-[decisions.md](decisions/ed1an-the-anthropic-sdk-s-native-opentelemetry-tracing-leave-on.md)).
+[decisions/](decisions/ed1an-the-anthropic-sdk-s-native-opentelemetry-tracing-leave-on.md)).
 
 ### Local-at-rest
 
@@ -1208,7 +1208,7 @@ Append-only + content-addressing means a pasted secret otherwise lives in `versi
 aggregates sensitive data, there must be an escape hatch that **violates immutability on purpose**:
 
 - **`purge` operates at version or whole-note granularity** (v1 — substring/span redaction is
-  deferred, see [decisions.md](decisions/README.md)). It overwrites the body of the targeted version(s)
+  deferred, see [decisions/](decisions/README.md)). It overwrites the body of the targeted version(s)
   with a redaction marker (`[purged YYYY-MM-DD]`) and sets `purged_at`. Node identity,
   `parent_version_id`, `op`, and `created` are **kept**, so lineage and undo structure survive —
   only the sensitive bytes die.

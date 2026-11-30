@@ -235,7 +235,7 @@ rescue ref in my hand-off. The script's `git clean -fd` now runs unconditionally
 `case`/ancestor check, not just on a failed one (lode-3v1p) — so a recycled worktree whose HEAD *is*
 an ancestor of `origin/trunk` (e.g. recycled onto a `land/<other-id>` that has since landed) still gets its
 untracked leftovers swept before they can pollute the `git status --short` assertions and the `nox`
-run; full reasoning in the script's own header and [docs/decisions.md](../../docs/decisions/README.md)
+run; full reasoning in the script's own header and [docs/decisions/](../../docs/decisions/README.md)
 (`grep -rn "lode-3v1p" docs/`). Exit 127 (missing) or 126 (not
 executable) distinguishes a genuinely missing
 or non-executable script (bootstrap gap — report and stop) from the wrapper reporting a guard's

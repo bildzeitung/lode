@@ -78,7 +78,7 @@ dark-background assumption — was not needed.
 The table's five values are defaults that `[tui.theme.syntax]` can override (see the
 `[tui.theme]` row in [configuration.md](configuration.md#tui--theme-tuitheme-lode-cwyk)). The
 design record is the `lode-5zxt` entry ("User-configurable colour, revisited") in
-[decisions.md](decisions/README.md).
+[decisions/](decisions/README.md).
 
 **Why block-only.** `lode-ev5j.1`'s spike (verified against textual 8.2.8 + tree-sitter-markdown
 0.5.1) found that `TextArea(language="markdown")` loads only Textual's bundled **block** grammar.

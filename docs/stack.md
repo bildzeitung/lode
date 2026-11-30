@@ -7,7 +7,7 @@ is the storage realization of the ownership boundary and data shape in [storage.
 **Platform floor.** The shipped app described by this stack — the `lode` package under `src/lode/`
 — must run on macOS (as well as Linux/WSL). The dev/workflow tooling that builds, gates, and lands
 it (`scripts/`, `.claude/`, `noxfile.py`) is a separate, Linux/WSL-only surface and may depend on
-GNU/util-linux-only tools freely — see [decisions.md](decisions/README.md) ("The platform floor",
+GNU/util-linux-only tools freely — see [decisions/](decisions/README.md) ("The platform floor",
 `lode-dz92`) for the decided split and its acceptance test.
 
 | Layer | Choice | Notes |
@@ -20,8 +20,8 @@ GNU/util-linux-only tools freely — see [decisions.md](decisions/README.md) ("T
 | **SQLite store** (one file) | **SQLite** | A single **container** file. Holds the **irreplaceable** rows — owned content (`notes`/`versions`/`externals`/`snapshots`) **and** user curation (`annotations`/`edges` where `source = user`) — *and*, in the same file, rebuildable cache (**FTS5**, `source = ai` rows, `passages`) + operational `jobs`. The partition is by **rows / value, not by file** (see [below](#the-partition-is-by-rows-not-by-file)). Tiny, durable, **backup = copy the file** (a harmless *superset* of the irreplaceable set) |
 | **Regenerable cache** | **LanceDB** (vectors) + **networkx** (graph, in-memory) | Disposable, rebuildable from the notes. LanceDB: columnar on-disk embeddings with a real ANN index and metadata filtering (its native hybrid is **unused** — lexical stays in FTS5; fusion is app-side RRF, see [retrieval.md](retrieval.md)). Graph traversal runs in-memory via networkx over the edge rows — no graph server. AI annotation/edge rows live in SQLite alongside the rest. Behind a thin **repository interface**, so the cache engine is swappable (sqlite-vec is the simpler fallback-down) |
 | Embeddings | **Local, on-machine** | Open model via fastembed/ONNX (`nomic-ai/nomic-embed-text-v1.5`, **768-dim** — pinned + verified in `lode-txh.6`) — CPU-only, no torch. **Loaded in-process via `fastembed` (a thin wrapper over `onnxruntime` + tokenizers) — there is no model server or daemon; this is *not* Ollama.** The reranker and faithfulness-NLI models below run the same way, in the same process. **Chosen specifically to honor [privacy](externals.md#privacy-consequence-of-aggregation)**: note/email/ticket content is never sent off-box *for indexing*. The resulting vectors land in LanceDB. Accepts slightly lower retrieval quality + a bundled model file (~100–500MB) in exchange |
-| Reranker | **Local cross-encoder** (`BAAI/bge-reranker-base`) | First-class retrieval stage ([retrieval.md](retrieval.md)), wired in v1 behind a toggle. Runs on the **same ONNX runtime** as embeddings via `fastembed` — no new stack, content stays on-box. (`fastembed` does not ship `bge-reranker-v2-m3`; `bge-reranker-base` is the loadable bge-family pick — verified in `lode-txh.6`.) Biggest single quality lever for cited Q&A; model/threshold tuning deferred until there's a corpus ([decisions.md](decisions/README.md)) |
-| Faithfulness NLI | **Local cross-encoder repurposed** (`BAAI/bge-reranker-base` via `fastembed`'s `TextCrossEncoder`) | Entailment leg of the [faithfulness gate](retrieval.md#faithfulness-verify-citations-dont-just-require-them): scores whether cited spans jointly entail a synthesized claim, so multi-note synthesis is answered rather than refused. `fastembed` ships **no** dedicated NLI model, so the cross-encoder is repurposed as the entailment scorer — same **ONNX runtime**, on-box, no separate loader (verified in `lode-txh.6`). Ships in v1 **conservative and fail-closed**; the model + acceptance **threshold ship untuned** and are revisited against the eval harness ([decisions.md](decisions/README.md)) |
+| Reranker | **Local cross-encoder** (`BAAI/bge-reranker-base`) | First-class retrieval stage ([retrieval.md](retrieval.md)), wired in v1 behind a toggle. Runs on the **same ONNX runtime** as embeddings via `fastembed` — no new stack, content stays on-box. (`fastembed` does not ship `bge-reranker-v2-m3`; `bge-reranker-base` is the loadable bge-family pick — verified in `lode-txh.6`.) Biggest single quality lever for cited Q&A; model/threshold tuning deferred until there's a corpus ([decisions/](decisions/README.md)) |
+| Faithfulness NLI | **Local cross-encoder repurposed** (`BAAI/bge-reranker-base` via `fastembed`'s `TextCrossEncoder`) | Entailment leg of the [faithfulness gate](retrieval.md#faithfulness-verify-citations-dont-just-require-them): scores whether cited spans jointly entail a synthesized claim, so multi-note synthesis is answered rather than refused. `fastembed` ships **no** dedicated NLI model, so the cross-encoder is repurposed as the entailment scorer — same **ONNX runtime**, on-box, no separate loader (verified in `lode-txh.6`). Ships in v1 **conservative and fail-closed**; the model + acceptance **threshold ship untuned** and are revisited against the eval harness ([decisions/](decisions/README.md)) |
 | Enrichment LLM | Provider-selected via `llm_provider` ([LLM provider seam](#llm-provider-seam-decided-lode-568v1), `lode-568v.2`/`.3`); default **Anthropic Claude Haiku 5.5** (`claude-haiku-5-5`, $0.10/$0.50 per Mtok), or an OpenAI/Azure deployment when `llm_provider = "openai"` | High-volume background tagging/extraction. Use **structured outputs** so the derived layer gets validated JSON. A **fresh note enriches interactively** (one immediate call) for promptness; **bulk / backfill / re-enrichment** goes through the provider's batch path — Anthropic's **Batches API** (50% off, non-interactive) under the default provider, or serialized sequential calls under a provider with no batch API (`lode-568v.3`). Driven by the durable [work queue](storage.md#the-async-work-queue); submitted batch handles are persisted so a restart resumes rather than resubmits. **`no_egress` notes are skipped** (never enriched); every send is redacted-before-egress and recorded in the [egress log](externals.md#privacy-consequence-of-aggregation) |
 | Q&A LLM | Provider-selected via `llm_provider` (same seam); default **Anthropic Claude Sonnet 5.5** (`claude-sonnet-5-5`, $2/$10) with **Opus 5.5** (`claude-opus-5-5`, $4/$20) as a "think harder" toggle, or OpenAI/Azure deployments under `qa_llm`/`qa_think_harder_llm` when `llm_provider = "openai"` | Low-volume, interactive, quality-sensitive synthesis. Returns **structured claims**, each pinned to a verbatim span of a specific version; a [faithfulness gate](retrieval.md#faithfulness-verify-citations-dont-just-require-them) verifies the evidence and abstains rather than emit an unsupported claim — citations are enforced by *verification*, not just by the response schema. **`no_egress` passages are excluded from the cloud context** (cited as "withheld from synthesis"); the context sent is redacted-before-egress and recorded in the [egress log](externals.md#privacy-consequence-of-aggregation) |
 | Web-fetch HTTP client | **`httpx2`** | First connector (E12 web draw-down, `lode-w0h.1`) — synchronous GET with an explicit `follow_redirects`/`max_redirects` cap and a typed exception hierarchy (`TooManyRedirects`/`TimeoutException`/`NetworkError`) that maps onto the fetch-outcome taxonomy ([externals.md](externals.md#draw-down-rules)). Chosen over `requests` purely on maintenance status — `requests` is in long-term maintenance mode, httpx (of which httpx2 is the Pydantic-stewarded successor fork, `lode-6wly`) is the actively developed equivalent with the same sync call shape (both have a redirect cap and typed exceptions; that pair differentiates only against stdlib). Chosen over stdlib `urllib.request` because its redirect cap is a hardcoded `HTTPRedirectHandler.max_redirections = 10`, not a per-request knob, so the `fetch_max_redirects` setting could not be honored without subclassing |
@@ -95,7 +95,7 @@ It stays a **single file** (not split into `core.db` + `cache.db`) for three con
 - **A minimal / archival irreplaceable-only dump** is a *row-level* export (owned tables +
   `source = user` rows); restore rebuilds the cache via the reconciliation scan
   ([storage.md](storage.md#the-async-work-queue)) + re-embed/re-enrich. Deferred — the superset copy
-  is correct and free; the minimal export is an optimization ([decisions.md](decisions/README.md)).
+  is correct and free; the minimal export is an optimization ([decisions/](decisions/README.md)).
 - **Restore is robustly sloppy.** A restored file may carry *stale* cache (AI rows from an old
   `prompt_ver`, FTS rows, a dangling `batch_handle`); all of it is absorbed by structural staleness
   + reconciliation, so a superset restore is safe.
@@ -228,7 +228,7 @@ auto-filed. A **noise gate** skips filing entirely when every moved package chan
 component (mechanically decidable from the diff already on hand) — a ticket per run that is usually
 noise gets ignored. With `--reconcile`, additions and removals are dropped before that gate, so a
 reconcile files only when an existing pin moved across a minor or major (`lode-7qo1`,
-[decisions.md](decisions/3t154-a-stale-uv-lock-is-fixed-by-scripts-update-deps-sh.md)).
+[decisions/](decisions/3t154-a-stale-uv-lock-is-fixed-by-scripts-update-deps-sh.md)).
 `--no-file` suppresses filing outright; `--dry-run` never reaches this step.
 Because filing writes Dolt, a missing or failing `bd` (or the `bd dolt push` after it) only warns —
 it never changes the script's exit status or the lock promotion, preserving the script's existing
@@ -365,7 +365,7 @@ Every caller below goes through `uv lock`:
 
 The cache is never *required* in a backup — losing it costs a rebuild, never data. Optionally
 snapshot just the LLM tier of the cache to skip the dollars + hours of re-enrichment on restore
-([decisions.md](decisions/README.md)) — an optimization, not a correctness need.
+([decisions/](decisions/README.md)) — an optimization, not a correctness need.
 
 **Keep the cache behind a repository interface.** The [data shape](storage.md#data-shape-sketch) is
 engine-agnostic; the access layer hides the cache engine so LanceDB can be swapped (sqlite-vec is
@@ -1006,7 +1006,7 @@ section is the generator decision; `lode-fhql.9` wires it into a GitHub Pages CI
 `lode-fhql.10` builds the landing page, and `lode-fhql.15` writes derived reference pages for
 content the publish scope below excludes. The constraints this section decides against — the Mermaid
 pre-render mandate, the publish scope, the link policy — were set as user calls on 2026-08-12 and are
-recorded in [`decisions.md`](decisions/README.md) (`lode-fhql.8`); this section is where the settled outcome
+recorded in [`decisions/`](decisions/README.md) (`lode-fhql.8`); this section is where the settled outcome
 lands, so where the two differ, **this is current**.
 
 ### Chosen: MkDocs-Material (now Zensical, see the migration note below)

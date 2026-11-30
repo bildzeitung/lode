@@ -74,7 +74,7 @@ keeps another ticket's unpushed commits recoverable, since the ref being rewound
 the `case`/ancestor check, not just on a failed one (lode-3v1p) — so a recycled worktree whose HEAD
 *is* an ancestor of `origin/trunk` (e.g. recycled onto a `land/<other-id>` that has since landed) still gets
 its untracked leftovers swept before they can pollute my `git status --short` assertions and the `nox`
-run; full reasoning in the script's own header and [docs/decisions.md](../../../docs/decisions/README.md)
+run; full reasoning in the script's own header and [docs/decisions/](../../../docs/decisions/README.md)
 (`grep -rn "lode-3v1p" docs/`). Exit 127 (missing) or 126 (not
 executable) distinguishes a genuinely
 missing/non-executable script (bootstrap gap — report and stop) from the wrapper reporting a guard's

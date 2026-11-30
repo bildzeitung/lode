@@ -12,8 +12,8 @@ per-consumer test derives from it -- rather than starting a parallel module for 
 (A fourth consumer, `tests/test_land_lock.py`'s `_STALL_HOOK_SCAN_EXCLUDED_RELPATHS`, is gone
 as of lode-y3dw: `flock(1)` replaced the mkdir reclaim gate, retiring the
 `LAND_LOCK_TEST_STALL_SECONDS` hook that scan existed to police. `docs/decisions/`'s lode-do3q
-entry still names it -- correctly, since that file records decisions as of their date and is
-appended to rather than rewritten.)
+entry still names it -- correctly, since an entry records a decision as of its date and is
+never edited.)
 
 Canonicalizing bought a one-file edit, but it also bought a NEW failure surface the previous
 inline copies could not have: an indirection chain (settings.json -> script -> data file) whose

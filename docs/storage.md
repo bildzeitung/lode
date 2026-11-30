@@ -1709,7 +1709,7 @@ produced the ambiguity this ticket exists to close:
    already performs internally (`model_management.py:235`) — captured into lode's own record instead
    of being discarded after `fastembed` uses it internally. No new failure mode, no new owned
    subsystem. **PIN is not rejected, only deferred** — see the open-decision entry in
-   [decisions.md](decisions/README.md) for the revisit trigger.
+   [decisions/](decisions/README.md) for the revisit trigger.
 
 2. **Mismatch-behavior: WARN, never REFUSE — recorded PER-VECTOR.** REFUSE was rejected outright: it
    is "correct" in the abstract but can hard-block an entirely innocent event (the model cache

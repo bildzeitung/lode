@@ -33,7 +33,7 @@ export LODE_JIRA_EMAIL=<account-email>
 <summary>Alternative: put them in <code>config.toml</code> (plaintext on disk)</summary>
 
 No secret is *required* to live on disk, but it *may* — in plaintext; there is no keyring
-integration (a deliberate deferral, see [`decisions.md`](../decisions/README.md)). Add to
+integration (a deliberate deferral, see [`decisions/`](../decisions/README.md)). Add to
 `$LODE_HOME/config.toml`:
 
 ```toml
