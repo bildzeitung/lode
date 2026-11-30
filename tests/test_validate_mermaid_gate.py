@@ -579,7 +579,7 @@ def test_broken_block_in_decisions_entry_fails_the_gate(fake_bin, tmp_path):
     result = _run_mini(root, fake_bin)
 
     assert result.returncode == 1, (result.stdout, result.stderr)
-    assert "FAIL  docs/decisions/entry.md" in result.stdout
+    assert "FAIL  docs/decisions/" + "entry.md" in result.stdout
 
 
 def test_decisions_without_diagrams_is_a_plain_pass(fake_bin, tmp_path):
