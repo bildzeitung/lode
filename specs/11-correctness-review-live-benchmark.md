@@ -10,7 +10,7 @@
 > result is recorded" exit condition below: do not delete this file.** Full source if it is ever
 > reconstructed:
 > `git show 974f832246cd4d42ca002f5bc8e21c40ad2148a6:.claude/workflows/correctness-review.js`.
-> Decision record: [`docs/decisions.md`](../docs/decisions.md).
+> Decision record: [`docs/decisions/`](../docs/decisions/README.md).
 
 This is a **runbook**, not a feature spec. It exists so a human can finish the one
 acceptance item on **lode-905v** that no model context can do, and then hand the

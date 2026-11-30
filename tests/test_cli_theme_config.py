@@ -1,7 +1,7 @@
 """Tests for the ``[cli.theme]`` config section and its startup wiring
 (lode-mk9j, follow-on to lode-cwyk's ``[tui.theme]``).
 
-Design settled at ``lode-mk9j`` (``docs/decisions.md``'s ``lode-mk9j`` entry,
+Design settled at ``lode-mk9j`` (``docs/decisions/``'s ``lode-mk9j`` entry,
 2026-08-18): a fixed key set ``[cli.theme.styles]`` overriding
 ``lode.cli.CLI_STYLES``'s semantic style names, validated at config load with
 ``rich.style.Style.parse`` (NOT ``textual.color.Color.parse`` -- ``CLI_STYLES``'s

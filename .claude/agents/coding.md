@@ -309,7 +309,7 @@ internals now fold in lode-3v1p's fix too: `git clean -fd` runs unconditionally 
 a `land/<other-id>` that has *since landed* — whose `HEAD` is already an ancestor of `origin/trunk`,
 passing the check trivially — still gets its untracked leftovers swept. Full reasoning lives in the
 script's own header comment and
-[docs/decisions.md](../../docs/decisions.md)
+[docs/decisions/](../../docs/decisions/README.md)
 (`grep -rn "lode-3v1p" docs/`) — one place, not duplicated
 across every call site, which is the whole point of the extraction.
 

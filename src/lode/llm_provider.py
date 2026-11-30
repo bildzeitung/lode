@@ -69,7 +69,7 @@ against exactly; read that first for the *why*. This module owns the *what*:
   one of its catch sites (and the dozens of tests pinning that behavior) to
   also catch :class:`LLMAuthError`. :class:`LLMAuthError` is still defined per
   the pinned contract, for a *future* non-Anthropic provider's own credential
-  failures to raise -- see ``docs/decisions.md`` (lode-568v.2) for the full
+  failures to raise -- see ``docs/decisions/`` (lode-568v.2) for the full
   rationale and the tracked follow-up (widen the worker's exception handling
   once a second provider exists).
 
@@ -88,7 +88,7 @@ against exactly; read that first for the *why*. This module owns the *what*:
   does not perform, so asserting strict-mode compliance without transforming
   the schema first would be exactly the kind of wire-shape assumption the
   epic's own challenge review flagged as this ticket's highest risk (see
-  ``docs/decisions.md`` lode-568v.3). Non-strict json_schema mode is
+  ``docs/decisions/`` lode-568v.3). Non-strict json_schema mode is
   best-effort on the API's part; :meth:`OpenAIProvider.structured_call` then
   validates the returned JSON against ``output_schema`` itself via
   ``model_validate`` regardless, which is the actual conformance check either
@@ -153,12 +153,12 @@ against exactly; read that first for the *why*. This module owns the *what*:
   shrinks the budget left for the final structured-output turn and can truncate
   the answer. Total output spend for a run is instead bounded by the turn
   count (``_DEFAULT_MAX_TOOL_TURNS``) -- see ``docs/stack.md`` "LLM provider
-  seam" / lode-3dh1 for the full write-up, and ``docs/decisions.md``
+  seam" / lode-3dh1 for the full write-up, and ``docs/decisions/``
   (lode-csl2) for the deferred, additive ``max_output_tokens_per_run`` knob.
   ``AnthropicProvider.run_tool_turns`` logs each completed run's total
   output-token spend next to that bound, so the GAP is readable without
   arithmetic -- the evidence lode-csl2's deferral trigger waits on
-  (lode-9594; ``docs/decisions.md``).
+  (lode-9594; ``docs/decisions/``).
 """
 
 from __future__ import annotations
@@ -1986,7 +1986,7 @@ def build_provider(settings: Settings) -> LLMProvider:
 def provider_identity(settings: Settings) -> str | None:
     """The provider value :mod:`lode.enrich` persists for provenance.
 
-    ``docs/decisions.md`` (lode-568v.1): ``NULL`` means "anthropic" by
+    ``docs/decisions/`` (lode-568v.1): ``NULL`` means "anthropic" by
     convention -- pre-seam rows have no ``provider`` column to backfill, and
     every row written today is Anthropic-produced regardless (``anthropic``
     is the only value ``settings.llm_provider`` accepts until ``lode-568v.3``

@@ -95,7 +95,7 @@
 # cross-references it rather than restating it.
 #
 # GATE_ADVISORY (lode-ysr6): this section is the OPERATIVE record of the
-# contract -- correct it in place. docs/decisions.md
+# contract -- correct it in place. docs/decisions/
 # (grep -rn "lode-ysr6" docs/) also carries
 # a dated snapshot of the decision and the alternative that was weighed;
 # changing anything below means marking that entry superseded rather than
@@ -168,7 +168,7 @@
 # one, and losing the bash array at the point the value is built (a
 # newline-joined string reconstituted with mapfile is more machinery, not
 # less). Not a demonstrated improvement over the sentinel below; full
-# reasoning in docs/decisions.md
+# reasoning in docs/decisions/
 # (grep -rn "lode-nwqb" docs/) -- and it is
 # THAT entry, not lode-ysr6's, that this paragraph's own scope note refers
 # to: revisiting the rejection means marking the lode-nwqb entry superseded.

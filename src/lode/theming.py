@@ -1,6 +1,6 @@
 """Resolve the effective TUI theme from ``Settings.tui.theme`` (lode-cwyk).
 
-Design settled at ``lode-5zxt`` (see ``docs/decisions.md``'s ``lode-dmbc``
+Design settled at ``lode-5zxt`` (see ``docs/decisions/``'s ``lode-dmbc``
 entry, 2026-08-17 update): a base Textual theme name, plus a fixed key set of
 ``[tui.theme.colors]`` overrides on that theme's variables, plus a closed key
 set of ``[tui.theme.syntax]`` overrides on the note-body markdown palette.

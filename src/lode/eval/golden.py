@@ -29,7 +29,7 @@ path produces for the committed bodies, and a corpus change that moves an id
 surfaces as a loud test failure rather than a stale citation.
 
 Note on curation: this is an *initial* seed. The exact metric weighting and the
-curation methodology remain an open sub-question (``docs/decisions.md``); this
+curation methodology remain an open sub-question (``docs/decisions/``); this
 module only supplies the data, it does not settle how the scorer weights it.
 """
 

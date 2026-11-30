@@ -114,7 +114,7 @@
 # and this script stops rather than blaming (and deleting) whichever branch
 # happened to merge first. `nox -t fix` baselines on BOTH its exit code
 # (red) and its effect on the tree (a reformat, possible even on exit 0) --
-# see the baseline block below and docs/decisions.md
+# see the baseline block below and docs/decisions/
 # (grep -rn "lode-mps0" docs/) for why a
 # dirty baseline reformat is gate-could-not-run, never committed invisibly
 # or discarded. `nox -t everything-else` needs neither check, on the
@@ -184,7 +184,7 @@ fi
 # identical form the code-reviewer and /land's combined re-gate use, so the three
 # cannot disagree about one tree. `uv run` puts the project env's bin first on
 # PATH, so these gates run effectively activated (maintainer decision,
-# docs/decisions.md). Checked once, up front --
+# docs/decisions/). Checked once, up front --
 # BEFORE any gate runs -- so a missing `uv` is reported as exactly that, never
 # misread as a content verdict. OBSERVED (lode-04zb): the baseline
 # `nox -t fix`/`nox -s tests`/`nox -t everything-else` checks below treat every
@@ -317,7 +317,7 @@ git reset --hard -q "$BASE_REF" \
 # `gate_could_not_run`: this loop neither commits a base-ref reformat
 # invisibly under no branch's name nor discards one via `git reset --hard`,
 # and the reformat is left IN the working tree for the human to commit to
-# '$BASE_REF' directly. Rejected alternatives: docs/decisions.md (search
+# '$BASE_REF' directly. Rejected alternatives: docs/decisions/ (search
 # "lode-mps0"). No `escalate_unless_content` partition here -- like the
 # `nox -s tests` baseline arm below, every nonzero stops the pass, so there
 # is no mid-loop rc to split into content-vs-machine.
@@ -325,7 +325,7 @@ sync_env "on bare '$BASE_REF'"
 if ! "${NOX[@]}" -t fix; then
   gate_could_not_run "'nox -t fix' is red on bare '$BASE_REF', before any branch merged." \
     "Not attributable to anything in --accepted. '$BASE_REF' itself needs a human's fix" \
-    "(see lode-mps0's decision in docs/decisions.md)."
+    "(see lode-mps0's decision in docs/decisions/)."
 fi
 # A plain string, not the NUL-read array the per-branch reformat step below
 # builds: nothing is staged here, so the paths are only ever a diagnostic.
@@ -337,7 +337,7 @@ if [ -n "$fix_reformat_paths" ]; then
     "Not attributable to anything in --accepted -- '$BASE_REF' genuinely needs this reformat," \
     "but this loop must not land it invisibly under no branch's name, nor discard it via" \
     "'git reset --hard'. The reformat is left in the working tree -- a human should commit it" \
-    "directly to '$BASE_REF' (see lode-mps0's decision in docs/decisions.md)."
+    "directly to '$BASE_REF' (see lode-mps0's decision in docs/decisions/)."
 fi
 
 if ! "${NOX[@]}" -s tests; then

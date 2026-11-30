@@ -270,7 +270,7 @@ class FastEmbedCrossEncoder:
     :func:`lode.config.model_cache_dir` (``$LODE_HOME/models/``), same as the
     embedder, so the download survives a reboot (lode-gmo). The model +
     threshold ship untuned, revisited against the eval harness
-    (``docs/decisions.md``).
+    (``docs/decisions/``).
     """
 
     def __init__(self, settings: Settings) -> None:
@@ -333,7 +333,7 @@ def rerank(
     here (the same regenerable cache :func:`expand_parents` reads). A hit whose
     passage row is gone cannot be scored (nor later cited) and is dropped — the
     same drop :func:`expand_parents` makes. Model/threshold tuning is deferred to
-    the eval harness (``docs/decisions.md``); nothing is tuned here.
+    the eval harness (``docs/decisions/``); nothing is tuned here.
     """
     settings = settings or Settings()
     if not settings.rerank_enabled or not hits:

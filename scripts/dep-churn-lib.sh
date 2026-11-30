@@ -128,11 +128,11 @@ dep_stub_skip_reason() {
 # REPLACES the global cutoff for that package: the pin stays, and only releases
 # uploaded later than it are excluded (lode-hdob). A pin at or before the cutoff
 # is deliberately left out: its own upload time as the cutoff would stop it
-# upgrading at all (probed, docs/decisions.md).
+# upgrading at all (probed, docs/decisions/).
 #
 # The time is the NEWEST upload-time among the package's files, across every
 # version it is locked at: a per-package cutoff earlier than any one file of
-# the locked release makes uv move the pin back (probed, docs/decisions.md).
+# the locked release makes uv move the pin back (probed, docs/decisions/).
 # uv.lock drops trailing zeros from the fraction ("...:02.83Z", "...:02Z"), so
 # times are compared on a fixed-width key, never as the raw strings.
 dep_cooldown_exemptions() {

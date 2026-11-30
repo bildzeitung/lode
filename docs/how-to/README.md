@@ -20,6 +20,6 @@ because it predates this directory and is linked widely.
 
 > **Convention.** One task per file, kebab-case filename. A guide *shows how*; it does
 > not *decide* anything — settled architecture goes in the relevant design doc, open
-> questions in [`decisions.md`](../decisions.md), every tunable in
+> questions in [`decisions/`](../decisions/README.md), every tunable in
 > [`configuration.md`](../configuration.md). If a how-to starts explaining *why*, that
 > paragraph belongs in a design doc with a link back to it.

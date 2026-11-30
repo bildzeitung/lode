@@ -150,7 +150,7 @@ def resolve_model_revision(model_name: str, *, timeout_s: float) -> str | None:
     to users in four places is enforced and tested here rather than inherited
     from a transitive dependency, and so that the flag is read LIVE (the hub
     freezes it into a module constant at import). Full reasoning and the
-    measurement: ``docs/decisions.md``, the lode-r4r2 entry.
+    measurement: ``docs/decisions/``, the lode-r4r2 entry.
 
     **``timeout_s`` bounds the flag-UNSET no-network case (lode-w5nr), which the
     guard above does not cover.** ``huggingface_hub`` disables ``httpx``'s own
@@ -160,7 +160,7 @@ def resolve_model_revision(model_name: str, *, timeout_s: float) -> str | None:
     caller cannot silently reintroduce that wait by omission; callers thread
     ``settings.hf_probe_timeout_s`` through. Full reasoning and the measurement
     (including what a float ``timeout`` bounds in ``httpx``, and why this does
-    not cover ``fastembed``'s own weights download): ``docs/decisions.md``, the
+    not cover ``fastembed``'s own weights download): ``docs/decisions/``, the
     lode-w5nr entry.
 
     :func:`lode.config.hf_hub_offline` is the same truthiness check
@@ -310,7 +310,7 @@ class FastEmbedEmbedder:
         A retry is free for a *deliberately* offline install and bounded for
         every other failure, which is why this needs no "was it transient?"
         distinction (``lode-fxse``'s rejected option (c)) —
-        ``docs/decisions.md`` owns that argument and its measurements.
+        ``docs/decisions/`` owns that argument and its measurements.
 
         Thread-safe the same way :meth:`model_revision` and :meth:`_load` are
         (lode-0wj.4): guarded on :attr:`_load_lock`, so this can never race a

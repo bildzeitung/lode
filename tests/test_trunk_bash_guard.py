@@ -2,7 +2,7 @@
 
 Extends lode-p8zl's Edit|Write trunk guard to Bash calls that run the commands the script header
 names, on a cwd whose branch is trunk. The maintainer rulings (ask never deny, gate on the
-branch, the /land lock exemption and its accepted limit) are recorded in docs/decisions.md
+branch, the /land lock exemption and its accepted limit) are recorded in docs/decisions/
 (lode-21sxk) and the script header, not restated here. `land-lock.sh held` itself is tested in
 tests/test_land_lock.py.
 

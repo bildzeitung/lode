@@ -2414,7 +2414,7 @@ def test_build_provider_anthropic_wraps_build_client(
 def test_build_provider_propagates_auth_error_unwrapped(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    # lode-568v.2 implementation note (docs/decisions.md): AuthError propagates
+    # lode-568v.2 implementation note (docs/decisions/): AuthError propagates
     # unchanged rather than being wrapped into LLMAuthError, preserving
     # worker.py's lode-9yy exception handling byte-for-byte.
     from lode.auth import AuthError
@@ -2529,7 +2529,7 @@ def test_llm_auth_error_is_a_llm_provider_error() -> None:
 
 
 def test_provider_identity_is_none_for_anthropic() -> None:
-    # NULL means "anthropic" by convention (docs/decisions.md lode-568v.1) --
+    # NULL means "anthropic" by convention (docs/decisions/ lode-568v.1) --
     # settings.llm_provider is Literal["anthropic"] today, the only value real
     # Settings construction accepts.
     assert provider_identity(Settings()) is None

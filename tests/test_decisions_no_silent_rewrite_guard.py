@@ -1,6 +1,6 @@
 """Tests for scripts/check-decisions-no-silent-rewrite.sh (lode-rl6s).
 
-tests/test_decisions_supersession_markers.py's KNOWN LIMITATION (lode-nlk6):
+The retired marker-shape test's KNOWN LIMITATION (lode-nlk6):
 none of its scans can detect a SILENT IN-PLACE REWRITE of an existing
 docs/decisions.md entry -- every check there keys on an artifact a
 *marker* leaves behind, and a silent rewrite is the ABSENCE of a marker.

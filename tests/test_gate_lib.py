@@ -3,7 +3,7 @@
 Why the shared helpers there -- `gate_could_not_run()` and, built on it,
 `escalate_unless_content()` (lode-1mea) -- were extracted, and what the
 GATE_ADVISORY contract is: see that script's own header. It is the single
-source for all of it -- not restated here. (docs/decisions.md carries a
+source for all of it -- not restated here. (docs/decisions/ carries a
 dated snapshot of the lode-ysr6 decision, which is a log entry, not a
 second source: the header is what gets corrected when the contract
 changes.)

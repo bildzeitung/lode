@@ -32,7 +32,7 @@ seams so a fixed corpus yields a fixed score:
   same mock seam :func:`lode.cited_answer.ask` already exposes via its ``client``
   parameter): a fixed answerer over a fixed corpus yields a fixed score. Tests
   inject deterministic stubs; production wires ``lambda q, ctx: ask(conn, q, ctx,
-  client=..., settings=...)``. (See ``docs/decisions.md``, the eval-harness entry.)
+  client=..., settings=...)``. (See ``docs/decisions/``, the eval-harness entry.)
 
 The three scores are each a fraction in ``[0, 1]``:
 

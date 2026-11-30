@@ -138,7 +138,7 @@ fi
 # sweep -- it is BY INVARIANT never real work (import.auto: false, lode-6ra).
 #
 # lode-do3q: the excluded relpaths are READ from the canonical
-# scripts/beads-passive-exports.txt rather than spelled out here (docs/decisions.md
+# scripts/beads-passive-exports.txt rather than spelled out here (docs/decisions/
 # has the why). Built ONCE at load, and FAIL-LOUD if the list is unreadable or
 # empty: unlike the Stop hook's best-effort sibling
 # (scripts/discard-beads-passive-export-churn.sh), this is a gate, and an empty

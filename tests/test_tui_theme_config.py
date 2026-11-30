@@ -1,6 +1,6 @@
 """Tests for the ``[tui.theme]`` config section and its startup wiring (lode-cwyk).
 
-Design settled at ``lode-5zxt`` (``docs/decisions.md`` "lode-dmbc" entry,
+Design settled at ``lode-5zxt`` (``docs/decisions/`` "lode-dmbc" entry,
 2026-08-17 update): a base Textual theme name plus fixed-key-set
 ``[tui.theme.colors]``/closed-key-set ``[tui.theme.syntax]`` overrides,
 validated at config load (``textual.color.Color.parse``), precedence base ->

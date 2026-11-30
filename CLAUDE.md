@@ -62,7 +62,7 @@ A short glossary of synonyms this file, the skill files under `.claude/skills/`,
 
 ## What this is
 
-**lode** — an AI-first, TUI-first personal knowledge base for "things you learn during your day at work." Fast to capture, intelligent to retrieve: the bet is grounded, *cited* Q&A over your own notes. Status: **built end-to-end.** The core loop ships — notes, version chains, cited Q&A, a minimal eval harness, and a web connector — behind a Textual TUI, plus a full CLI. Additional connectors (e.g. Atlassian) are in progress; see [`docs/decisions.md`](docs/decisions.md) for what's still open.
+**lode** — an AI-first, TUI-first personal knowledge base for "things you learn during your day at work." Fast to capture, intelligent to retrieve: the bet is grounded, *cited* Q&A over your own notes. Status: **built end-to-end.** The core loop ships — notes, version chains, cited Q&A, a minimal eval harness, and a web connector — behind a Textual TUI, plus a full CLI. Additional connectors (e.g. Atlassian) are in progress; see [`docs/decisions/`](docs/decisions/README.md) for what's still open.
 
 The source of truth is the design under [`docs/`](docs/). Read [`docs/design.md`](docs/design.md) first — it's the index/overview with a map of the companion docs:
 
@@ -72,7 +72,7 @@ The source of truth is the design under [`docs/`](docs/). Read [`docs/design.md`
 - [`docs/externals.md`](docs/externals.md) — external sources, the knowledge graph, link-rot immunity, privacy, hard delete
 - [`docs/stack.md`](docs/stack.md) — the decided stack and the split-store rationale
 - [`docs/configuration.md`](docs/configuration.md) — every tunable knob and build constant
-- [`docs/decisions.md`](docs/decisions.md) — open decisions, deferred but not forgotten
+- [`docs/decisions/`](docs/decisions/README.md) — open decisions, deferred but not forgotten
 
 To look anything up in those docs without reading one whole, `grep -rn` over `docs/`, which also
 covers the entry files under `docs/decisions/`.
@@ -204,7 +204,7 @@ Full walkthrough — prerequisites (**jq** is required, not optional), the venv,
 
 Claude Code gives each session an automatic, per-project memory store — no setup needed. But for lode, **`docs/` is the source of truth for every design decision**, so route knowledge deliberately:
 
-- **Design facts and decisions → `docs/`**, never memory. Settled architecture goes in the relevant doc; open questions in [`docs/decisions.md`](docs/decisions.md) (corrections there are appended, not rewritten in place — see that file's preamble); tunables in [`docs/configuration.md`](docs/configuration.md). A design fact that lives only in memory **forks the record** — the next reader trusts the docs and misses it.
+- **Design facts and decisions → `docs/`**, never memory. Settled architecture goes in the relevant doc; open questions in [`docs/decisions/`](docs/decisions/README.md) (corrections there are appended, not rewritten in place — see that file's preamble); tunables in [`docs/configuration.md`](docs/configuration.md). A design fact that lives only in memory **forks the record** — the next reader trusts the docs and misses it.
 - **Memory is for working context and user preferences** that don't belong in the design — how the user likes things done, in-flight task state, cross-session reminders. Not a second home for architecture.
 - When a conversation settles something architectural, the deliverable is a **doc edit (in a worktree)**, not a memory entry.
 

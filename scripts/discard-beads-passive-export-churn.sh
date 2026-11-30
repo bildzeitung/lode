@@ -3,7 +3,7 @@
 # Discards working-tree churn to the beads passive exports by checking them
 # back out of HEAD. Called from the `Stop` hook in `.claude/settings.json`,
 # extracted out of that JSON string so the relpaths live in exactly one place:
-# `scripts/beads-passive-exports.txt` (lode-do3q; docs/decisions.md has the why).
+# `scripts/beads-passive-exports.txt` (lode-do3q; docs/decisions/ has the why).
 #
 # Usage: discard-beads-passive-export-churn.sh <repo-root>
 #

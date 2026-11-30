@@ -122,7 +122,7 @@ _SECRET_SEED_PATTERNS: list[str] = [
 # --- TUI theme config (lode-cwyk, design settled lode-5zxt/lode-dmbc) --------
 # Base-theme-plus-overrides: a registered Textual theme name, plus a fixed key
 # set of colour overrides on that theme's variables, plus a closed key set of
-# note-body syntax colour overrides. See docs/decisions.md's lode-dmbc entry
+# note-body syntax colour overrides. See docs/decisions/'s lode-dmbc entry
 # (2026-08-17 update) for the full settled design and precedence rules.
 
 
@@ -251,7 +251,7 @@ class TuiTheme(BaseModel):
     (``textual.theme.BUILTIN_THEMES``) -- lode registers no themes of its own
     beyond the effective one this section builds, so anything else can never
     resolve. Precedence: ``name`` -> ``colors`` overrides -> ``syntax``
-    overrides (docs/decisions.md lode-dmbc, 2026-08-17 update).
+    overrides (docs/decisions/ lode-dmbc, 2026-08-17 update).
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -865,7 +865,7 @@ class Settings(BaseModel):
         "this instead of the OS TCP connect timeout (lode-w5nr). Matches "
         "httpx's own default, not fetch_timeout_s (10s, page fetches): a "
         "small metadata GET. Full reasoning and the measurement: "
-        "docs/decisions.md, the lode-w5nr entry.",
+        "docs/decisions/, the lode-w5nr entry.",
         gt=0.0,
     )
     enrichment_llm: ModelTier = _knob(

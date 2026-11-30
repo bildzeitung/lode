@@ -55,7 +55,7 @@ _METRIC = "cosine"
 #: pinned it survives the prune. The age runs from when the version was
 #: written, not from when it was superseded: a read on a version older than
 #: this loses its files, and :meth:`VectorStore._rows` retries it on the latest
-#: version. See ``docs/decisions.md`` (lode-re5e).
+#: version. See ``docs/decisions/`` (lode-re5e).
 _PRUNE_WINDOW = timedelta(seconds=60)
 
 #: What lancedb's ``RuntimeError`` says when a scan reaches a data file that a
@@ -167,7 +167,7 @@ class VectorStore:
         instance's lifetime.
 
         Why the Table and not the ``lancedb.connect()`` handle, and the
-        measurements behind that: ``docs/decisions.md`` (lode-2brb).
+        measurements behind that: ``docs/decisions/`` (lode-2brb).
         """
         import lancedb
 
@@ -208,7 +208,7 @@ class VectorStore:
         delete + add = 2 new LanceDB versions) and then discards the held
         Table, so the next call opens a new connection. The prune frees disk,
         not memory: the connection's lancedb cache grows with every call made
-        on it, and only a new connection releases it (``docs/decisions.md``,
+        on it, and only a new connection releases it (``docs/decisions/``,
         lode-2brb, Update lode-ju9d). Nothing stored here needs history: the
         vectors are a regenerable cache (module docstring). A read in another
         process that still holds a pruned version is recovered by
@@ -218,7 +218,7 @@ class VectorStore:
         lift LanceDB's protection for young files that may belong to *another
         process's* in-progress transaction (its own docs warn that "the
         dataset could be put into a corrupted state"), and it was measured to
-        buy nothing here. Measurements: ``docs/decisions.md`` (lode-2brb).
+        buy nothing here. Measurements: ``docs/decisions/`` (lode-2brb).
         """
         table = self._open_or_create_table()
         table.delete(f"target_version = '{target_version}'")
@@ -244,7 +244,7 @@ class VectorStore:
         are deleted and the scan raises ``RuntimeError`` with "Not found". A
         prune never removes the latest version's files, so one retry after
         ``checkout_latest()`` reads them. A second failure, or any other
-        ``RuntimeError``, propagates. Measurements: ``docs/decisions.md``
+        ``RuntimeError``, propagates. Measurements: ``docs/decisions/``
         (lode-2brb, Update lode-re5e).
         """
         table = self._open_or_create_table()

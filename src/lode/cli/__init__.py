@@ -7,7 +7,7 @@ docs/externals.md for external sources, no-egress, and hard delete.
 
 The eval harness (lode.eval.harness.score_golden_set) is a maintainer/CI
 integration test run via "nox -s eval" -- it is not a shipped end-user
-command (see docs/decisions.md).
+command (see docs/decisions/).
 
 **Package layout (lode-35nu.9).** This module is the CLI's dispatch/plumbing
 layer: the shared Typer ``app``, the top-level ``main`` callback, the shared
@@ -404,7 +404,7 @@ def main(ctx: typer.Context, debug: _DebugOption = False) -> None:
     # Click parses the subcommand's own args, so an unrelated malformed
     # config.toml previously took even a pure ``--help`` invocation down.
     # ``--help`` never reads config, so there is nothing to restyle or fail
-    # loudly over either way -- see docs/decisions.md's lode-moq7 entry
+    # loudly over either way -- see docs/decisions/'s lode-moq7 entry
     # (and its lode-rtcx correction: the detection below reads Click's own
     # parse state via ``_HelpAwareGroup``, not process-global ``sys.argv``).
     #
@@ -417,7 +417,7 @@ def main(ctx: typer.Context, debug: _DebugOption = False) -> None:
     # command lets the failure propagate, so ANY config error still fails
     # loudly on a command that never read config before. All three are the
     # maintainer's placement decisions -- the rationale and the rejected
-    # alternatives live in docs/decisions.md's lode-mk9j entry (status/every
+    # alternatives live in docs/decisions/'s lode-mk9j entry (status/every
     # other command) and lode-jjol (theme), not here.
     # The _CONFIG_OPTIONAL_COMMANDS branch below uses
     # _resolve_settings_best_effort() (next to _resolve_settings), whose

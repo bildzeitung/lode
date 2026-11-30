@@ -78,7 +78,7 @@ class TestGithubSlug:
     def test_regression_real_dead_anchor_double_hyphen_from_em_dash(self):
         """Locks the exact real case that motivated this gate: an em dash
         sitting between two spaces DELETES to a double hyphen, not a single
-        one -- ``docs/decisions.md`` linked
+        one -- the former decisions log linked
         ``agents-workflow.md#the-landing-loop--build-review-land-planned``
         for a heading that read "The landing loop -- build, review, land
         (planned)" (real em dash, not two hyphens). Collapsing multi-space
@@ -1049,6 +1049,23 @@ def test_historical_dead_link_is_excused_for_its_named_pair_only(tmp_path, monke
     assert [(e.source.name, e.target) for e in check(tmp_path)] == [
         ("log.md", "nope.md"),
         ("other.md", "gone.py"),
+    ]
+
+
+def test_historical_dead_bare_citation_is_excused_for_its_named_pair_only(
+    tmp_path, monkeypatch
+):
+    """The bare-citation walk honours the same pairs: the cited path in another
+    file, and an anchored citation in the excused file, are still reported."""
+    gone = f"{_DOCS}/gone.md"
+    monkeypatch.setattr(check_links, "HISTORICAL_DEAD_LINKS", {("scripts/a.sh", gone)})
+    _write(tmp_path, "scripts/a.sh", f"# {gone} and {gone}#x\n")
+    _write(tmp_path, "scripts/b.sh", f"# {gone}\n")
+    _git_init(tmp_path)
+
+    assert [(e.source.name, e.target) for e in check(tmp_path)] == [
+        ("a.sh", f"{gone}#x"),
+        ("b.sh", gone),
     ]
 
 
