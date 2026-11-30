@@ -114,20 +114,24 @@
 #                                 gone read-only after mktemp created it)
 #     - `chmod 755 "$CFG"`     -> gate_could_not_run
 #     - `chmod 644 "$CFG/puppeteer.json"` -> gate_could_not_run
+#     - `shopt -s globstar`    -> gate_could_not_run (a bash without globstar
+#                                 reads `**` as `*` and would silently skip
+#                                 every top-level doc)
 #     - EXIT trap `rm -rf "$CFG"` -> `|| :` (cleanup failure is not a verdict;
 #                                 also what makes dropping `-e` safe here, since
 #                                 nothing upstream can be rewritten by it now)
 #
 #   DELETED, NOT GUARDED (parameter expansion cannot fail, so the site stops
 #   existing rather than needing a guard):
-#     - `basename "$f"` -> `${f##*/}` in the per-doc loop
+#     - `basename "$f"` -> parameter expansion (`rel=` below) in the per-doc
+#       loop
 #
 #   SHOWN SAFE TO CONTINUE PAST -- deliberately unguarded:
 #     - `set -uo pipefail` itself, and the literal/parameter-expansion
 #       assignments `IMAGE="minlag/mermaid-cli:10.9.1"` / `fail=0` /
-#       `found=0` / `rel="docs/${f##*/}"` / `found=1` / `fail=1` / `rc=$?` --
+#       `found=0` / `rel="${f#"$REPO"/}"` / `found=1` / `fail=1` / `rc=$?` --
 #       none of these can fail: a literal assignment to a plain variable
-#       can't, and parameter expansion (`${f##*/}`) can't either.
+#       can't, and parameter expansion (`${f#"$REPO"/}`) can't either.
 #     - the `trap '...' EXIT` REGISTRATION statement -- registering a trap on
 #       a literal, always-valid signal spec cannot fail; only the trap BODY
 #       (guarded above with `|| :`) can.
@@ -369,15 +373,18 @@ chmod 644 "$CFG/puppeteer.json" || gate_could_not_run \
 # looks, instead of being pinned on a doc.
 fail=0
 found=0
-for f in "$REPO"/docs/*.md; do
-  # Parameter expansion, not `basename` (lode-3xqb): identical result for a
-  # glob match, and it removed the last unguarded external command under the
-  # then-current -e (dropped in lode-6znq; deleting the site keeps it moot
-  # either way) -- a missing basename would abort the loop with its own status
-  # rather than this script's contract. One fewer fork per doc, besides.
-  # Computed before the grep check below so a machine-fault message can name
-  # the file it happened on.
-  rel="docs/${f##*/}"
+# Every .md under docs/, subdirectories included (docs/decisions/,
+# docs/how-to/, ...): one recursive glob (lode-yy44b), so a new subdirectory
+# needs no edit here and an empty one is simply "no diagram there". `**/`
+# also matches zero directories, so top-level docs are still covered.
+shopt -s globstar || gate_could_not_run \
+  "this bash has no globstar, so docs/**/*.md would skip every top-level doc."
+for f in "$REPO"/docs/**/*.md; do
+  # The doc's path relative to $REPO: the label on the OK/FAIL lines and the
+  # path `mmdc -i` resolves under `-w /data`. Parameter expansion, so it cannot
+  # fail (lode-3xqb); computed before the grep check below so a machine-fault
+  # message can name the file it happened on.
+  rel="${f#"$REPO"/}"
   # grep exits 1 for "no match" -- a CONTENT answer: this doc genuinely has
   # no mermaid block, so skip it exactly as before. Anything else (2: file
   # unreadable, an I/O error, or -- if $REPO/docs vanished mid-run -- the

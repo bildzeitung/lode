@@ -53,7 +53,6 @@ from _gitrepo import os_env
 from conftest import fake_bin_env
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-SCRIPT = REPO_ROOT / "scripts" / "validate-mermaid.sh"
 
 
 @pytest.fixture
@@ -104,9 +103,9 @@ def _add_docker_with_run_exit(bin_dir: Path, run_exit: int) -> None:
 
 
 def _run_gate(
-    path_dir: Path, *, inherit_path: bool = False
+    path_dir: Path, *, inherit_path: bool = False, root: Path = REPO_ROOT
 ) -> subprocess.CompletedProcess:
-    """Run the gate with ``path_dir`` as its PATH.
+    """Run ``root``'s copy of the gate with ``path_dir`` as its PATH.
 
     Either way, which docker the script calls is decided entirely by what this
     test put in ``path_dir`` — never by whether the machine running the suite
@@ -126,8 +125,8 @@ def _run_gate(
     """
     env = fake_bin_env(path_dir) if inherit_path else os_env({"PATH": str(path_dir)})
     return subprocess.run(
-        [str(SCRIPT)],
-        cwd=REPO_ROOT,
+        [str(root / "scripts" / "validate-mermaid.sh")],
+        cwd=root,
         env=env,
         capture_output=True,
         text=True,
@@ -490,7 +489,7 @@ def _add_grep_with_exit(bin_dir: Path, exit_code: int) -> None:
     mermaid fence. That is the only place validate-mermaid.sh invokes grep at
     all, so a blanket fake (ignoring its arguments entirely) is safe here
     without needing to also intercept some OTHER real usage. It fires on the
-    very first doc in $REPO/docs/*.md, whichever that happens to be -- the
+    very first doc under $REPO/docs/, whichever that happens to be -- the
     guard being tested doesn't care which file, only which exit code."""
     shim = bin_dir / "grep"
     shim.write_text(f"#!/bin/bash\nexit {exit_code}\n")
@@ -535,3 +534,66 @@ def test_grep_no_match_still_skips_silently_without_tripping_guard(fake_bin):
     assert "GATE COULD NOT RUN" not in result.stderr
     assert "FAIL" not in result.stdout
     assert "FAIL" not in result.stderr
+
+
+# ---------------------------------------------------------------------------
+# lode-yy44b: every .md under docs/ is scanned, subdirectories included.
+# ---------------------------------------------------------------------------
+
+
+def _mini_repo(tmp_path: Path, *, entry: str | None) -> Path:
+    """A throwaway repo root holding a copy of the gate, one diagram-free
+    top-level doc, and an empty docs/decisions/ -- plus, when ``entry`` is
+    given, a decisions entry file with that content."""
+    root = tmp_path / "repo"
+    (root / "scripts").mkdir(parents=True)
+    for name in ("validate-mermaid.sh", "gate-lib.sh"):
+        shutil.copy(REPO_ROOT / "scripts" / name, root / "scripts" / name)
+    (root / "docs" / "decisions").mkdir(parents=True)
+    (root / "docs" / "plain.md").write_text("no diagram here\n")
+    if entry is not None:
+        (root / "docs" / "decisions" / "entry.md").write_text(entry)
+    return root
+
+
+def test_broken_block_in_decisions_entry_fails_the_gate(fake_bin, tmp_path):
+    """A diagram only in docs/decisions/ reaches docker, and mmdc's exit 1
+    there is a content FAIL naming the entry file (exit 1)."""
+    _add_docker_with_run_exit(fake_bin, 1)
+    root = _mini_repo(tmp_path, entry="```mermaid\ngraph TD\n  A-->\n```\n")
+
+    result = _run_gate(fake_bin, inherit_path=True, root=root)
+
+    assert result.returncode == 1, (result.stdout, result.stderr)
+    # Split so scripts/check_links.py does not read it as a dead docs/ citation.
+    assert "FAIL  docs/decisions/" + "entry.md" in result.stdout
+
+
+@pytest.mark.parametrize("state", ["no-diagram", "empty", "missing"])
+def test_diagram_free_decisions_dir_is_a_plain_pass(fake_bin, tmp_path, state):
+    """A docs/decisions/ with no diagram -- whether its entries carry none, it
+    holds no file, or it is absent -- is neither a machine fault nor a false
+    failure: the gate reports nothing to validate. The docker shim fails every
+    run, so reaching docker at all would turn this red."""
+    _add_docker_with_run_exit(fake_bin, 1)
+    root = _mini_repo(tmp_path, entry="no diagram\n" if state == "no-diagram" else None)
+    if state == "missing":
+        (root / "docs" / "decisions").rmdir()
+
+    result = _run_gate(fake_bin, inherit_path=True, root=root)
+
+    assert result.returncode == 0, (result.stdout, result.stderr)
+    assert "nothing to validate" in result.stdout
+
+
+def test_docs_tree_without_any_md_is_gate_could_not_run(fake_bin, tmp_path):
+    """The recursive glob stays fail-closed: with no .md anywhere under docs/
+    it passes through literally (nullglob is deliberately unset), so grep fails
+    on it -- a machine fault, never a "nothing to validate" PASS."""
+    _add_docker_with_run_exit(fake_bin, 0)
+    root = _mini_repo(tmp_path, entry=None)
+    (root / "docs" / "plain.md").unlink()
+
+    result = _run_gate(fake_bin, inherit_path=True, root=root)
+
+    _assert_gate_could_not_run(result, says="grep failed scanning")
