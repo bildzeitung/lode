@@ -22,6 +22,7 @@ FIXTURE = REPO_ROOT / "tests" / "fixtures" / "decisions_small.md"
 DECISIONS = REPO_ROOT / "docs" / "decisions.md"
 # Read at import: every test runs with the list swapped (the autouse fixture).
 REAL_NEW_ENTRY_BULLETS = _mig.NEW_ENTRY_BULLETS
+REAL_STATUS_OVERRIDES = _mig.STATUS_OVERRIDES
 runner = CliRunner()
 
 MOVE = _mig.Override(
@@ -44,6 +45,13 @@ def _fixture_new_entry_bullets(monkeypatch: pytest.MonkeyPatch) -> None:
         "NEW_ENTRY_BULLETS",
         (("Update (lode-ggg1", "a correction filed as its own entry"),),
     )
+
+
+# The real table names entries of docs/decisions.md; the tests that build their
+# own texts set the rows they need.
+@pytest.fixture(autouse=True)
+def _no_status_overrides(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(_mig, "STATUS_OVERRIDES", ())
 
 
 @pytest.fixture
@@ -396,7 +404,7 @@ def test_cli_writes_entries_and_mapping_and_prints_the_report(
     assert "NEW-ENTRY BULLETS (1):" in result.output
     assert "line 46: 'Update (lode-ggg1, 2026-03-10)" in result.output
     assert "SUSPECTS" in result.output
-    assert "Every entry with open wording (2):" in result.output
+    assert "Every entry with open wording and no override (2):" in result.output
     assert "line 13: open (no Update)" in result.output
     # A date not in the title is listed with its blame source.
     assert "line 10: 2026-04-01 (git blame -M -C, commit aaaaaaaaaa)" in result.output
@@ -853,3 +861,107 @@ def test_an_insert_point_missing_or_not_unique_is_an_error(before: str) -> None:
 def test_an_insert_point_on_a_drop_row_is_an_error() -> None:
     with pytest.raises(ValueError, match="no target"):
         _mig.Override("lode-b1", "**Update (lode-a1", "x", before="**Update (")
+
+
+_DEFERRED = (
+    "# t\n\n- **A thing (lode-aaa1).** Deferred to later.\n\n"
+    "- **Other thing (lode-bbb1).** Deferred to later.\n"
+)
+
+
+def _status_migrate(monkeypatch: pytest.MonkeyPatch, rows, text: str = _DEFERRED):
+    monkeypatch.setattr(_mig, "STATUS_OVERRIDES", rows)
+    return _migrate(text=text)
+
+
+@pytest.mark.usefixtures("_no_new_entry_bullets")
+def test_a_status_override_sets_one_entry_and_the_report_lists_it(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    row = _mig.StatusOverride("lode-aaa1", "decided", "built, deferred is a bd name")
+    result = _status_migrate(monkeypatch, (row,))
+    first, second = result.entries
+    assert (first.status, first.derived_status) == ("decided", "open")
+    assert second.status == "open"
+    assert "status: decided" in _mig.render(first)
+    report = _mig.render_report(result, [], None, [])
+    assert "STATUS OVERRIDES (1):" in report
+    assert (
+        "line 3: open -> decided (first paragraph says 'Deferred'): "
+        "'A thing (lode-aaa1).': built, deferred"
+    ) in report
+    # Only the entry no row overrode is left in the open-wording list.
+    assert "Every entry with open wording and no override (1):" in report
+    assert "line 5: open (no Update): 'Other thing" in report
+
+
+@pytest.mark.usefixtures("_no_new_entry_bullets")
+def test_a_status_override_drops_unclear_and_can_open_a_decided_entry(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    text = (
+        "# t\n\n- **C thing (lode-ccc1).** Deferred to later.\n"
+        "  **Update (lode-x1, 2026-01-01):** more notes.\n\n"
+        "- **D thing (lode-ddd1).** Done.\n"
+    )
+    plain = _status_migrate(monkeypatch, (), text)
+    assert "1 UNCLEAR" in _mig.render_report(plain, [], None, [])
+    rows = (
+        _mig.StatusOverride("lode-ccc1", "decided", "x"),
+        _mig.StatusOverride("lode-ddd1", "open", "y"),
+    )
+    result = _status_migrate(monkeypatch, rows, text)
+    c, d = result.entries
+    assert (c.derived_status, c.status) == ("open", "decided")
+    assert (d.derived_status, d.status) == ("decided", "open")
+    report = _mig.render_report(result, [], None, [])
+    assert "0 UNCLEAR, defaulted to open." in report
+    assert "Every entry with open wording and no override (0):" in report
+    assert "line 6: decided -> open (no open wording): 'D thing" in report
+
+
+@pytest.mark.usefixtures("_no_new_entry_bullets")
+def test_a_status_override_key_may_be_title_text(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    row = _mig.StatusOverride("Other thing", "decided", "x")
+    assert _status_migrate(monkeypatch, (row,)).entries[1].status == "decided"
+
+
+@pytest.mark.usefixtures("_no_new_entry_bullets")
+def test_a_status_override_that_matches_nothing_or_twice_is_an_error(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    for key in ("lode-nope", "thing"):
+        with pytest.raises(ValueError, match="matches"):
+            _status_migrate(monkeypatch, (_mig.StatusOverride(key, "decided", "x"),))
+    same = (
+        _mig.StatusOverride("lode-aaa1", "decided", "x"),
+        _mig.StatusOverride("A thing", "decided", "y"),
+    )
+    with pytest.raises(ValueError, match="two status override rows"):
+        _status_migrate(monkeypatch, same)
+    with pytest.raises(ValueError, match="bad status"):
+        _mig.StatusOverride("lode-aaa1", "closed", "x")
+
+
+def test_the_real_status_table_sets_the_group_c_entries_and_nothing_else(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(_mig, "STATUS_OVERRIDES", REAL_STATUS_OVERRIDES)
+    monkeypatch.setattr(_mig, "NEW_ENTRY_BULLETS", REAL_NEW_ENTRY_BULLETS)
+    result = _migrate(overrides=None, text=DECISIONS.read_text(encoding="utf-8"))
+    changed = [e for e in result.entries if e.override_reason]
+    assert len(changed) == len(REAL_STATUS_OVERRIDES) == 8
+    for entry in changed:
+        assert (entry.derived_status, entry.status) == ("open", "decided")
+    # Group B keeps its "Revisit if" entries open, and group D stays decided.
+    for fragment, status in (
+        ("`bd dolt push` retry-on-reject", "open"),
+        ("`/code` invocation topology", "open"),
+        ("Enrichment LLM: does its default", "open"),
+        ("read of a `$SWEEP_T", "open"),
+        ('the "qualifies by construc', "decided"),
+        ("(`lode-oca9`)", "decided"),
+    ):
+        assert _by_title(result, fragment).status == status
