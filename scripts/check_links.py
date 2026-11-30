@@ -268,8 +268,7 @@ _OTHER_SKIP_EXTENSIONS = {
 #: written. ``tests/test_check_links.py`` fails on a pair that excuses nothing.
 #: The removed-log pairs excuse a bare citation of the file the
 #: per-entry migration removed: ``MISTAKES.md`` is append-only, and the other
-#: files are the migration script, its tests and the pinned-phrase list, which
-#: name the path as data.
+#: files are the migration script and its tests, which name the path as data.
 _REMOVED_LOG = "docs/" + "decisions.md"  # no contiguous literal: this file is scanned
 HISTORICAL_DEAD_LINKS = frozenset(
     {
@@ -281,12 +280,13 @@ HISTORICAL_DEAD_LINKS = frozenset(
                 "tests/test_migrate_decisions.py",
             )
         ),
-        *(
-            (entry, "../../scripts/check-decisions-no-silent-rewrite.sh")
-            for entry in (
-                "docs/decisions/dfhid-union-merge-driver-for-this-file-lode-4jtc-1-2026-08-09.md",
-                "docs/decisions/pzmqd-recording-the-rejected-alternatives-the-non-impact-and-the.md",
-            )
+        (
+            "docs/decisions/dfhid-union-merge-driver-for-this-file-lode-4jtc-1-2026-08-09.md",
+            "../../scripts/check-decisions-no-silent-rewrite.sh",
+        ),
+        (
+            "docs/decisions/pzmqd-recording-the-rejected-alternatives-the-non-impact-and-the.md",
+            "../../scripts/check-decisions-no-silent-rewrite.sh",
         ),
         (
             "docs/decisions/dfhid-union-merge-driver-for-this-file-lode-4jtc-1-2026-08-09.md",

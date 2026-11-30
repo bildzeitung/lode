@@ -140,7 +140,7 @@ git merge origin/trunk
 A merge **appends** to history — it never rewrites a commit already pushed to `land/<id>` — which is
 exactly why my push back in step 5 can be an ordinary, non-force push (lode-cln).
 
-- **Clean merge** → the marker check below, then gates (step 4).
+- **Clean merge** → gates (step 4).
 - **Conflict** → classify it before touching anything:
   - **Mechanical** (both sides add independent, non-overlapping content at the same anchor — e.g. two
     branches each appended a distinct section to the same doc, or added an unrelated function to the
@@ -155,9 +155,10 @@ exactly why my push back in step 5 can be an ordinary, non-force push (lode-cln)
     tooling limitation this fix removes.
 
 A modify/delete conflict on the retired single-file `docs/decisions` log (a pre-cutover branch that
-appended to it) is never resolved by keeping the file: that resurrects it and the resurrection gate
-goes red. It is a genuine conflict: abort and escalate, naming the lines the branch appended, so
-they become a new entry file per `docs/decisions/README.md`.
+changed it) is never resolved by keeping the file: that resurrects it and the resurrection gate
+goes red. It is a genuine conflict: abort and escalate, naming every line the branch added or
+changed in it (appended entries and inserted `**Update (` markers alike), so each becomes a new
+entry file per `docs/decisions/README.md`.
 
 ### 4. Re-run the quality gates (must be green)
 
@@ -214,7 +215,7 @@ hand-off metadata and swap the label myself, with the same one-script derive →
 fresh-build hand-off:
 
 ```bash
-scripts/handoff-sha.sh <id> land_head --push --remove-label needs-rebase --add-label ready-for-land --append-notes "REBASE PICKUP: merged trunk into the branch; <clean merge, or each conflicting file and which side's content survived; plus any other notable resolution from step 3>"
+scripts/handoff-sha.sh <id> land_head --push --remove-label needs-rebase --add-label ready-for-land --append-notes "REBASE PICKUP: merged trunk into the branch; <clean merge, or each conflicting file and which side's content survived>"
 ```
 
 Exit 0 is done; nonzero writes nothing (1 = the derived value is malformed, 2 = this CALL is broken,

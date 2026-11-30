@@ -275,8 +275,10 @@ What it changes: $what"
   # A committed entry file is never edited (docs/decisions/README.md), but a
   # nit in this patch shape (verbatim anchor + replacement) reads as an
   # in-place edit; say so at the point of use (lode-9e5o).
+  # Matches entry filenames only (scripts/check_decisions_entries.py's
+  # _NAME_RE), so the README, which is edited in place, gets no reminder.
   case "$file" in
-    docs/decisions/*.md)
+    docs/decisions/[0-9a-z][0-9a-z][0-9a-z][0-9a-z][0-9a-z]-*.md)
       note="$note
 Reminder: a committed docs/decisions/ entry is never edited -- apply this as a new entry that supersedes it, per docs/decisions/README.md."
       ;;

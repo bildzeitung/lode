@@ -73,8 +73,8 @@ assert properties about the *shell semantics* of that embedded bash, not about p
   a test file.
 - **`tests/test_keybindings_doc.py`**, **`tests/test_check_docstring_refs.py`**,
   **`tests/test_check_links.py`**, **`tests/test_cli_help_corpus_gate.py`** — the general family of doc/prose-as-source-of-truth
-  gates: these parse `docs/*.md` (not SKILL.md bash specifically) to keep a table, a link, a citation,
-  or a supersession marker honest against the code or tickets it describes. Same underlying reason as
+  gates: these parse `docs/*.md` (not SKILL.md bash specifically) to keep a table, a link, or a
+  citation honest against the code or tickets it describes. Same underlying reason as
   the SKILL.md scanners — Markdown that encodes a real invariant is not something `ruff`/`mypy`/pytest's
   normal collection touches on its own; a dedicated parser is the only thing that can assert on it.
 

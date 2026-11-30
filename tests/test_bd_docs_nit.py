@@ -281,11 +281,15 @@ def test_append_targeting_decision_entry_adds_never_edited_reminder(
     assert len(re.findall(r"(?m)^NIT", log)) == 1
 
 
-def test_append_targeting_other_file_has_no_entry_reminder(
-    tmp_path: Path,
+# The decisions README is not an entry: a nit on it is an ordinary in-place edit.
+@pytest.mark.parametrize("file", ["README.md", "docs/decisions/README.md"])
+def test_append_targeting_non_entry_file_has_no_entry_reminder(
+    tmp_path: Path, file: str
 ) -> None:
     r, _ = _run(
-        tmp_path, _APPEND_ARGS, open_rows=[{"id": "lode-59da", "title": STANDARD_TITLE}]
+        tmp_path,
+        _append_args(file),
+        open_rows=[{"id": "lode-59da", "title": STANDARD_TITLE}],
     )
     assert r.returncode == 0, r.stderr
     log = (tmp_path / "fakebin" / "update.log").read_text()
