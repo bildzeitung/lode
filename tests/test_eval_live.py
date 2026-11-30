@@ -40,7 +40,7 @@ wider margin). The Q&A leg is a live, temperature-sampled LLM call, so
 byte-for-byte reproducibility isn't guaranteed run to run; pinning the floor at
 the observed 1.000 would make the gate flake on a single incidental miss. 0.95
 absorbs that noise while still failing any real multi-item regression. See
-``docs/decisions.md`` (eval-harness entry) for the weighting/curation policy
+``docs/decisions/`` (eval-harness entry) for the weighting/curation policy
 this floor implements.
 """
 

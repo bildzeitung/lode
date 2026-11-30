@@ -1,6 +1,6 @@
 """Offline tests for scripts/measure_vectorstore_session.py (lode-3gr3).
 
-No gate runs the script, and ``docs/decisions.md`` records figures from it by mode. These
+No gate runs the script, and ``docs/decisions/`` records figures from it by mode. These
 pin what each mode says it measures: how often the writer reconnects, which connections
 get a capped ``Session``, and that the reads do not run on the writer's connection.
 """

@@ -18,7 +18,7 @@ a test table catches the next one.
 The guard deliberately OVER-matches. A regex cannot parse shell quoting, so it cannot tell a ';'
 inside a `--description` from one separating two statements; lode-oii9 settles the tiebreak for
 this hook — when it cannot evaluate, it denies. Hence DENIED carries prose-with-metacharacter
-cases and ACCEPTED_FALSE_DENIES pins the over-match we pay for them (lode-m6px, docs/decisions.md).
+cases and ACCEPTED_FALSE_DENIES pins the over-match we pay for them (lode-m6px, docs/decisions/).
 
 CRITICAL (lode-9gm2): the hook runs under the Claude Code harness's `/bin/sh`, which on Linux is
 **dash**, not bash — and dash rejects bash-only constructs (`${var//pat/repl}` pattern
@@ -104,7 +104,7 @@ DENIED = [
     # (this repo's own ticket text is full of semicolons). An interior pattern that stops at the
     # first metacharacter -- e.g. `[^;&|]*` instead of `.*` -- silently MISSES every one of these.
     # That was tried and reverted: a regex cannot tell a quoted ';' from a real separator, so the
-    # only safe direction is to over-match (see ACCEPTED_FALSE_DENIES + docs/decisions.md).
+    # only safe direction is to over-match (see ACCEPTED_FALSE_DENIES + docs/decisions/).
     'bd create --title="Fix A; also B" --deps blocks:lode-1',
     'bd create --title="A | B" --deps blocks:lode-1',
     'bd create --title="A & B" --deps blocks:lode-1',
@@ -195,7 +195,7 @@ def test_deny_reason_gives_the_correct_two_step_remedy() -> None:
 
 
 # lode-oii9: jq is a documented hard prerequisite (docs/onboarding.md), and this guard must FAIL
-# CLOSED rather than silently fall through when it is missing -- see docs/decisions.md for why.
+# CLOSED rather than silently fall through when it is missing -- see docs/decisions/ for why.
 # `PATH=/nonexistent` reproduces the exact scenario verified live during lode-o29m's land review.
 def test_fails_closed_when_jq_is_missing() -> None:
     decision = _run(

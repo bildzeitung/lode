@@ -25,7 +25,7 @@ the tiny window between a version write and its enqueue (see ``docs/storage.md``
   snapshot a first-class retrieval candidate with its own async vector leg. A
   tombstone snapshot (no body to embed) and a superseded (non-head) snapshot are
   excluded, matching what ``live_head_versions`` itself admits. **Dead-letter
-  ownership, settled (docs/decisions.md):** this sweep is the sole re-enqueue
+  ownership, settled (docs/decisions/):** this sweep is the sole re-enqueue
   path for a dead ``embed`` job, for both notes and snapshots — distinct from
   lode-at8's worker terminal-transition hook, which is scoped to ``refresh``
   jobs recording a *permanent* fetch failure (a tombstone), not to retrying a
@@ -67,7 +67,7 @@ the tiny window between a version write and its enqueue (see ``docs/storage.md``
   and older than ``settings.refresh_ttl_s``, with no live
   (``pending``/``running``) ``refresh`` job already covering it, and
   re-enqueues one. This is the **scheduling** half of "TTL / on-access
-  revalidation" (``docs/decisions.md`` "External refresh") — see the step's
+  revalidation" (``docs/decisions/`` "External refresh") — see the step's
   own docstring and ``docs/externals.md`` "Refresh policy" for why a periodic
   TTL sweep was chosen over a true on-access hook, and why a tombstoned
   external is deliberately excluded. Rides :func:`lode.drawdown.refresh_external`
@@ -242,7 +242,7 @@ def _embed_gap_step(conn: sqlite3.Connection, settings: Settings | None = None) 
     In both arms: no job at all, or all existing embed jobs ``dead``, means the
     vector leg is missing.  Each such target is re-enqueued.
 
-    **Dead-letter ownership (docs/decisions.md):** this sweep is the sole
+    **Dead-letter ownership (docs/decisions/):** this sweep is the sole
     re-enqueue mechanism for a dead ``embed`` job, for both arms — distinct from
     lode-at8's worker terminal-transition hook, which handles ``refresh`` jobs
     reaching ``dead`` by writing a tombstone (a *permanent* failure record), not
@@ -319,7 +319,7 @@ def _enrich_gap_step(conn: sqlite3.Connection, settings: Settings | None = None)
     (``pending``, ``running``, or ``failed``).  A ``dead`` job (max-retries
     exhausted) or the total absence of a job is treated the same as before.
 
-    **Refusal exemption (lode-g9q3, docs/decisions.md lode-ahme):** a head
+    **Refusal exemption (lode-g9q3, docs/decisions/ lode-ahme):** a head
     whose enrich job is ``dead`` *because the model refused it*
     (``jobs.refusal = 1``) is NOT a gap while that job's ``prompt_ver`` equals
     the current :data:`lode.enrich.ENRICH_PROMPT_VER` and its ``refusal_model``
@@ -497,7 +497,7 @@ def _refresh_stale_step(
     ``settings.refresh_ttl_s`` honors an override (lode-09n).
 
     **Policy choice (TTL sweep, not a true on-access hook):**
-    ``docs/decisions.md``'s "External refresh" entry leaves each connector to
+    ``docs/decisions/``'s "External refresh" entry leaves each connector to
     choose between on-access revalidation and scheduled background refresh.
     A true on-access hook would need to run at *read* time (retrieval/Q&A),
     but every synchronous read path in this codebase is deliberately

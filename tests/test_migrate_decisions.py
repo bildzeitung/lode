@@ -2,7 +2,6 @@
 
 import json
 import random
-import re
 from pathlib import Path
 
 import pytest
@@ -19,10 +18,8 @@ _gate = load_module_from_path(
     REPO_ROOT / "scripts" / "check_decisions_entries.py",
 )
 FIXTURE = REPO_ROOT / "tests" / "fixtures" / "decisions_small.md"
-DECISIONS = REPO_ROOT / "docs" / "decisions.md"
 # Read at import: every test runs with the list swapped (the autouse fixture).
 REAL_NEW_ENTRY_BULLETS = _mig.NEW_ENTRY_BULLETS
-REAL_STATUS_OVERRIDES = _mig.STATUS_OVERRIDES
 runner = CliRunner()
 
 MOVE = _mig.Override(
@@ -148,32 +145,6 @@ def test_a_new_entry_row_that_matches_nothing_or_twice_is_an_error(
 def test_the_real_new_entry_list_gives_a_reason_per_row() -> None:
     assert REAL_NEW_ENTRY_BULLETS
     assert all(prefix and reason for prefix, reason in REAL_NEW_ENTRY_BULLETS)
-
-
-# Goes when the cutover (lode-ebayj.4) removes docs/decisions.md. If the
-# lode-sflg section stops deriving decided, lode-pqhhx Q4 says to escalate,
-# not to add an override.
-def test_the_real_tables_move_the_ucpu_update_and_sflg_stays_decided(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    monkeypatch.setattr(_mig, "NEW_ENTRY_BULLETS", REAL_NEW_ENTRY_BULLETS)
-    _, entries = _mig.split_entries(DECISIONS.read_text(encoding="utf-8"))
-    _mig.apply_overrides(entries, _mig.OVERRIDES)
-    sflg = _mig.find_entry(entries, "lode-sflg")
-    sflg_body = "".join(sflg.lines)
-    vlok_body = "".join(_mig.find_entry(entries, "lode-vlok").lines)
-    moved = "  - **Update (lode-ucpu, 2026-11-20, maintainer):**"
-    assert vlok_body.count(moved) == 1
-    assert moved not in sflg_body
-    settled = "  - **Update (lode-smpk, 2026-11-21, maintainer):**"
-    assert vlok_body.count(settled) == 1
-    assert vlok_body.index("Not decided here") < vlok_body.index(moved)
-    assert vlok_body.index(moved) < vlok_body.index(settled)
-    dates = re.findall(r"\*\*Update \([^)]*?(\d{4}-\d\d-\d\d)", vlok_body)
-    assert dates == sorted(dates)
-    assert "  - **Update (lode-smpk, 2026-11-21):** both questions" in sflg_body
-    _mig.derive_status(sflg)
-    assert sflg.status == "decided"
 
 
 def test_bodies_concatenate_to_the_source_minus_the_preamble() -> None:
@@ -943,25 +914,3 @@ def test_a_status_override_that_matches_nothing_or_twice_is_an_error(
         _status_migrate(monkeypatch, same)
     with pytest.raises(ValueError, match="bad status"):
         _mig.StatusOverride("lode-aaa1", "closed", "x")
-
-
-def test_the_real_status_table_sets_the_group_c_entries_and_nothing_else(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    monkeypatch.setattr(_mig, "STATUS_OVERRIDES", REAL_STATUS_OVERRIDES)
-    monkeypatch.setattr(_mig, "NEW_ENTRY_BULLETS", REAL_NEW_ENTRY_BULLETS)
-    result = _migrate(overrides=None, text=DECISIONS.read_text(encoding="utf-8"))
-    changed = [e for e in result.entries if e.override_reason]
-    assert len(changed) == len(REAL_STATUS_OVERRIDES) == 8
-    for entry in changed:
-        assert (entry.derived_status, entry.status) == ("open", "decided")
-    # Group B keeps its "Revisit if" entries open, and group D stays decided.
-    for fragment, status in (
-        ("`bd dolt push` retry-on-reject", "open"),
-        ("`/code` invocation topology", "open"),
-        ("Enrichment LLM: does its default", "open"),
-        ("read of a `$SWEEP_T", "open"),
-        ('the "qualifies by construc', "decided"),
-        ("(`lode-oca9`)", "decided"),
-    ):
-        assert _by_title(result, fragment).status == status

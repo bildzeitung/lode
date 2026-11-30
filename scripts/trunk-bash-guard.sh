@@ -13,7 +13,7 @@
 # included, is deliberately NOT covered: the main session pulls on trunk routinely (lode-u4ea7).
 #
 # CONTRACT (the rulings, the lander exemption's rationale and its accepted limit are recorded
-# once, in docs/decisions.md under lode-21sxk):
+# once, in docs/decisions/ under lode-21sxk):
 #   - Gate on the BRANCH; decide "ask", never "deny".
 #   - The settings.json wrapper extracts tool_input.command with jq and passes it as $1; it
 #     denies every Bash call when jq is missing, like the other Bash guards (lode-oii9).

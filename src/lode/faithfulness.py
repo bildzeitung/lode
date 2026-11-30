@@ -288,7 +288,7 @@ class FastEmbedEntailmentScorer:
     cross-encoder's raw relevance logit for the (claim, spans) pair is squashed
     to a ``[0, 1]`` entailment probability (:func:`_sigmoid`). The model +
     threshold ship untuned, revisited against the eval harness
-    (``docs/decisions.md``).
+    (``docs/decisions/``).
     """
 
     def __init__(self, settings: Settings) -> None:

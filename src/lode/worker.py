@@ -112,7 +112,7 @@ nested" composition of standalone-transactional functions (e.g.
 crash between the two commits leaves a job ``'dead'`` with no dead-letter
 side effect recorded yet — a narrow, accepted gap (the job row itself already
 carries the diagnostic in ``last_error``; nothing sweeps this gap today). See
-``docs/decisions.md`` for the (a)-vs-(b) mechanism choice and rationale.
+``docs/decisions/`` for the (a)-vs-(b) mechanism choice and rationale.
 **Late-success guard (lode-uda1):** the hook is passed the dead-lettered
 job's own ``claimed_at`` and skips its tombstone write when the external's
 head is already a non-tombstone snapshot fetched at or after that claim — a
@@ -643,7 +643,7 @@ def run_one(
     #
     # LLMAuthError (lode-568v.3) is caught alongside AuthError: a missing
     # OpenAI/Azure credential is exactly as permanent, user-actionable a failure
-    # as a missing Anthropic one (lode-9yy; docs/decisions.md).
+    # as a missing Anthropic one (lode-9yy; docs/decisions/).
     #
     # Ordered ahead of `except Exception` — AuthError/LLMAuthError are both
     # RuntimeError subclasses, so the generic arm would otherwise swallow them.
@@ -1199,7 +1199,7 @@ def drain(
     (``--loop`` or ``--wait``) pays once per process. The mechanism, and why a
     test-injected ``embed`` stub never sees it, is commented at the swap below.
 
-    The trade (``docs/decisions.md``, lode-j5r2): a long-lived embedder keeps
+    The trade (``docs/decisions/``, lode-j5r2): a long-lived embedder keeps
     the ONNX model resident for the whole process — intended, and unchanged. A
     long-lived ``model_revision()`` latch was the other half, and is no longer
     accepted: a FAILED probe is re-armed once per call (lode-fxse), commented
@@ -1293,7 +1293,7 @@ def drain(
         # poll tick of a --loop/--wait session, not once per job -- so a
         # single failed probe no longer latches model_revision = NULL for a
         # shared embedder's whole process lifetime (lode-fxse; the
-        # accepted-but-unfixed half of lode-j5r2's trade, docs/decisions.md).
+        # accepted-but-unfixed half of lode-j5r2's trade, docs/decisions/).
         # Unconditional, including for the instance just constructed above:
         # what to re-arm is FastEmbedEmbedder.reset_revision_probe()'s own
         # decision (a no-op on a fresh instance, and on a SUCCESSFUL prior
@@ -1634,7 +1634,7 @@ def _refresh_dead_letter_hook(
     dead-letter terminal means "retrying will not help right now", and
     docs/externals.md's TRANSIENT-failure row commits to writing a tombstone
     on ``dead`` unconditionally, with no "unless there's prior content"
-    carve-out. See ``docs/decisions.md`` for the rationale (recorded
+    carve-out. See ``docs/decisions/`` for the rationale (recorded
     alongside the (a) worker-hook vs (b) reconcile-sweep mechanism choice).
 
     **Late-success guard (lode-uda1):** the one case that carve-out does NOT
@@ -1693,7 +1693,7 @@ def _refresh_dead_letter_hook(
     ``target_external_id`` is a web source. If ``target_external_id`` already
     has an ``externals`` row (the Atlassian connectors' detection step
     persists one *synchronously*, source_type included, before their first
-    ``refresh`` job is even enqueued — ``docs/decisions.md``'s Atlassian
+    ``refresh`` job is even enqueued — ``docs/decisions/``'s Atlassian
     refinement A), its **existing** ``source_type`` is reused so the
     tombstone record never overwrites a JIRA/Confluence source with ``web``.
     Only when no row exists yet — today, only possible for a web target

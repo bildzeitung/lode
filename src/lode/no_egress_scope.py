@@ -10,7 +10,7 @@ time, live, with no row required and no write to ``externals`` ever performed.
 Rules are declared in config, never materialized onto a row: adding one covers
 every matching external immediately (already-captured or not), and removing
 one un-withholds immediately, with no backfill/migration either way. This is
-deliberate -- the decided design's whole point (``docs/decisions.md``,
+deliberate -- the decided design's whole point (``docs/decisions/``,
 ``lode-35nu.11.8``).
 
 **Not a generic seam.** ``no_egress`` is read by SQL ``JOIN`` at two call

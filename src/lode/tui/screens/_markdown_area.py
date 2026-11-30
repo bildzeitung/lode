@@ -82,7 +82,7 @@ from lode.tui.widgets.lint_text_area import LintTextArea
 #: (index 5) drew as a harsh #f4005f under the default dark theme, with no way
 #: to soften it. 256-colour names keep their fixed xterm values, so hex was not
 #: needed. Checked headless only; not checked against a real terminal driver or
-#: a terminal without truecolor (docs/decisions.md, lode-dmbc entry).
+#: a terminal without truecolor (docs/decisions/, lode-dmbc entry).
 #:
 #: * ``text.literal`` -- lode-76go's spike confirmed this carries a whole-line
 #:   span on every line of a fenced code block (delimiters, info string, and

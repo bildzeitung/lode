@@ -124,7 +124,7 @@ def test_land_skill_never_reintroduces_the_false_dash_c_idiom() -> None:
 # liveness pin, mirroring the precedent `test_skill_bash_state.py::_dead_allowlist_keys`
 # set. Whether these hand-written pins should share one mechanism was decided
 # (rejected extraction, in favor of shared discipline instead) in
-# docs/decisions.md
+# docs/decisions/
 # (grep -rn "lode-7zap" docs/). Do not re-litigate here.
 #
 # DECISION (lode-eu04): `_dead_allowlist_entries`' live set also ignored
@@ -635,7 +635,7 @@ def test_land_skill_gates_run_through_uv_run_frozen() -> None:
     `uv run --frozen nox ...`, the same form the code-reviewer and
     scripts/land-replay.sh use. `uv run` puts the env's bin first on PATH, so
     these gates run effectively activated: that supersedes lode-xx90's
-    unactivated-gate pin, by maintainer decision (docs/decisions.md). No fenced
+    unactivated-gate pin, by maintainer decision (docs/decisions/). No fenced
     block may source an activate script or call a bare `nox` off PATH. That
     `land-replay.sh` itself uses the same form is pinned by running it, in
     tests/test_land_replay.py."""

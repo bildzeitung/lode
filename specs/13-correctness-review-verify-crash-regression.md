@@ -11,7 +11,7 @@
 > **This supersedes the "delete it once the result is recorded" exit condition below: do not delete this
 > file.** Full source if it is ever reconstructed:
 > `git show 974f832246cd4d42ca002f5bc8e21c40ad2148a6:.claude/workflows/correctness-review.js`.
-> Decision record: [`docs/decisions.md`](../docs/decisions.md).
+> Decision record: [`docs/decisions/`](../docs/decisions/README.md).
 
 This is a **runbook**, not a feature spec. It exists so a human (or the maintainer's own
 interactive session) can finish the acceptance bar on **lode-wtwb** that no dispatched
@@ -21,7 +21,7 @@ tickets) — and then record the result on the ticket. Delete it once the result
 
 ## What this checks
 
-The full incident account is in [`docs/decisions.md`](../docs/decisions.md), under "Update
+The full incident account is in [`docs/decisions/`](../docs/decisions/README.md), under "Update
 (lode-wtwb, 2026-07-24)" — that is the durable record; it is not repeated here. The facts this
 runbook needs: the crashed run is `wf_9b60ff50-0c6`, it reviewed `b760b3d` (lode-ns3r), and the
 bug it silently discarded was a High-severity SIGPIPE finding in `scripts/release-bump.sh`.

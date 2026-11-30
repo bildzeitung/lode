@@ -2,7 +2,7 @@
 #
 # Shared missing-vs-empty policy for a skill's scratch-file loads (lode-dc4n,
 # lode-3oik). Despite the name -- kept as-is rather than renamed, see the
-# lode-3oik entry in docs/decisions.md -- this script is NOT $STATE_DIR-
+# lode-3oik entry in docs/decisions/ -- this script is NOT $STATE_DIR-
 # specific: it takes a plain path argument and is used by both `/land`
 # (`$STATE_DIR`, `.git/land-state/`) and `/sweep` (`$SWEEP_TMP`,
 # `${TMPDIR:-/tmp}/lode-sweep-state`).

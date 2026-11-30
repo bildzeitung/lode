@@ -202,7 +202,7 @@ def log_egress(
     enrichment send (E7) reuses this with ``enrich``. ``provider`` is the LLM
     vendor identity (lode-568v.4) -- ``None`` means "anthropic" by convention
     (:func:`lode.llm_provider.provider_identity`); the Q&A send does not thread
-    it through yet (out of this ticket's scope, ``docs/decisions.md``
+    it through yet (out of this ticket's scope, ``docs/decisions/``
     lode-568v.1), so it defaults to ``None`` here, which is also the correct
     value today since Q&A is Anthropic-only regardless. Commits before
     returning.

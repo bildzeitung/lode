@@ -14,7 +14,7 @@ I drain the `ready-for-land` queue, and **nothing reaches `trunk` except through
 design lives in
 [`docs/agents-workflow.md` — the landing loop](../../../docs/agents-workflow.md#the-landing-loop--build-review-land)
 (read it; "The lander" and "Mechanics (decided)" are the source of truth) and the decided mechanics
-in [`docs/decisions.md`](../../../docs/decisions.md). Where this skill and `CLAUDE.md` disagree,
+in [`docs/decisions.md`](../../../docs/decisions/README.md). Where this skill and `CLAUDE.md` disagree,
 **`CLAUDE.md` wins** — surface the drift instead of diverging.
 
 I run on the **main checkout, on `trunk`** — I am the *one* agent allowed to. (Producers are the
@@ -632,7 +632,7 @@ no `isolation` argument at the call site.** `land-review`'s own agent definition
 requirement travels with the *role*: any dispatch of `subagent_type: "land-review"` lands isolated
 whether or not the call site remembers to ask for it. That frontmatter is the **sole** enforcement
 point for this dispatch — empirically confirmed by a dedicated probe (lode-p2vi, 2026-07-20); the
-probe design and its control are recorded in [`docs/decisions.md`](../../../docs/decisions.md).
+probe design and its control are recorded in [`docs/decisions.md`](../../../docs/decisions/README.md).
 I run on **trunk, in the main checkout** (see above) — the same working tree Section 3 merges into. A
 `land-review` dispatch that was *not* isolated would run *in that same tree*, and nothing stops a
 reviewer, mid-inspection, from leaving files staged
@@ -647,7 +647,7 @@ HEAD (`worktree.baseRef: "fresh"`, lode-jzbz) — the same *kind* of disposable 
 `code-reviewer` dispatches. Those two now carry the same `isolation: worktree` frontmatter key
 (`lode-ojsr`), and frontmatter is now the **sole** enforcement point for them too — measured
 sufficient for both by dedicated top-level probes (`lode-09td`), so their call-site option was
-dropped just as this one was. See [docs/decisions.md](../../../docs/decisions.md) (search
+dropped just as this one was. See [docs/decisions.md](../../../docs/decisions/README.md) (search
 "lode-09td").
 From there it `git fetch`es `origin/land/<id>` (and `origin/land/<base-id>` if
 stacked) and diffs entirely by ref — it never needs to check anything
@@ -1799,7 +1799,7 @@ export-only passive artifact, never a sync wire.** I honor that exactly:
   of.
 
   Do not add a search-then-file step (rejected, lode-9t7u; reasoning in
-  [docs/decisions.md](../../../docs/decisions.md)).
+  [docs/decisions.md](../../../docs/decisions/README.md)).
 
 ## Stop and report
 

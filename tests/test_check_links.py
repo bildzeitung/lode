@@ -78,7 +78,7 @@ class TestGithubSlug:
     def test_regression_real_dead_anchor_double_hyphen_from_em_dash(self):
         """Locks the exact real case that motivated this gate: an em dash
         sitting between two spaces DELETES to a double hyphen, not a single
-        one -- ``docs/decisions.md`` linked
+        one -- ``docs/decisions/`` linked
         ``agents-workflow.md#the-landing-loop--build-review-land-planned``
         for a heading that read "The landing loop -- build, review, land
         (planned)" (real em dash, not two hyphens). Collapsing multi-space

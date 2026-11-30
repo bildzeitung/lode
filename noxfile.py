@@ -68,7 +68,7 @@ end with the real local embedder and a real Anthropic client, so it needs
 ``ANTHROPIC_API_KEY`` and the network — it ``skip``s itself when the key is
 absent. It is deliberately kept out of ``nox.options.sessions`` so a bare
 ``nox`` run and ``nox -s tests`` stay offline and keyless (the
-determinism/network split is settled in ``docs/decisions.md``, the eval-harness
+determinism/network split is settled in ``docs/decisions/``, the eval-harness
 entry).
 
 **Opt-in via env var, not credential-gating alone (lode-b4w.7).** The live
@@ -610,7 +610,7 @@ def eval(session: nox.Session) -> None:
     what keeps the live pass out of ``nox -s tests``/``nox -s unit``
     regardless of ambient credentials. Also skips when ``ANTHROPIC_API_KEY``
     is absent: the Q&A leg hits Claude, so this is the credentialed CI-style
-    check, never part of the offline test gate (see ``docs/decisions.md``,
+    check, never part of the offline test gate (see ``docs/decisions/``,
     Shape A, lode-5y8.5).
 
     Resolves ``pytest`` through ``_venv_tool`` (lode-0yfn) — see its docstring.

@@ -432,7 +432,7 @@ def test_deny_reason_states_the_draft_and_surface_protocol() -> None:
 
 
 # lode-oii9: jq is a documented hard prerequisite (docs/onboarding.md), and this guard must FAIL
-# CLOSED rather than silently fall through when it is missing -- see docs/decisions.md for why.
+# CLOSED rather than silently fall through when it is missing -- see docs/decisions/ for why.
 # This is the exact scenario named in lode-oii9's own discovery: with PATH=/nonexistent, `gh
 # issue create --title x` was NOT denied before this fix. The default-deny inversion (lode-9mbt)
 # does not change this: the fail-closed check runs BEFORE any command parsing at all.

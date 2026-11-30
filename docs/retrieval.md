@@ -39,7 +39,7 @@ that gets embedded, lexically indexed, fused, and reranked.** Both retrieval leg
   than an arbitrary slice — so chunking quality directly sets citation-verification accuracy.
 
 Passages are **regenerable cache**, re-chunked per head version ([storage.md](storage.md#data-shape-sketch)).
-Chunk size `N` and overlap are tuning knobs, deferred to the eval harness ([decisions.md](decisions.md)).
+Chunk size `N` and overlap are tuning knobs, deferred to the eval harness ([decisions.md](decisions/README.md)).
 
 ---
 
@@ -97,7 +97,7 @@ flowchart TD
   It's the biggest quality lever and matters most in lode's regime (small corpus, short queries),
   and cited Q&A lives or dies on ranking. The *seam* is non-negotiable (painful to retrofit); the
   *model* is swappable/disableable so it can be A/B'd once there's a real corpus. Don't tune rerank
-  models/thresholds pre-data ([decisions.md](decisions.md)).
+  models/thresholds pre-data ([decisions.md](decisions/README.md)).
 
 The final `trust_rank` step applies the **trust gradient** — your note > your annotation > current
 external snapshot > stale external snapshot > AI-inferred edge — defined in
@@ -306,7 +306,7 @@ silently lost.
 > honestly without a corpus: shipped too loose, it readmits unsupported synthesis (mode 4); too
 > tight, it collapses back to extractive-only. v1 ships it **conservative and fail-closed** so the
 > capability exists from day one, and the model + threshold are **tuned against the eval harness**
-> once there's real Q&A data ([decisions.md](decisions.md)). Treat v1 synthesis answers as
+> once there's real Q&A data ([decisions.md](decisions/README.md)). Treat v1 synthesis answers as
 > capability-present, quality-untuned.
 
 ### What v1 catches — and what it doesn't

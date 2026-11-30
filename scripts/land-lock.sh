@@ -63,7 +63,7 @@
 # for an old-format record (see `monotonic_of`/`bootid_of` below) that
 # predates this fix and carries no boot-relative fields at all; nothing in
 # the current reclaim path uses it when the newer fields are present. This is
-# per lode's own platform floor (`docs/decisions.md`, `lode-dz92`):
+# per lode's own platform floor (`docs/decisions/`, `lode-dz92`):
 # `scripts/` is Linux/WSL-only, so `/proc` is always present -- no portability
 # fallback is needed the way `flock` (CAVEAT 2) needed one for macOS.
 #
@@ -288,7 +288,7 @@
 # argument to zero): there is no self-reading form that keeps `release`'s
 # "a caller that never held the lock can call it harmlessly" contract, so
 # per-call-site threading is the correct end state, not a stopgap. Full
-# reasoning lives in docs/decisions.md
+# reasoning lives in docs/decisions/
 # (grep -rn "lode-yuwt" docs/) and
 # docs/agents-workflow.md -- deliberately not re-expanded here (lode-1n4x).
 #

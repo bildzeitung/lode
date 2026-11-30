@@ -13,7 +13,7 @@ every tracked ``*.md`` file in the repo (originally just ``docs/`` and
 headings, slugged the same way GitHub slugs them.
 
 CONCRETE EVIDENCE this already happens in trunk (found by an ad-hoc slug
-check before this gate existed): ``docs/decisions.md`` carried a dead anchor
+check before this gate existed): ``docs/decisions/`` carried a dead anchor
 into ``agents-workflow.md#the-landing-loop--build-review-land-planned`` --
 the heading had been reworded to drop "(planned)" and nothing reported it.
 That case is captured verbatim in ``tests/test_check_links.py`` as a
@@ -260,15 +260,39 @@ _OTHER_SKIP_EXTENSIONS = {
     ".ico",
 }
 #: Markdown links excused although their target is gone: ``(source file from
-#: the repo root, destination as written)``. ``docs/decisions.md`` is a dated
-#: log whose entries are never edited (its preamble, lode-1dmu), so a link
+#: the repo root, destination as written)``. The entry files under ``docs/decisions/`` are
+#: a dated log whose entries are never edited (``docs/decisions/README.md``), so a link
 #: from an old entry to a file deleted later cannot be fixed in its source.
 #: Only such a link belongs here; any other dead link is fixed where it is
 #: written. ``tests/test_check_links.py`` fails on a pair that excuses nothing.
+#: The removed-log pairs excuse a bare citation of the file the
+#: per-entry migration removed: ``MISTAKES.md`` is append-only, and the other
+#: files are the single-file tooling lode-ebayj.5 retires, which names the path
+#: as the data it operates on.
+_REMOVED_LOG = "docs/" + "decisions.md"  # no contiguous literal: this file is scanned
 HISTORICAL_DEAD_LINKS = frozenset(
     {
-        ("docs/decisions.md", "../scripts/docs_index_loader.py"),
-        ("docs/decisions.md", "../tests/test_docs_index_loader.py"),
+        *(
+            (source, _REMOVED_LOG)
+            for source in (
+                "MISTAKES.md",
+                "scripts/bd-docs-nit.sh",
+                "scripts/check-decisions-no-silent-rewrite.sh",
+                "scripts/migrate_decisions.py",
+                "tests/instruction_rules.json",
+                "tests/test_bd_docs_nit.py",
+                "tests/test_decisions_no_silent_rewrite_guard.py",
+                "tests/test_migrate_decisions.py",
+            )
+        ),
+        (
+            "docs/decisions/ua6ix-scripts-sibling-loading-keeps-three-short-uncached.md",
+            "../../scripts/docs_index_loader.py",
+        ),
+        (
+            "docs/decisions/ua6ix-scripts-sibling-loading-keeps-three-short-uncached.md",
+            "../../tests/test_docs_index_loader.py",
+        ),
     }
 )
 
@@ -465,7 +489,7 @@ def github_slug(heading_text: str) -> str:
     """Reproduce GitHub's heading-to-anchor slug algorithm.
 
     Reverse-engineered from a real, currently-dead anchor in this repo
-    (``docs/decisions.md`` -> ``agents-workflow.md#the-landing-loop--build-review-land-planned``,
+    (``docs/decisions/`` -> ``agents-workflow.md#the-landing-loop--build-review-land-planned``,
     for the heading that used to read "The landing loop -- build, review,
     land (planned)"): strip markdown formatting down to plain text, lowercase
     it, delete every character that isn't a word character, hyphen, or space
@@ -724,6 +748,8 @@ def check(root: Path) -> list[LinkError]:
         for line_no, target in _bare_doc_anchor_refs(
             source_text, skip_fences=source.suffix == ".md"
         ):
+            if (source.relative_to(root).as_posix(), target) in HISTORICAL_DEAD_LINKS:
+                continue
             file_part, _, anchor = target.partition("#")
             # A bare citation is always root-relative; the regex enforces it.
             error = _resolve_error(

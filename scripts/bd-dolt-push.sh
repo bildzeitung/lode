@@ -1,7 +1,7 @@
 #!/bin/bash -u
 #
 # Retry wrapper for `bd dolt push`, hardening it against the two concurrent-writer
-# failure modes documented in docs/decisions.md ("bd dolt push retry-on-reject",
+# failure modes documented in docs/decisions/ ("bd dolt push retry-on-reject",
 # lode-83d) and validated in docs/agents-workflow.md ("Concurrent bd dolt push under
 # fan-out", lode-nps.3):
 #
@@ -18,7 +18,7 @@
 # Both failure modes are transient and self-clear within a few seconds under
 # lode's actual write pattern (disjoint per-ticket rows, short-lived locks) — a
 # short backoff-and-retry loop is the correct-weight fix; switching bd to Dolt
-# server mode is deliberately NOT done here (see docs/decisions.md).
+# server mode is deliberately NOT done here (see docs/decisions/).
 #
 # Before any of that: scripts/bd-dolt-push-guard.sh (lode-fzau) runs once, up
 # front, as a backstop against publishing a suspicious local DB (one that was

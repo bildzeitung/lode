@@ -4,7 +4,7 @@ byte-for-byte equal between the two files (lode-fdod).
 `/land`'s Section 3 has two merge loops with the same shape -- the first-pass
 batch merge (land-merge-batch.sh) and the isolation-replay loop
 (land-replay.sh) -- kept as two separate scripts rather than unified into one
-(decision recorded in docs/decisions.md under lode-fdod: the two loops'
+(decision recorded in docs/decisions/ under lode-fdod: the two loops'
 verdict sets genuinely differ -- LANDED/CONFLICT/HELD vs.
 LANDED/CONFLICT/BOUNCED/HELD, and only the replay loop gates per-branch --
 so a shared loop body would need its own conditional gating mode threaded
@@ -93,7 +93,7 @@ def test_idiom_pinned_in_both_scripts(name: str, script: Path) -> None:
     idiom, why = PINNED_IDIOMS[name]
     assert idiom in script.read_text(), (
         f"{script.name}'s {name} idiom drifted from the pinned copy: {why}. "
-        "The two loops are deliberately NOT unified (docs/decisions.md, lode-fdod), so this "
+        "The two loops are deliberately NOT unified (docs/decisions/, lode-fdod), so this "
         "test is the only thing keeping their hand-copied idioms in sync -- if the drift was "
         "intentional, mirror it in the other script and update the pin here deliberately."
     )

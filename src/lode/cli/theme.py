@@ -2,7 +2,7 @@
 as TOML.
 
 The escape hatch the ``[tui.theme]`` design settled at ``lode-5zxt`` promises
-(``docs/decisions.md`` "lode-dmbc" entry, 2026-08-17 update, point 4): rather
+(``docs/decisions/`` "lode-dmbc" entry, 2026-08-17 update, point 4): rather
 than type override keys from memory, a user runs this, pastes the output into
 ``config.toml``, and edits from there. ``lode-mk9j`` extends the same escape
 hatch to ``[cli.theme.styles]``.

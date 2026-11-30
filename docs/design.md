@@ -7,7 +7,7 @@ Status: **built end-to-end.** The core loop from §7 step 1 — notes, version c
 and the eval harness — ships, plus a web connector and a Textual TUI. These documents remain the
 source of truth for the reasoning and the decisions from the founding discussion, and record what
 still lies ahead (additional connectors, one at a time — see §7 step 2 and
-[`docs/decisions.md`](decisions.md)).
+[`docs/decisions.md`](decisions/README.md)).
 
 ## Map of the docs
 
@@ -23,7 +23,7 @@ mechanics live in focused companion docs:
 | [stack.md](stack.md) | The decided stack and the split-store rationale |
 | [configuration.md](configuration.md) | Every tunable knob and build constant, in one table |
 | [brand.md](brand.md) | The brand brief -- positioning, the name story, palette (with a terminal-safe subset), typography, voice, usage rules |
-| [decisions.md](decisions.md) | Open decisions, deferred but not forgotten |
+| [decisions.md](decisions/README.md) | Open decisions, deferred but not forgotten |
 | [keybindings.md](keybindings.md) | The TUI's central keymap: which keys are taken, App- vs Screen-level altitude, the editable-TextArea non-printable-key rule |
 | [tui.md](tui.md) | TUI layout conventions -- what every screen's middle panel needs so it never renders past the docked Footer |
 | [editing.md](editing.md) | The markdown editing surface: block-only live colouring, the keyboard open-link binding, and why a preview pane and clickable links are not built |

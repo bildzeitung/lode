@@ -1,5 +1,5 @@
 """Tests for ``main()``'s global ``[cli.theme]`` resolution + application
-(lode-mk9j) -- the placement decision recorded in ``docs/decisions.md``'s
+(lode-mk9j) -- the placement decision recorded in ``docs/decisions/``'s
 ``lode-mk9j`` entry, 2026-08-18.
 
 Covers: an override actually restyles the shared ``console``/``err_console``

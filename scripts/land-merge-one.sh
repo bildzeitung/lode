@@ -228,7 +228,7 @@ err="$(git merge --no-ff "origin/land/$id" -m "$msg" 2>&1)" && exit 0
 # exists to perform. No pipeline, no subprocesses, no hazard.
 if [[ "$err" == *"would be overwritten by merge"* ]] \
    && [ -z "$(git ls-files -u)" ]; then
-  # Passive-export trap, not a conflict (see docs/decisions.md, lode-6ra /
+  # Passive-export trap, not a conflict (see docs/decisions/, lode-6ra /
   # lode-bns3 / lode-2nw5): a passive beads export got (re-)staged by
   # something other than this merge. Restore every entry on the canonical
   # list (scripts/beads-passive-exports.txt, lode-do3q) rather than one

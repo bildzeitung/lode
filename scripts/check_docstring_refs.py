@@ -24,7 +24,7 @@ missed. This gate normalizes intra-role whitespace before resolving (so a
 wrapped-but-correct ref like the one above is not a false positive), and
 separately reports every wrapped ref as its own finding.
 
-SCOPE DECISION (recorded in ``docs/decisions.md``, lode-8oeu): only roles
+SCOPE DECISION (recorded in ``docs/decisions/``, lode-8oeu): only roles
 naming a ``lode.*`` symbol are resolved. A role naming anything else (a
 stdlib or third-party symbol, e.g. ``:func:`httpx.get```) is silently
 skipped -- this repo's docstrings write those routinely, and there is no
@@ -56,10 +56,10 @@ mechanically unwrapped in one pass -- prose-only, no behavior change, every
 formerly-wrapped ref still resolves identically since the normalize step was
 already collapsing its whitespace before resolving. With the backlog at
 zero, this gate now HARD-FAILS on any wrapped role, same as an unresolved
-one -- see ``docs/decisions.md`` for the recorded reasoning behind the
+one -- see ``docs/decisions/`` for the recorded reasoning behind the
 warn-then-unwrap-then-hard-fail sequencing.
 
-``docs/decisions.md``'s own append-only exemption from pointer sweeps does
+``docs/decisions/``'s own append-only exemption from pointer sweeps does
 not interact with this gate at all: this gate only ever reads ``src/`` and
 ``tests/`` Python source, never ``docs/`` prose.
 

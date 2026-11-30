@@ -17,7 +17,7 @@ from `agents-workflow.md` as the staleness anti-pattern, and `lode-200t` added
 this". This gate applies the same remedy here: it FAILS when it finds a `--add-label`/`bd label add`
 site anywhere in `.claude/skills/*/SKILL.md` or `.claude/agents/*.md` applying a label §2b's roster
 does not cover — unless that label is documented in `EPIC_ONLY_LABELS` below as one that can never
-reach §2b's query in the first place. DECIDED shape: `docs/decisions.md`, entry "`/sweep` §2b ...
+reach §2b's query in the first place. DECIDED shape: `docs/decisions/`, entry "`/sweep` §2b ...
 hand-maintained pipeline-label roster is enforced by a GATE TEST".
 
 ## Why `EPIC_ONLY_LABELS` is a legitimate exemption, not a second hand-maintained roster

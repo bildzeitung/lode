@@ -1,7 +1,7 @@
 """GitHub-compatible heading-to-anchor slug (`lode-fhql.21`).
 
 Reverse-engineered from a real, currently-dead anchor in this repo
-(``docs/decisions.md`` -> ``agents-workflow.md#the-landing-loop--build-review-land-planned``,
+(``docs/decisions/`` -> ``agents-workflow.md#the-landing-loop--build-review-land-planned``,
 for the heading that used to read "The landing loop -- build, review, land
 (planned)"): strip markdown formatting down to plain text, lowercase it,
 delete every character that isn't a word character, hyphen, or space

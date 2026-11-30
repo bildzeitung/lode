@@ -153,7 +153,7 @@ rule — it only forbids a *second concurrent invocation*, not a second machine 
 `/code` invocation's own builders already may legitimately fan out across machines (see the coding
 loop's [producers may fan out across machines](#running-the-loop-family-unattended--epic-audit-sweep)
 note) as long as no other invocation's sweep is running concurrently with them. See
-[decisions.md](decisions.md) for the rationale.
+[decisions.md](decisions/README.md) for the rationale.
 
 Argument resolution:
 
@@ -773,7 +773,7 @@ leftover dirt on an undetected recycle. **The two axes stay documented as distin
 fix now closes both:** `land-review`'s correctness exposure to a recycled worktree remains nil
 regardless (unchanged from above — it never checks anything out), and this was, and remains, purely a
 worktree-**leak** fix on that role. Full reasoning, including the two runner-up options considered and
-why the unconditional-clean shape won: [docs/decisions.md](decisions.md)
+why the unconditional-clean shape won: [docs/decisions.md](decisions/README.md)
 (`grep -rn "lode-3v1p" docs/`). Full account of the guard sites:
 [land-review.md](../.claude/agents/land-review.md),
 [coding.md](../.claude/agents/coding.md),
@@ -900,7 +900,7 @@ roles. As a result, `code/SKILL.md`'s call-site `isolation: "worktree"` option f
 `code-reviewer` was **dropped** as redundant, matching `land-review`'s treatment after `lode-p2vi`.
 Full probe detail, both runs' results, and the two explicit limits on what this licenses — the
 contrast is between *whole* agent definitions rather than a single-variable ablation of the key, and
-the load was light — are in [`docs/decisions.md`](decisions.md)
+the load was light — are in [`docs/decisions.md`](decisions/README.md)
 (`grep -rn "lode-09td" docs/`).
 
 **Root cause: still not fully determinable from this repo — the sufficiency question is closed, the
@@ -1075,7 +1075,7 @@ as `lode-p8zl` — which escalated both questions for a maintainer ruling and th
 `scripts/trunk-write-guard.sh`: a `PreToolUse(Edit|Write)` hook, gated on the current BRANCH (not an
 attempt to disambiguate subagent from main session — the payload cannot support that), returning
 `permissionDecision: "ask"` rather than `"deny"` when `HEAD` is `trunk`, and needing no `jq`. Full
-rulings and rationale: [`docs/decisions.md`](decisions.md)
+rulings and rationale: [`docs/decisions.md`](decisions/README.md)
 (`grep -rn "lode-p8zl" docs/`).
 
 The Bash-side counterpart is `scripts/trunk-bash-guard.sh` (lode-21sxk), a fourth `PreToolUse(Bash)`
@@ -1089,7 +1089,7 @@ the prompt too. Accepted limit: while the lock is live, any other agent whose cw
 `trunk` is exempt too, and a pass that dies without releasing leaves the lock live until it ages
 out. Both hooks also ask while a rebase of `trunk` is stopped: `HEAD` is detached then, so they
 read the branch from the rebase's `head-name` (lode-3cxzs). Full ruling:
-[`docs/decisions.md`](decisions.md) (`grep -rn "lode-21sxk" docs/`).
+[`docs/decisions.md`](decisions/README.md) (`grep -rn "lode-21sxk" docs/`).
 
 ### Precondition guards (the 0/1/2 family) (lode-t6ni)
 
@@ -1790,7 +1790,7 @@ silently fall through — verified live during this guard's own land review, `gh
 **not** denied under `PATH=/nonexistent`. All three hooks now deny outright when `jq` is unreachable,
 before attempting to parse `tool_input.command` at all; `docs/onboarding.md` documents `jq` as a
 required prerequisite, and the full fail-closed-vs-fail-open reasoning is recorded in
-[`docs/decisions.md`](decisions.md). The fourth Bash guard, `trunk-bash-guard.sh` (`lode-21sxk`),
+[`docs/decisions.md`](decisions/README.md). The fourth Bash guard, `trunk-bash-guard.sh` (`lode-21sxk`),
 carries the same wrapper.
 
 **`gh api` is the hard case: it is read-or-write depending on flags, so it cannot be allowed merely by
@@ -2892,7 +2892,7 @@ machine-readably, which is the removal condition recorded next to the entry itse
 ### Trimming instruction files: dedupe yes, shortening no (lode-9d9t)
 
 The standing rule for any ticket that cuts an agent or skill file to save per-dispatch cost
-(decision recorded in [decisions.md](decisions.md); baseline `lode-w18a.2`):
+(decision recorded in [decisions.md](decisions/README.md); baseline `lode-w18a.2`):
 
 - **Dedupe is allowed:** a rule retold in several places in one file is kept once, at full strength,
   with its existing link to `docs/`.
@@ -2915,7 +2915,7 @@ Two criteria govern every file's inventory (set for `code-reviewer.md` by mainta
 `lode-w18a.10`, extended to every inventory by `lode-w18a.11`, 2026-11-21): a rule stated more than
 once gets **one** entry, pinned on the copy that survives the cut; and a pin runs through the
 **operative part** of its rule, not just its lead words. The `lode-w18a.11` Update in
-[decisions.md](decisions.md) records one case where two pins were kept, and why.
+[decisions.md](decisions/README.md) records one case where two pins were kept, and why.
 
 ### Invariants the coding loop never breaks
 
@@ -2972,7 +2972,7 @@ rather than any new prevention mechanism:
   once resolved.
 - An **`epic-audited`** epic with every child closed sits open forever: `/epic-audit` deliberately
   never closes an epic itself (closure stays a human capability judgment — see
-  [decisions.md](decisions.md)), so nothing re-arms or notices that it's ready for a human to close.
+  [decisions.md](decisions/README.md)), so nothing re-arms or notices that it's ready for a human to close.
 
 **`/sweep`** (skill: [`.claude/skills/sweep/SKILL.md`](../.claude/skills/sweep/SKILL.md)) is the
 third loop leg that closes this gap — **surface-only, lowest-privilege**: it makes **no** decision
@@ -3003,7 +3003,7 @@ loop's topology note](#the-coding-loop--code--coding--code-reviewer)).
 
 Two further safeguards a `/challenge` pass considered for this unattended story — a `/land`
 bounce-lineage cap and a `/code` rebase-attempt cap — were deliberately **deferred**, and an
-epic-auto-close mechanism was deliberately **rejected**; see [decisions.md](decisions.md) for the
+epic-auto-close mechanism was deliberately **rejected**; see [decisions.md](decisions/README.md) for the
 rationale and each one's revisit trigger. `/sweep` itself is the detector for the deferred caps: it
 would surface a stuck bounce or rebase lineage on its next pass after one occurs, well before a cap
 would trigger.
@@ -3018,7 +3018,7 @@ suppressed for such a row (a human has already seen it, by construction — defe
 hidden from `bd ready`, so nothing can re-escalate one without a human touching it first), but the
 report still lists it, annotated `(deferred)`, alongside its unconditional appearance in the
 deferred-ticket section. Full rationale, including the accepted un-defer residual, in
-[decisions.md](decisions.md) (`grep -rn "lode-o7ai" docs/`).
+[decisions.md](decisions/README.md) (`grep -rn "lode-o7ai" docs/`).
 
 ---
 
@@ -3206,7 +3206,7 @@ embedded-mode lock (held for at most one bd operation) clears well inside the ba
 Switching to Dolt server mode was evaluated and deliberately **not** done — it trades a few seconds
 of occasional retry for a standing per-machine daemon (`dolt sql-server` + lifecycle/config), which
 is the wrong weight for this workload. Full rationale and the revisit trigger are in
-[decisions.md](decisions.md).
+[decisions.md](decisions/README.md).
 
 **lode-83d's own enumeration matched only ONE SPELLING of the call, and so missed real sites
 (lode-bpl).** It found its four files with a fixed-string `grep -rl` for the call as it was written
@@ -3289,7 +3289,7 @@ machine** — start it and it drains the `ready-for-land` queue in the backgroun
 it by ending the loop, and there's no daemon to manage. Run exactly **one** such loop at a time:
 being the *single* lander is what serializes landing (the single-lander lock in
 [Mechanics](#mechanics-decided) below keeps overlapping ticks from colliding). Guaranteeing only one
-is active across machines is an open mechanism (see [decisions.md](decisions.md)). A drain pass:
+is active across machines is an open mechanism (see [decisions.md](decisions/README.md)). A drain pass:
 
 1. **Semantic review — the first task.** For each ready-for-land branch, the `challenge`-twin reviews it
    against the ticket (acceptance, scope, design, invariants, approach) and returns a verdict:
@@ -3498,7 +3498,7 @@ third: give `land-review` its own dedicated agent definition (`.claude/agents/la
 out of `.claude/skills/land-review/`) carrying `isolation: worktree` (and `model: opus`) in its own
 frontmatter, so the requirement travels with the *role* rather than staying prose at the call site.
 `/land`'s dispatch now names `subagent_type: "land-review"` instead of the generic `"claude"`, and
-passes no `isolation` option at all. Full reasoning: [docs/decisions.md](decisions.md) (search
+passes no `isolation` option at all. Full reasoning: [docs/decisions.md](decisions/README.md) (search
 "lode-c6ir").
 
 **Confirmed by lode-p2vi (2026-07-20), call-site param dropped.** The dispatch initially kept passing
@@ -3565,7 +3565,7 @@ no-op on a genuinely fresh worktree and clears exactly the leftover dirt on an u
 `land-review` still commits nothing and cleans nothing *itself*, but the guard it already runs leaves
 nothing dirty behind either way. Full reasoning for why unconditional-clean was chosen over the other
 two options on the table (having the sweep judge recycling-dirt separately, or asserting a clean tree
-after the guard as a distinct step): [docs/decisions.md](decisions.md)
+after the guard as a distinct step): [docs/decisions.md](decisions/README.md)
 (`grep -rn "lode-3v1p" docs/`).
 
 This is purely a worktree-leak fix: `land-review`'s **correctness** exposure to a recycled worktree
@@ -3592,7 +3592,7 @@ bounced, or its build simply dies before handing off, neither arm is ever satisf
 nothing in the system ever revisits it, and its ~100MB worktree (dominated by a `.venv/` that is
 mostly hardlinked, so `du -sh` on one worktree wildly overstates what removing it actually frees)
 leaks forever. Measured on the landing machine: 8 of 14–18 worktree directories in this bucket.
-Human decision, and the full measurement/verification trail: [docs/decisions.md](decisions.md)
+Human decision, and the full measurement/verification trail: [docs/decisions.md](decisions/README.md)
 (`grep -rn "lode-yrtu" docs/`). In short:
 
 - **Chosen: widen `/land`'s existing Section 4 sweep** (not a new `/gc` entry point, not `/sweep`
@@ -3699,7 +3699,7 @@ zero commits.
   the dirty-tree guard (lode-9hgu) keeps the worktree, and from the first commit the branch has
   diverged from `trunk`. (A reviewer's or rebase pickup's `land/<id>--*` worktree relies on the same
   lock for longer, whenever its HEAD is on `origin/land/<id>`; the lode-amif entry in
-  [decisions.md](decisions.md) already records and accepts that.)
+  [decisions.md](decisions/README.md) already records and accepts that.)
 - **The cost is a stopped build, not lost work.** Nothing is committed or pushed yet. With its
   worktree gone the builder's cwd falls back to the main checkout on `trunk`, as lode-6wgc observed.
   The [mid-session isolation guard](#isolation-guard-mid-session-re-assertion-lode-6wgc) checkpoint
@@ -4633,7 +4633,7 @@ those entries point there rather than copy.
   the fix lives at the dispatch-time guard. The account is in
   [Recycled-worktree guard](#recycled-worktree-guard-lode-nt98) and
   [Isolating `land-review` dispatches](#isolating-land-review-dispatches-lode-g387), with the
-  reasoning in the lode-3v1p entry in [decisions.md](decisions.md). The skill keeps nothing.
+  reasoning in the lode-3v1p entry in [decisions.md](decisions/README.md). The skill keeps nothing.
 - **`drop-from-accepted.sh` replaced a `grep -vxF`/`mv` recipe (lode-s9xe.3).** The recipe was left as
   a comment for the agent to implement inline at the exact moment a conflict had just fired; the
   script is the executable version, with its own tests.
@@ -4654,7 +4654,7 @@ those entries point there rather than copy.
   fourth hand-rolled spelling of a `$STATE_DIR` load; it now uses
   `scripts/land-state-load.sh --require-nonempty`, the same "missing or empty, both fatal" policy
   and script as the isolation-replay accepted load.
-- **Rejected "search bd before filing" (lode-9t7u).** Reasoning moved to [decisions.md](decisions.md)
+- **Rejected "search bd before filing" (lode-9t7u).** Reasoning moved to [decisions.md](decisions/README.md)
   under lode-9t7u; the skill keeps "Do not add a search-then-file step".
 
 ### Where this is heading — a green-branch merge queue
@@ -4665,4 +4665,4 @@ semantically reviews and drains the green ones into `trunk`. It is the first ste
 that merges green, approved PRs), with `/land` the local-dev stand-in until then. v1 keeps the lander
 a local agent so it stays simple and needs no external infrastructure. The open sub-choices this
 design defers — the single-lander lock, the `ready-for-land` representation, the landing-context
-schema, remote-branch naming and cleanup — are recorded in [decisions.md](decisions.md).
+schema, remote-branch naming and cleanup — are recorded in [decisions.md](decisions/README.md).

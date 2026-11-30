@@ -10,7 +10,7 @@
 # agent choosing to run them, and neither of which can cover the window between a checkpoint and the
 # tool call it guards. A PreToolUse hook fires on every matching tool call with no agent cooperation.
 #
-# CONTRACT (the three maintainer rulings this implements are recorded once, in docs/decisions.md
+# CONTRACT (the three maintainer rulings this implements are recorded once, in docs/decisions/
 # under "2026-08-08 ... lode-p8zl" -- not restated here, so an amended ruling has one home, not two):
 #   - Gate on the BRANCH, never on an attempt to tell a dispatched subagent from the main session
 #     (the PreToolUse payload gives no reliable way to, ruling 1).
@@ -20,7 +20,7 @@
 #   - Use NO jq (ruling 3) -- this guard parses no tool_input at all, so unlike the
 #     PreToolUse(Bash) guards it adds nothing to the lode-oii9 jq-missing surface.
 #
-# Full rulings and rationale: docs/decisions.md
+# Full rulings and rationale: docs/decisions/
 # (grep -rn "lode-p8zl" docs/),
 # docs/agents-workflow.md#isolation-guard-mid-session-re-assertion-lode-6wgc.
 #
@@ -41,7 +41,7 @@ branch="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || true)"
 
 # A rebase stopped on trunk detaches HEAD; the branch being rebuilt is named in head-name, under
 # the checkout's own git dir (rebase state is per worktree). The extra git call is paid only on a
-# detached HEAD. Ruling (lode-3cxzs): docs/decisions.md, the Update under the lode-21sxk entry;
+# detached HEAD. Ruling (lode-3cxzs): docs/decisions/, the Update under the lode-21sxk entry;
 # what it makes ask is in scripts/trunk-bash-guard.sh, KNOWN LIMITS, MID-REBASE.
 if [ "$branch" = "HEAD" ]; then
   gitdir="$(git rev-parse --absolute-git-dir 2>/dev/null || true)"

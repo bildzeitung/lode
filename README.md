@@ -105,7 +105,7 @@ harness, and a web connector, behind a Textual TUI and a full CLI (`lode add`, `
 notes`, `lode search`, `lode work`, `lode models pull`, …). See [`docs/design.md`](docs/design.md) for the
 overview and a map of the design docs, with the reasoning behind every decision. Additional
 connectors (e.g. Atlassian) are being added one at a time — see
-[`docs/decisions.md`](docs/decisions.md) for what's still open.
+[`docs/decisions/`](docs/decisions/README.md) for what's still open.
 
 ## Working on the docs
 

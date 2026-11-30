@@ -124,7 +124,7 @@
 # ancestor check either way (see below) -- a no-op on a genuinely fresh
 # worktree (nothing untracked to remove, and it never touches `.gitignore`d
 # build state like `venv/`), and it clears exactly the leftover dirt on an
-# undetected recycle. Full reasoning: docs/decisions.md
+# undetected recycle. Full reasoning: docs/decisions/
 # (grep -rn "lode-3v1p" docs/).
 #
 # BOOTSTRAP GAP, unavoidable, mitigate at the call site (lode-ivth): the

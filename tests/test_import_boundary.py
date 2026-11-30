@@ -3,7 +3,7 @@
 ``lode add`` is instant by design (``docs/design.md``), so importing ``lode.cli`` or
 ``lode.tui.app`` must not pull in trafilatura (web-fetch extraction), pyarrow (the vector
 store schema) or networkx (the retrieval graph). Each is imported inside the function
-that uses it (lode-g2ko, lode-9voy; ``docs/decisions.md``). Callers still import
+that uses it (lode-g2ko, lode-9voy; ``docs/decisions/``). Callers still import
 ``lode.cited_answer`` / ``lode.retrieval`` inside a function; this test does not pin
 that (lode-9voy).
 

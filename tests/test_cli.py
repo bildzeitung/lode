@@ -78,7 +78,7 @@ runner = CliRunner()
 # `config` (lode-ftc), `work` (lode-i05.3: async work queue drain), `models`
 # (lode-og3: the `models pull` sub-app group, explicit model-weights prefetch).
 # `eval` is NOT a shipped command — it is a maintainer/CI integration test run via
-# `nox -s eval` (see docs/decisions.md, Shape A, lode-5y8.5).
+# `nox -s eval` (see docs/decisions/, Shape A, lode-5y8.5).
 ALL_SUBCOMMANDS = [
     "add",
     "ask",

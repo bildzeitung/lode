@@ -376,7 +376,7 @@ def record_refusal_dead(
 ) -> bool:
     """Dead-letter an enrich job the model refused, on its first occurrence (lode-g9q3).
 
-    A refusal is terminal for the note version (docs/decisions.md, lode-ahme):
+    A refusal is terminal for the note version (docs/decisions/, lode-ahme):
     no retry is worth charging, so ``attempts`` is left untouched and no backoff
     is scheduled. The row is marked ``refusal = 1`` and records the refusal
     ``category`` (NULL when the provider gave none), the enrichment ``model``,

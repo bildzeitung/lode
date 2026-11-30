@@ -161,7 +161,7 @@ def test_log_egress_null_redactions_when_nothing_stripped(tmp_path: Path) -> Non
 
 def test_log_egress_provider_defaults_to_none(tmp_path: Path) -> None:
     # lode-568v.4: unspecified provider stays NULL -- "anthropic" by
-    # convention (docs/decisions.md lode-568v.1). The Q&A send
+    # convention (docs/decisions/ lode-568v.1). The Q&A send
     # (gate_qa_egress) doesn't thread a provider through yet -- out of this
     # ticket's scope -- so this is also gate_qa_egress's real behavior today.
     conn = _new_db(tmp_path)

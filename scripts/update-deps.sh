@@ -37,7 +37,7 @@
 #      "Lock-refresh release-age cooldown". uv records the cutoff in uv.lock's
 #      [options], which `uv lock --check` (nox -s lock_currency) reads as a
 #      stale lock, so a second plain `uv lock` follows: it drops the recorded
-#      cutoff and keeps every pin (probed, docs/decisions.md). --reconcile
+#      cutoff and keeps every pin (probed, docs/decisions/). --reconcile
 #      never gets a cutoff, since a reconcile may not downgrade an existing
 #      pin: no flag, and UV_EXCLUDE_NEWER is unset.
 #      EXEMPTED PINS MUST NOT MOVE (lode-amyi): a per-package date replaces the

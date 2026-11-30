@@ -23,7 +23,7 @@
 # little extra safety (a write landing on a stray DB cannot reach any OTHER
 # machine until something publishes it).
 #
-# Two limits of that scope, both accepted and recorded in docs/decisions.md
+# Two limits of that scope, both accepted and recorded in docs/decisions/
 # (lode-fzau) -- do not "discover" either one as a bug:
 #   - `bd-dolt-push.sh` is the main publisher, not the only one: /challenge
 #     calls `bd dolt push` directly as a DELIBERATE exemption from the wrapper

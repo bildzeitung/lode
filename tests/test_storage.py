@@ -269,7 +269,7 @@ def test_provider_column_migrated_onto_pre_existing_annotations_and_egress_log(
     Mirrors ``test_next_attempt_at_migrated_onto_pre_existing_jobs_table``: a DB
     created before lode-568v.4 landed has neither column, so
     ``_apply_migrations`` must add both. Per the pinned design (lode-568v.1,
-    ``docs/decisions.md``), ``NULL`` means "anthropic" by convention — no
+    ``docs/decisions/``), ``NULL`` means "anthropic" by convention — no
     backfill ``UPDATE`` is expected, so a pre-existing row must read back
     ``provider IS NULL`` after migration, not some default sentinel.
     """

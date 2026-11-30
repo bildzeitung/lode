@@ -720,7 +720,7 @@ def test_refresh_dead_letter_hook_is_generic_over_source_type(
     A JIRA/Confluence connector (gpzn.2, not yet built) persists the
     externals row -- source_type included -- synchronously at note-save
     detection time, before any 'refresh' job for that target is even
-    enqueued (docs/decisions.md's Atlassian refinement A: the API base is
+    enqueued (docs/decisions/'s Atlassian refinement A: the API base is
     PERSISTED on the external row at detection). This test reproduces that
     precondition directly (bypassing the not-yet-built connector) and
     asserts the shared _refresh_dead_letter_hook resolves the FAILING

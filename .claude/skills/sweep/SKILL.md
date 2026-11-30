@@ -58,12 +58,12 @@ pass. Typically invoked on demand as bare **`/sweep`**; it can also run self-pac
   `PushNotification`, and it is listed twice in the report — §7/§8's `NEW HUMAN-DECISION ITEMS`
   block (annotated `(deferred)`) and §2a (unannotated). That is information about a parked
   escalation, not redundancy to tidy away. Full rationale: lode-o7ai in
-  [docs/decisions.md](../../../docs/decisions.md).
+  [docs/decisions.md](../../../docs/decisions/README.md).
 - **Never promotes a ticket to a human-decision item *because* it is `in_progress` with no pipeline
   label.** §2b is visibility only, on the same terms as §2a above. Unlike §2a, §2b's query is
   *non-overlapping* with §1 by construction — the opposite of lode-o7ai's decided §1 x §2a overlap,
   and deliberately so. The mechanism is spelled out once, in §2b's exclude-label prose; the decision
-  is recorded alongside lode-o7ai in [docs/decisions.md](../../../docs/decisions.md) (lode-ppki).
+  is recorded alongside lode-o7ai in [docs/decisions.md](../../../docs/decisions/README.md) (lode-ppki).
 - **Never auto-remediates a stranded ticket.** §2b does not unclaim, reassign, or reopen anything —
   surface only. A human decides whether a stranded ticket is abandoned or deliberately held.
 - **Never lets a dependency-blocked `human` ticket sit in `$CURRENT`/the digest/the push, and never
@@ -72,7 +72,7 @@ pass. Typically invoked on demand as bare **`/sweep`**; it can also run self-pac
   still listed, unconditionally, every pass, in §2c's report-only "Blocked human tickets" section.
   When the blocking dependency closes, the ticket enters `$CURRENT` for the first time and notifies
   as NEW — deliberate, not a side effect. Full rationale: lode-csxh in
-  [docs/decisions.md](../../../docs/decisions.md).
+  [docs/decisions.md](../../../docs/decisions/README.md).
 
 ## 0. Setup — Dolt-authoritative, fresh scratch state
 
@@ -207,7 +207,7 @@ annotate the report. The value is already on every row this query returns, so ca
 extra `bd` call (the same derivable-state principle §2's `title` comment below relies on). `$HUMAN`
 never needs it — that query already filters to `--status open`, so a `human`-labeled row can never
 be `deferred` in the first place. Rationale: lode-o7ai in
-[docs/decisions.md](../../../docs/decisions.md).
+[docs/decisions.md](../../../docs/decisions/README.md).
 
 **Why `$HUMAN` is subtracted against `bd blocked` before it becomes the real `$HUMAN` source
 (lode-csxh):** a `human`-labeled ticket that is dependency-blocked is a sign-off placeholder for an
@@ -220,7 +220,7 @@ from every surface indefinitely. A failed `bd blocked` query is treated exactly 
 `$ESCALATED`/`$HUMAN` query — it writes `source_query_failed` and suppresses §6/§7 for this pass,
 never "nothing is blocked" (which would flood `$CURRENT` with the whole blocked set and false-notify
 it as new). Full rationale, the three load-bearing constraints, and the deliberate
-notify-on-unblock consequence: lode-csxh in [docs/decisions.md](../../../docs/decisions.md).
+notify-on-unblock consequence: lode-csxh in [docs/decisions.md](../../../docs/decisions/README.md).
 
 ## 2. Collect epics ready for a human close-decision
 
@@ -378,7 +378,7 @@ just above. A ticket moving into (or out of) `deferred` is not a new human-decis
 **The one deliberate overlap:** a ticket that is simultaneously `land-escalated` (§1) and `deferred`
 is listed here (unconditionally, unannotated) *and*, on the pass it first appears, also in §7/§8's
 `NEW HUMAN-DECISION ITEMS` block (there, annotated `(deferred)`) — decided, not a gap (lode-o7ai,
-[docs/decisions.md](../../../docs/decisions.md)). This section's own listing is unaffected either
+[docs/decisions.md](../../../docs/decisions/README.md)). This section's own listing is unaffected either
 way — it stays exactly what it always was, every current `deferred` ticket, in full.
 
 ## 2b. Collect stranded in_progress tickets (report-only — never touches the digest or notify path)
@@ -392,7 +392,7 @@ stranded silently. (A `human`-labeled ticket can be stranded the same way, for a
 see the exclude-label list below.) I list them for visibility only:
 
 **Age discriminator — DECIDED 2026-08-06 (maintainer, `lode-3k6x`; full record:
-[docs/decisions.md](../../../docs/decisions.md), entry "`/sweep` §2b gets an age discriminator on
+[docs/decisions.md](../../../docs/decisions/README.md), entry "`/sweep` §2b gets an age discriminator on
 `started_at` (24h)").** Unlike §2a's `deferred` (a terminal, parked state), `in_progress` is a
 *transient working state* — a coding producer claims its ticket up front (`bd update --claim` ->
 `in_progress`) and only applies `ready-for-code-review` at hand-off, minutes-to-hours later, so for
@@ -447,10 +447,10 @@ reader would expect to see beside it, `human`, which deliberately is not. Each f
   looks at": it excludes only the label whose §1 counterpart is status-agnostic
   (`land-escalated`), and leaves `human` in the stranded list, where an `in_progress` human-labeled
   ticket will actually be seen. Full rationale, and why this diverges from lode-o7ai's decided §1 x
-  §2a overlap: lode-ppki in [docs/decisions.md](../../../docs/decisions.md).
+  §2a overlap: lode-ppki in [docs/decisions.md](../../../docs/decisions/README.md).
 
 **This roster is enforced by a gate test, not by staying current on its own** (decided `lode-mm73`,
-[docs/decisions.md](../../../docs/decisions.md)). `tests/test_sweep_pipeline_label_roster_gate.py`
+[docs/decisions.md](../../../docs/decisions/README.md)). `tests/test_sweep_pipeline_label_roster_gate.py`
 scans every `--add-label`/`bd label add` site across `.claude/skills/*/SKILL.md` and
 `.claude/agents/*.md` and fails on a label applied to a ticket (not an epic) that this exclude-label
 list doesn't cover — the same shape as `tests/test_bd_list_limit_gate.py` above. The test owns the
@@ -483,7 +483,7 @@ A ticket entering or leaving this list is not itself a new human-decision item �
 blocking dependency closes) is exactly what makes the ticket enter `$CURRENT` for the *first* time in
 §1/§3, which *does* trigger a fresh `PushNotification` on that later pass (§5/§7) — the sign-off push
 arrives exactly when the artifact it signs off on exists. That is the decided, deliberate point of
-this section, not a side effect: lode-csxh in [docs/decisions.md](../../../docs/decisions.md).
+this section, not a side effect: lode-csxh in [docs/decisions.md](../../../docs/decisions/README.md).
 
 ## 2d. Docs nits pending (report-only — never touches the digest or notify path; lode-t551)
 
@@ -687,7 +687,7 @@ is deliberately left unannotated: annotating it would go stale the moment a tick
 status flips without its id entering or leaving `$CURRENT_IDS`, since a rewrite here only fires on
 an id-set change (§5), not a content change to an unchanged id. The `(deferred)` annotation lives
 only in the freshly-recomputed, per-pass report (§7/§8) — see the decision in
-[docs/decisions.md](../../../docs/decisions.md) (lode-o7ai). Write it via
+[docs/decisions.md](../../../docs/decisions/README.md) (lode-o7ai). Write it via
 `--body-file` (multi-line, avoids shell-quoting the body inline) — `BODY_FILE` and the re-derived
 `DIGEST_ID` are both real values only within THIS block (a fresh Bash invocation; nothing from §4/§5
 survives), so both are established here, not reused from an earlier one:
@@ -931,7 +931,7 @@ When `$SWEEP_TMP/new_annotated` (§7) is non-empty, follow the four sections abo
 
 Every row from `$SWEEP_TMP/new_annotated`, verbatim — a trailing `(deferred)` on a row means it is
 new to `$CURRENT_IDS` this pass but its status is `deferred`: per the decided behavior (lode-o7ai,
-[docs/decisions.md](../../../docs/decisions.md)), it was **not** included in the `PushNotification`
+[docs/decisions.md](../../../docs/decisions/README.md)), it was **not** included in the `PushNotification`
 (a human already saw and parked it), but it is not dropped from the report either — and it may *also*
 appear in the `## Deferred (surfaced, not reviewed)` section above. That double appearance is
 deliberate (the two sections answer different questions — "what's new" vs. "what's parked" — and a

@@ -2,7 +2,7 @@
 #
 # Silent-in-place-rewrite guard for docs/decisions.md (lode-rl6s).
 #
-# tests/test_decisions_supersession_markers.py guards the two marker-SHAPE
+# The retired supersession-marker test guarded the two marker-SHAPE
 # defects lode-ur6o found (an off-pattern lead-in, a line-wrapped id). Both
 # scans key on an artifact a *marker* leaves behind. A silent in-place
 # rewrite of an EXISTING entry -- editing or deleting previously-committed
