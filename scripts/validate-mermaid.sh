@@ -120,14 +120,14 @@
 #
 #   DELETED, NOT GUARDED (parameter expansion cannot fail, so the site stops
 #   existing rather than needing a guard):
-#     - `basename "$f"` -> `${f##*/}` in the per-doc loop
+#     - `basename "$f"` -> `${f#"$REPO"/}` in the per-doc loop
 #
 #   SHOWN SAFE TO CONTINUE PAST -- deliberately unguarded:
 #     - `set -uo pipefail` itself, and the literal/parameter-expansion
 #       assignments `IMAGE="minlag/mermaid-cli:10.9.1"` / `fail=0` /
-#       `found=0` / `rel="docs/${f##*/}"` / `found=1` / `fail=1` / `rc=$?` --
+#       `found=0` / `rel="${f#"$REPO"/}"` / `found=1` / `fail=1` / `rc=$?` --
 #       none of these can fail: a literal assignment to a plain variable
-#       can't, and parameter expansion (`${f##*/}`) can't either.
+#       can't, and parameter expansion (`${f#"$REPO"/}`) can't either.
 #     - the `trap '...' EXIT` REGISTRATION statement -- registering a trap on
 #       a literal, always-valid signal spec cannot fail; only the trap BODY
 #       (guarded above with `|| :`) can.
@@ -369,15 +369,19 @@ chmod 644 "$CFG/puppeteer.json" || gate_could_not_run \
 # looks, instead of being pinned on a doc.
 fail=0
 found=0
-for f in "$REPO"/docs/*.md; do
-  # Parameter expansion, not `basename` (lode-3xqb): identical result for a
-  # glob match, and it removed the last unguarded external command under the
-  # then-current -e (dropped in lode-6znq; deleting the site keeps it moot
+# docs/decisions/*.md is scanned too (lode-yy44b): a diagram in a per-entry
+# decisions file must be parsed like any other. Each glob is unmatched-literal
+# safe for the same reason as docs/*.md (see below): a vanished
+# docs/decisions/ reaches grep as a literal path and escalates to exit 2.
+for f in "$REPO"/docs/*.md "$REPO"/docs/decisions/*.md; do
+  # Parameter expansion, not `basename` (lode-3xqb): the path relative
+  # to $REPO for a glob match, and it removed the last unguarded external
+  # command under the then-current -e (dropped in lode-6znq; deleting the site keeps it moot
   # either way) -- a missing basename would abort the loop with its own status
   # rather than this script's contract. One fewer fork per doc, besides.
   # Computed before the grep check below so a machine-fault message can name
   # the file it happened on.
-  rel="docs/${f##*/}"
+  rel="${f#"$REPO"/}"
   # grep exits 1 for "no match" -- a CONTENT answer: this doc genuinely has
   # no mermaid block, so skip it exactly as before. Anything else (2: file
   # unreadable, an I/O error, or -- if $REPO/docs vanished mid-run -- the

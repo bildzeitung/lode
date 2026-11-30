@@ -535,3 +535,74 @@ def test_grep_no_match_still_skips_silently_without_tripping_guard(fake_bin):
     assert "GATE COULD NOT RUN" not in result.stderr
     assert "FAIL" not in result.stdout
     assert "FAIL" not in result.stderr
+
+
+# ---------------------------------------------------------------------------
+# lode-yy44b: docs/decisions/*.md is scanned as well as docs/*.md.
+# ---------------------------------------------------------------------------
+
+
+def _mini_repo(tmp_path: Path, *, with_entry: bool) -> Path:
+    """A throwaway repo root holding a copy of the gate, one diagram-free
+    top-level doc, and (optionally) a decisions entry carrying a diagram."""
+    root = tmp_path / "repo"
+    (root / "scripts").mkdir(parents=True)
+    for name in ("validate-mermaid.sh", "gate-lib.sh"):
+        shutil.copy(REPO_ROOT / "scripts" / name, root / "scripts" / name)
+    (root / "docs" / "decisions").mkdir(parents=True)
+    (root / "docs" / "plain.md").write_text("no diagram here\n")
+    if with_entry:
+        (root / "docs" / "decisions" / "entry.md").write_text(
+            "```mermaid\ngraph TD\n  A-->\n```\n"
+        )
+    return root
+
+
+def _run_mini(root: Path, bin_dir: Path) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        [str(root / "scripts" / "validate-mermaid.sh")],
+        cwd=root,
+        env=fake_bin_env(bin_dir),
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+    )
+
+
+def test_broken_block_in_decisions_entry_fails_the_gate(fake_bin, tmp_path):
+    """A diagram only in docs/decisions/ reaches docker, and mmdc's exit 1
+    there is a content FAIL naming the entry file (exit 1)."""
+    _add_docker_with_run_exit(fake_bin, 1)
+    root = _mini_repo(tmp_path, with_entry=True)
+
+    result = _run_mini(root, fake_bin)
+
+    assert result.returncode == 1, (result.stdout, result.stderr)
+    assert "FAIL  docs/decisions/entry.md" in result.stdout
+
+
+def test_decisions_without_diagrams_is_a_plain_pass(fake_bin, tmp_path):
+    """A decisions dir whose entries carry no diagram is neither a machine
+    fault nor a false failure: the gate reports nothing to validate."""
+    _add_docker_with_run_exit(fake_bin, 1)
+    root = _mini_repo(tmp_path, with_entry=False)
+    (root / "docs" / "decisions" / "entry.md").write_text("no diagram\n")
+
+    result = _run_mini(root, fake_bin)
+
+    assert result.returncode == 0, (result.stdout, result.stderr)
+    assert "GATE COULD NOT RUN" not in result.stderr
+
+
+def test_missing_decisions_dir_is_gate_could_not_run(fake_bin, tmp_path):
+    """The unmatched docs/decisions glob passes through literally (nullglob is
+    deliberately unset), so grep fails on it: a machine fault, never a false
+    PASS."""
+    _add_docker_with_run_exit(fake_bin, 0)
+    root = _mini_repo(tmp_path, with_entry=False)
+    (root / "docs" / "decisions").rmdir()
+
+    result = _run_mini(root, fake_bin)
+
+    _assert_gate_could_not_run(result, says="grep failed scanning")
