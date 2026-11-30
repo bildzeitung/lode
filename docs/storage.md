@@ -500,7 +500,7 @@ annotation, which the head-pointer comparison flags for re-derivation. So:
   `drain()` call (`FastEmbedEmbedder.reset_revision_probe()`, called on the shared embedder before
   each call's jobs run), so a transient probe failure self-heals within one `--loop`/`--wait`
   interval instead of stamping `model_revision = NULL` on every version indexed for the rest of the
-  process (`docs/decisions.md`, `lode-j5r2` / `lode-fxse`).
+  process (`docs/decisions/`, `lode-j5r2` / `lode-fxse`).
 
 ### Enqueue ownership, atomicity, and layering — pinned 2026-06-28 (lode-i05.1)
 
@@ -759,7 +759,7 @@ immediate path and `enrich.collect_enrich_batch` for the batch path. The shipped
   compared (`lode-iqhb`): a refusal stamped under another prompt version is listed as an
   ordinary dead-lettered enrich job. The tests on the rows themselves apply too.
 
-See `docs/decisions.md`, `lode-ahme`.
+See `docs/decisions/`, `lode-ahme`.
 
 Two call sites *inside the queue machinery* read the permanent roster wider: `drain`'s two
 *batch pre-step* `try`s (`_batch_collect_enrich`'s, `lode-knnt`, and

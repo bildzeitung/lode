@@ -95,7 +95,7 @@ against exactly; read that first for the *why*. This module owns the *what*:
   way once a domain-typed result is needed. **This provider's correctness
   rests entirely on mocked Responses-API response shapes (no live Azure
   endpoint was available to verify against) -- see the module's
-  ``lode-568v.3`` decisions.md entry for the named risk and the
+  ``lode-568v.3`` docs/decisions/ entry for the named risk and the
   diagnostic-logging compensating control.**
 - ``build_provider``'s ``"openai"`` branch resolves ``OPENAI_API_KEY`` (direct
   OpenAI) or, when ``settings.azure_openai_endpoint`` is set,

@@ -117,7 +117,7 @@ Two files, two jobs — **never pin the same thing in both**:
   reversed epic `lode-g274`'s OQ#1, which had left the dev tools unlocked — consumed by every `uv
   sync` / `uv run --frozen`. Regenerated only via `scripts/update-deps.sh` (which wraps `uv lock`;
   `--reconcile` re-locks a stale one without upgrading) — never hand-edited. The older pip-compile
-  lock and its compile script are deleted (`lode-s09w.4`); `git log` and `docs/decisions.md` keep
+  lock and its compile script are deleted (`lode-s09w.4`); `git log` and `docs/decisions/` keep
   their history.
 
   **Installing from `uv.lock` verifies hashes, and that replaces `--require-hashes` (`lode-s09w.4`).**
@@ -455,7 +455,7 @@ def build_provider(settings: Settings) -> LLMProvider:
   `AuthError` into `LLMAuthError` — `AuthError` propagates unchanged, preserving `worker.py`'s
   extensively-tested `lode-9yy` permanent-failure handling byte-for-byte. `LLMAuthError` is reserved
   for a future non-Anthropic provider's own credential failures. Full rationale and the tracked
-  follow-up: `decisions.md` (`lode-568v.2`).
+  follow-up: `docs/decisions/` (`lode-568v.2`).
 
 ### 2 & 3. The two immediate structured-output calls — one seam method
 
@@ -499,7 +499,7 @@ def structured_call(
 `tool_description` is a `lode-568v.2` addition beyond this ticket's original pin — required for
 `AnthropicProvider`'s forced tool-use branch to send the *exact* tool description text `_call_haiku()`
 sent pre-seam (byte-for-byte wire equivalence is `lode-568v.2`'s own acceptance bar, and this pin had
-no way to carry it). See `decisions.md` (`lode-568v.2`) for the full rationale.
+no way to carry it). See `docs/decisions/` (`lode-568v.2`) for the full rationale.
 
 **`AnthropicProvider` maps onto today's exact calls with zero behavior change (the decision this
 ticket's acceptance criteria names explicitly) via `tool_name`, not by unifying the underlying wire
@@ -561,7 +561,7 @@ class BatchResult:
     # decoded wire payload (a pydantic.RootModel[dict]), NEVER
     # a schema-validated domain object; the caller validates it
     # against whatever output_schema it submitted (lode-568v.2,
-    # decisions.md -- keeps the provider generic and preserves
+    # docs/decisions/ -- keeps the provider generic and preserves
     # lode-i05.5 restart durability with no schema info needing
     # to survive in the persisted batch_handle)
     error: LLMProviderError | None  # set iff outcome != "succeeded"
@@ -848,7 +848,7 @@ open:
   `tool_name` (when given, e.g. by the enrichment surface) becomes the schema's `name` field;
   `tool_description` becomes its `description` field. Confirmed against the installed `openai==2.47.0`
   SDK's actual `responses.create` signature and `Response`/`IncompleteDetails`/`ResponseOutputRefusal`
-  field shapes (not merely assumed from memory) — see the module docstring and `decisions.md`
+  field shapes (not merely assumed from memory) — see the module docstring and `docs/decisions/`
   (`lode-568v.3`) for what was and wasn't independently verifiable this way.
 - **`strict` is deliberately `False`**, not `True`. OpenAI's strict Structured Outputs mode requires
   every object in the schema to set `additionalProperties: false` and list every property as
@@ -872,7 +872,7 @@ open:
   a Structured Outputs refusal, unparseable/schema-mismatched JSON) logs the model/endpoint/api-version
   in play plus the raw provider payload — including an Azure `innererror.content_filter_result` when
   present in an error body — before raising, per the challenge addendum above.
-- **Acceptance is mock-only** (named risk, `decisions.md` `lode-568v.3`): no live Azure/OpenAI endpoint
+- **Acceptance is mock-only** (named risk, `docs/decisions/` `lode-568v.3`): no live Azure/OpenAI endpoint
   was available to verify the Responses API's actual runtime behavior end-to-end (only its installed
   SDK's *type shapes*, which were checked directly). The diagnostic logging above is the compensating
   control the challenge review asked for — a first real run's failure is diagnosable from logs alone.
@@ -985,7 +985,7 @@ it was asked to offer the model. Rationale:
   mechanical port of the Anthropic loop, a second implementation with its own message-history and
   tool-result encoding to get right.
 - `OpenAIProvider` was already built and accepted against **mocked** Responses-API response shapes
-  with no live Azure endpoint available to verify against (§ above, `decisions.md` `lode-568v.3`).
+  with no live Azure endpoint available to verify against (§ above, `docs/decisions/` `lode-568v.3`).
   Stacking an unverified multi-turn function-calling implementation on top of that risk, for a code
   path nothing calls yet (no tool schemas exist until `lode-35nu.11.2`), fails the same
   cost/verifiability bar `lode-568v.3` itself was accepted under, for zero present behavioral gain.
@@ -1134,7 +1134,7 @@ all of it:
   later is published by default (the 2026-08-12 call named only the first three, which predated
   `maintenance-commands.md`; `how-to/README.md`'s index table links it, so a frozen list would have
   shipped a dangling link).
-- **EXCLUDED**: `decisions.md`, `agents-workflow.md`, `land-escalation-runbook.md`, `stack.md` (this file), `conventions.md`,
+- **EXCLUDED**: `decisions/`, `agents-workflow.md`, `land-escalation-runbook.md`, `stack.md` (this file), `conventions.md`,
   `release.md`, `test-suite-audit.md`, `onboarding.md`, `keybindings.md`, `tui.md`,
   `editing.md`, `configuration.md`. The last four are the interesting exclusions — they're about
   lode by title but addressed to whoever *builds* it next, not whoever *uses* it (`keybindings.md`:
@@ -1267,7 +1267,7 @@ both, kept deliberately small:
 
 - Keeping the site to the PUBLISHED set above takes **two separate settings**, and an explicit
   `nav` alone is **not** one of them. MkDocs renders every markdown file under `docs_dir` whether
-  or not `nav` lists it, so `nav` controls only the *menu*: with `nav` alone, `decisions.md` and
+  or not `nav` lists it, so `nav` controls only the *menu*: with `nav` alone, `decisions/` and
   `agents-workflow.md` still build and are publicly reachable by URL, merely unlisted (verified by
   running `mkdocs build` against mkdocs 1.6.1 / mkdocs-material 9.7.7 — it reports them as "pages
   [that] exist in the docs directory, but are not included in the nav configuration", i.e. built).
@@ -1346,7 +1346,7 @@ algorithm, and touches zero lines of that script.
 
 **Why a pytest gate and not `scripts/check_links.py`, the repo's existing docs-anchor gate.** Scope:
 this invariant holds over the **published** set only — `toc` never runs over an excluded doc, so a
-duplicate heading in e.g. `decisions.md` is harmless — while `check_links.py` deliberately validates
+duplicate heading in e.g. `decisions/` is harmless — while `check_links.py` deliberately validates
 *citations* across all of `docs/`, under GitHub semantics everywhere. Folding this in would make a
 standalone markdown script (runnable under any interpreter, by design) read `mkdocs.yml` to learn
 the site's published set: a new coupling that buys nothing the pytest gate doesn't already give.

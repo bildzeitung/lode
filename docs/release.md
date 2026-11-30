@@ -13,7 +13,7 @@ GitHub release. This is the design record for epic `lode-0ru`.
   `version_file = "src/lode/_version.py"` (the build-generated file setuptools-scm writes the
   resolved version into — gitignored, never committed).
 - `src/lode/__init__.py` resolves `__version__` via `importlib.metadata.version("lode-kb")` (the
-  distribution name, per `docs/decisions.md`'s `lode-fhql.1` collision entry — the import package,
+  distribution name, per `docs/decisions/`'s `lode-fhql.1` collision entry — the import package,
   CLI command, and brand all stay `lode`), falling
   back to `"0.0.0+unknown"` (wrapped in `try/except PackageNotFoundError`) for a raw source tree
   that was never installed — not even editable.

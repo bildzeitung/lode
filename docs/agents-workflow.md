@@ -364,7 +364,7 @@ bare `python` or tool by name failed instead of silently resolving from ambient 
 caught that way), while `/land`'s re-gate was activated and could pass the same tree. That
 asymmetry was lode-xx90's problem; the maintainer resolved it by accepting activation everywhere
 rather than keeping the unactivated stance on top of uv. The maintainer's ruling is recorded in
-`docs/decisions.md`. The reviewer, `/land`'s re-gate and `scripts/land-replay.sh` all invoke the
+`docs/decisions/`. The reviewer, `/land`'s re-gate and `scripts/land-replay.sh` all invoke the
 gates with the **identical** `uv run --frozen` form, and `tests/test_land_skill_guard_coverage.py`
 pins that parity. No guard against bare-name launches in tests was added in its place.
 `noxfile.py`'s `_venv_tool()` (lode-0yfn) still resolves ruff/pytest/shellcheck/python under the env
@@ -722,8 +722,8 @@ and rejected: each site is read fresh by a dispatched subagent with no other con
 before it runs a destructive `git reset --hard`/`git clean -fd` — the risk that the rationale (why the
 rescue branch matters, why `origin/trunk` and never bare `trunk`, why the `case` guard exists) silently
 fails to reach the agent that needs it, right when it needs it, outweighs the drift cost of three
-copies. `docs/decisions.md`'s three re-narrations of the same material carried no such argument —
-nothing reads `decisions.md` immediately before a destructive command — so those were trimmed to
+copies. `docs/decisions/`'s three re-narrations of the same material carried no such argument —
+nothing reads `docs/decisions/` immediately before a destructive command — so those were trimmed to
 decision-timeline pointers instead.
 
 **Scope: only the fresh-build start state (`coding.md` step 3) and each cycle's own pre-checkout start
@@ -1020,7 +1020,7 @@ open here for the mid-session case.
 `SendMessage` — it had stalled on a backgrounded gate (`lode-95o`), was resumed to re-run the gate in
 the foreground, and the worktree vanished during that resumed turn. Whether the harness reaps a launch
 worktree on some resume paths is a harness-internal question this repo cannot test or instrument from
-inside; it is **left open** in `docs/decisions.md` rather than asserted as fact. Two further open
+inside; it is **left open** in `docs/decisions/` rather than asserted as fact. Two further open
 questions from the same incident — whether fan-out concurrency (5 agents at cap) was a factor, and
 whether the reclaim path some other component drives could be implicated — were checked and **ruled
 out** for this incident specifically: `/code`'s own end-of-pass reclaim block had not run at all, and
@@ -1054,7 +1054,7 @@ invoke mid-session against a tree that may hold real uncommitted work from *this
 
 **What this fix does not claim.** It does not identify or fix whatever harness mechanism destroyed the
 worktree — that remains outside this repo's visibility and stays an open question in
-`docs/decisions.md`. It narrows the exposure window (dispatch-time check → first-mutation check → first
+`docs/decisions/`. It narrows the exposure window (dispatch-time check → first-mutation check → first
 gate-loop check, rather than dispatch-time check alone) without eliminating it: a worktree destroyed
 between a checkpoint and the tool call it guards is still a live gap. The mechanical stop-on-failure
 behavior this ticket adds is the same "stop and report, never self-rescue" contract as the
@@ -1549,7 +1549,7 @@ window.
 ### Trace a claimed failure before asking a human to decide it (lode-low0)
 
 A decision ticket that states a failure as fact gets ruled on as stated, and a ruling record that copies
-the ticket's mechanism puts that claim in `docs/decisions.md` unchecked. `lode-ucpu` did both: its
+the ticket's mechanism puts that claim in `docs/decisions/` unchecked. `lode-ucpu` did both: its
 description stated a failure the code cannot reach, the maintainer ruled on it, and the builder copied
 the mechanism into the record. The technical review caught it before it landed (MISTAKES.md, 2026-11-20
 entry, "A decision ticket stated a failure that the code cannot reach").
@@ -1559,7 +1559,7 @@ Two rules, one per place the claim passes through:
 - **Filing.** Before filing a ticket that asks the maintainer to decide about a failure, trace it in the
   code from the trigger to the wrong outcome. Mark any step not traced "not checked against the code" in
   the ticket. Applies to the builder (`coding.md`) and the reviewer (`code-reviewer.md`, follow-up step).
-- **Recording.** A builder writing a ruling into `docs/decisions.md` writes the ruling. It writes a
+- **Recording.** A builder writing a ruling as a `docs/decisions/` entry writes the ruling. It writes a
   claimed mechanism only after tracing it, or labelled as the ticket's claim. The same rule binds the
   reviewer, for a ruling record in the diff it reviews and for any fix it makes to one.
 
@@ -1603,7 +1603,7 @@ own row; the count is a rough batch-size signal, not an exact nit tally.
 ### The `--file` value is repo-relative, not worktree-specific (lode-4xj1)
 
 `append` normalizes `--file` before recording it (`lode-v4ks`): a **repo-relative** path (e.g.
-`docs/decisions.md`) is preferred and passes through as-is (a leading `./` is stripped,
+`docs/design.md`) is preferred and passes through as-is (a leading `./` is stripped,
 `lode-9e5o`); an **absolute** path — and a `../`-relative one, resolved the same way (`lode-1gpc`)
 — is normalized against the current checkout's toplevel and is **refused with exit 2** if it falls
 outside it; and a `.claude/worktrees/` segment is refused the same way in either spelling,
@@ -1870,7 +1870,7 @@ Residual gaps that remain — honest about what the inversion does **not** close
   widen it by adding verbs to the wrapper list; that is the exact treadmill the `lode-9mbt` inversion
   exists to get off, and it would reopen on the next release regardless. Full risk analysis and the
   rejected alternatives (dropping the wrapper list entirely; matching on an absent preceding quote
-  character): `docs/decisions.md`.
+  character): `docs/decisions/`.
 - **Any non-`gh` route to an external tracker** — a raw `curl` against a tracker's REST API, a
   different CLI, or a non-GitHub tracker's own tool — is outside what a `gh`-shaped regex can ever see.
 
@@ -3240,7 +3240,7 @@ done by its author** (the lander's semantic review is the other). The reviewer:
    produced an empty-diff review (lode-k5e). Checking the pushed branch out locally sidesteps both.
 2. **Runs the technical review** — `/code-review` at medium, then its own reasoned pass against the diff for bugs, verifying that
    skill's findings (lode-1fyb; `.claude/agents/code-reviewer.md` step 4 has the
-   history and what the pass covers, `docs/decisions.md` the version pin) and the tool-backed
+   history and what the pass covers, `docs/decisions/` the version pin) and the tool-backed
    `/simplify` (over-design /
    complexity) — then **re-gates**, keeping the last **green** commit; if a refinement breaks the gates
    unrecoverably or trades simplicity for complexity, it **reverts to green**.
@@ -3596,7 +3596,7 @@ Human decision, and the full measurement/verification trail: [docs/decisions/](d
 (`grep -rn "lode-yrtu" docs/`). In short:
 
 - **Chosen: widen `/land`'s existing Section 4 sweep** (not a new `/gc` entry point, not `/sweep`
-  with a charter amendment — both considered and rejected, reasons in decisions.md).
+  with a charter amendment — both considered and rejected, reasons in docs/decisions/).
 - A clean, **not-merged** `worktree-agent-*` worktree now has its **directory** reclaimed while its
   **branch ref is kept** — `git worktree remove` without the paired `git branch -D`, so any commits
   the build made stay reachable. lode-9hgu's dirty-tree guarantee is unchanged: a dirty worktree,
@@ -3729,7 +3729,7 @@ Concretely, the whole cycle stays inside the one dispatched `coding` producer, s
 - fetch `origin/land/<id>` and `origin/trunk`, check the branch out into its own launch worktree under
   a local name suffixed with that worktree's own directory (`land/<id>--agent-<hash>`), unique by
   construction — so the name can never already be checked out elsewhere, and the `git checkout --detach`
-  fallback this used to require is retired outright (lode-em6v; see `docs/decisions.md` for why the
+  fallback this used to require is retired outright (lode-em6v; see `docs/decisions/` for why the
   detach path was itself the root cause of a steady-state leaked-worktree bug),
 - `git merge origin/trunk` (not `git rebase`) — a **mechanical** conflict (independent,
   non-overlapping additions) is resolved directly with `Edit`, `git add`, `git commit`; a **genuine
@@ -3743,7 +3743,7 @@ Concretely, the whole cycle stays inside the one dispatched `coding` producer, s
 - refresh `land_head`, record the merge as a `REBASE PICKUP` note on the ticket, and swap
   `needs-rebase` straight to `ready-for-land` itself. `land_summary` stays the reviewer's
   (lode-jb2q: the rule and its one exception are in `.claude/skills/code/rebase-pickup.md` step 5, the dated
-  record in `docs/decisions.md`).
+  record in `docs/decisions/`).
 
 **Expect the merge to conflict — that is the normal case, not the exception.** `/land` only applies
 `needs-rebase` when its precheck (`scripts/merge-precheck.sh origin/trunk origin/land/<id>`, lode-mh9g)
@@ -3788,7 +3788,7 @@ worktree, which is branch-named `worktree-agent-*` and so never matches. Safe on
 time the pickup returns, its worktree holds nothing `origin/land/<id>` doesn't already have. `/land`'s
 backstops 1-4 stay untouched as a partial net (they still only reach a branch that eventually merges).
 Same mechanism, same reasoning, applies to `code-reviewer`'s launch worktree (Phase 2 and the step-1
-stranded-review sweep) — see `.claude/skills/code/SKILL.md` and `docs/decisions.md`'s lode-vs7g entry.
+stranded-review sweep) — see `.claude/skills/code/SKILL.md` and `docs/decisions/`'s lode-vs7g entry.
 
 **The reclaim's premise — "the harness unlocks a launch worktree on agent exit, so a still-locked one
 just means wait" — is falsified in production (lode-7ndi).** Observed: one of two finished
@@ -4129,7 +4129,7 @@ assumption would not have closed it.
   **Portability tradeoff, deliberate and accepted**: `flock(1)` ships in util-linux — present on
   essentially every Linux distribution, absent on macOS and stock git-bash. `/land` (and the rest of
   the dev/workflow tooling under `scripts/`, `.claude/`, `noxfile.py`) carries a decided Linux/WSL
-  floor (`lode-dz92`; docs/decisions.md), so this absence is expected, not a portability gap this
+  floor (`lode-dz92`; docs/decisions/), so this absence is expected, not a portability gap this
   repo needs to close — macOS is a supported target only for the shipped app under `src/lode/`, not
   for the machine that runs `/land`. `acquire` checks for `flock(1)` explicitly and, if missing,
   reports a MACHINE FAULT and skips the tick — landing stays blocked rather than silently reverting
@@ -4190,7 +4190,7 @@ assumption would not have closed it.
   added the check. Leaving it optional meant the safety property was *opt-in per call site* rather than an
   *invariant of the script*, and a future call site that simply forgot the argument would silently degrade
   to the blind behaviour with nothing to catch it — exactly the gap lode-yuwt was filed to close. lode-yuwt
-  (2026-08-07, superseding an earlier 2026-08-06 decision recorded in `docs/decisions.md` — search
+  (2026-08-07, superseding an earlier 2026-08-06 decision recorded in `docs/decisions/` — search
   "lode-yuwt" there for the full history) resolved it as: make the argument required at the script layer
   (this passage), and explicitly do **not** make the ownership check a *self-reading* invariant of
   `land-lock.sh` (i.e. `acquire` writing a token file that `heartbeat`/`release` read back themselves,

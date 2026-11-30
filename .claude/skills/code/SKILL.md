@@ -502,7 +502,7 @@ correctly **in order, build then review**, one task at a time, and relay what ca
    **overturned** its findings on facts it had not checked, and the two branches that got no workflow
    produced findings at least as good. Those figures come from that run's harness task notifications and
    are not reproducible from this repo; the per-ticket evidence, their provenance, and the bar for ever
-   reinstating this live in `docs/decisions.md` (lode-rlyx).
+   reinstating this live in `docs/decisions/` (lode-rlyx).
 
    `.claude/workflows/correctness-review.js` is **gone from the tree entirely** (lode-blrl, 2026-08-09).
    `lode-rlyx` left it on disk for deliberate manual use; it recorded **zero** manual runs in the
@@ -513,7 +513,7 @@ correctly **in order, build then review**, one task at a time, and relay what ca
    retired and unexecutable. Full source, if it is ever wanted again:
    `git show 974f832246cd4d42ca002f5bc8e21c40ad2148a6:.claude/workflows/correctness-review.js`. Do not
    reconstruct it without new evidence that it beats the reviewer's own pass per token
-   (`docs/decisions.md`).
+   (`docs/decisions/`).
 
    For every ticket that passes both checks: use the Agent tool with `subagent_type: "code-reviewer"`
    — **no call-site `isolation` option**, per the frontmatter sufficiency stated at Phase 1 above.
@@ -655,4 +655,4 @@ correctly **in order, build then review**, one task at a time, and relay what ca
   reclaim block](#reclaim). The one thing worth repeating here is what it must **not** touch — a *fresh
   build*'s worktree, which is branch-named `worktree-agent-*` (never `land/<id>--*`, so the derived
   reclaim skips it by construction) and is deliberately kept through the whole build → review → land
-  lifecycle (`docs/decisions.md`).
+  lifecycle (`docs/decisions/`).

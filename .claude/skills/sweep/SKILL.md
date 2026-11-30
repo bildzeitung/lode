@@ -43,7 +43,7 @@ pass. Typically invoked on demand as bare **`/sweep`**; it can also run self-pac
 - **Never makes or auto-defaults the human's decision.** Surface only — the escalation-autonomy /
   wait-when-away norms apply: I report, I never guess a resolution on the human's behalf.
 - **Does not own the livelock caps** (bounce-lineage, rebase-attempt). Those are deferred design
-  (see `lode-nps`'s Design field / `docs/decisions.md`); I only make their escalations visible.
+  (see `lode-nps`'s Design field / `docs/decisions/`); I only make their escalations visible.
 - **Does not touch `.beads/issues.jsonl`.** `import.auto: false` is a hard invariant (lode-6ra) —
   I never `git add`, commit, or `bd import` it.
 - **Never claims work off `bd ready`** and needs no worktree — every step here is `bd` plumbing run
@@ -399,7 +399,7 @@ see the exclude-label list below.) I list them for visibility only:
 that whole build window the ticket carries none of the exclude-labels below and is indistinguishable
 from a stranding. Unfiltered, §2b therefore lists the live build queue every pass. So §2b filters on
 `started_at` — "when claimed", not `updated_at` — with a **24h** threshold. Why that field and that
-number (and why not 3 days) is settled in the decisions.md entry above; don't re-derive it here.
+number (and why not 3 days) is settled in the decisions entry above; don't re-derive it here.
 `bd list` exposes no `--started-*` flag, but the `--json` rows carry `started_at` and §2b already
 pipes through `jq`, so the discriminator is one added `select(...)` clause, no new dependency:
 
@@ -737,7 +737,7 @@ CURRENT="$(scripts/land-state-load.sh "$SWEEP_TMP/current" -- \
 }
 
 # Split the new ids into "report it" (all of them) vs "push it" (not the deferred ones)
-# -- decided, lode-o7ai; rationale in docs/decisions.md. Only $ESCALATED-sourced rows
+# -- decided, lode-o7ai; rationale in docs/decisions/. Only $ESCALATED-sourced rows
 # carry a 4th field (§1/§3), so a $HUMAN/$CLOSABLE row's empty $4 is correctly never
 # "deferred" and $CURRENT alone is enough -- no second read of $SWEEP_TMP/escalated.
 # Emit ONLY fields 1-3: §8's report format is `<id> <kind> <title>`, so passing the
@@ -796,7 +796,7 @@ SWEEP_TMP="${TMPDIR:-/tmp}/lode-sweep-state"   # re-derive -- fresh Bash invocat
 #
 # lode-3oik: NOT retrofitted onto scripts/land-state-load.sh -- a missing $SWEEP_TMP/deferred is a
 # non-fatal third state, which neither of that script's two policies expresses (both exit 1 on
-# missing). Rationale: docs/decisions.md, lode-3oik.
+# missing). Rationale: docs/decisions/, lode-3oik.
 if DEFERRED="$(cat "$SWEEP_TMP/deferred" 2>/dev/null)"; then
   DEFERRED_STATE=ok
   [ "$DEFERRED" = "SWEEP-QUERY-ERROR" ] && DEFERRED_STATE=error

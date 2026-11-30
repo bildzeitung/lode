@@ -85,7 +85,7 @@ this cycle's job, and this guard only cleans up the *starting* state before that
 happens. If it fires, I report it explicitly in my final hand-off as live evidence of the harness bug,
 not a routine hiccup.
 
-The original build worktree (a leftover of an earlier `git -C` architecture, `docs/decisions.md`) is
+The original build worktree (a leftover of an earlier `git -C` architecture, `docs/decisions/`) is
 not something I need or open — no metadata points at it any more since lode-2m89 retired
 `review_worktree`/`review_branch`. I bring the branch to *my own* launch worktree instead, exactly like
 the code-reviewer now does, so `Edit`/`Write`/`nox` all work natively and the whole guard question —
@@ -154,22 +154,10 @@ exactly why my push back in step 5 can be an ordinary, non-force push (lode-cln)
     stays a deliberate judgment boundary (lode-8k3) — a decision only a human should make, not a
     tooling limitation this fix removes.
 
-After **any** merge here (clean or resolved) that brings a `**Update (` line into
-`docs/decisions.md`, I confirm each such marker still follows the entry it corrects (lode-l8b7).
-The `merge=union` driver can detach one when this branch holds an EOF append and trunk's marker is
-on the entry above it: it writes this branch's lines first, then trunk's (`docs/decisions.md`,
-search `lode-tikr`). When this branch has not changed that file there is nothing to check: the
-merged file is trunk's. A marker's lead-in names the correcting ticket, not the entry, so the
-merged file alone cannot show which entry it belongs on. I compare with trunk: the entry the
-marker sits under in trunk's copy (`git show origin/trunk:docs/decisions.md`, searched for the
-lead-in, never read whole) is the entry it must sit under in the merged file.
-
-When one has been detached, I move **this branch's own added lines** (the ones the merge placed
-between the entry and the marker) below trunk's added lines, changing no trunk line's wording or
-order. I re-read that stretch of the file to confirm the order and run
-`scripts/check-decisions-no-silent-rewrite.sh origin/trunk`: a `REMOVED:` line my move caused
-means it disturbed a trunk line. Then I commit the move as an ordinary commit on top of the merge
-and name it in step 5's `REBASE PICKUP` note.
+A modify/delete conflict on the retired single-file `docs/decisions` log (a pre-cutover branch that
+appended to it) is never resolved by keeping the file: that resurrects it and the resurrection gate
+goes red. It is a genuine conflict: abort and escalate, naming the lines the branch appended, so
+they become a new entry file per `docs/decisions/README.md`.
 
 ### 4. Re-run the quality gates (must be green)
 
@@ -226,7 +214,7 @@ hand-off metadata and swap the label myself, with the same one-script derive →
 fresh-build hand-off:
 
 ```bash
-scripts/handoff-sha.sh <id> land_head --push --remove-label needs-rebase --add-label ready-for-land --append-notes "REBASE PICKUP: merged trunk into the branch; <clean merge, or each conflicting file and which side's content survived; plus any docs/decisions.md lines moved in step 3>"
+scripts/handoff-sha.sh <id> land_head --push --remove-label needs-rebase --add-label ready-for-land --append-notes "REBASE PICKUP: merged trunk into the branch; <clean merge, or each conflicting file and which side's content survived; plus any other notable resolution from step 3>"
 ```
 
 Exit 0 is done; nonzero writes nothing (1 = the derived value is malformed, 2 = this CALL is broken,

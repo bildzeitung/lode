@@ -186,7 +186,7 @@ and blocking for the browser's full foreground lifetime) that must not freeze th
 loop. Only the cheap cursor/line read stays on the event loop — reading it from a worker thread
 would race the user's own typing.
 
-<!-- The section's old heading anchor. An append-only decisions.md entry ("Markdown editing — open
+<!-- The section's old heading anchor. An append-only decisions entry ("Markdown editing — open
 items parked in editing.md") links to it and cannot be repointed. -->
 <a id="inline-lint-squiggles--deferred-not-built-see-lode-o7pf"></a>
 ## Inline lint squiggles — get_line underlines (see `lode-o7pf`)

@@ -181,7 +181,7 @@ resolve_open_collector() {
 # Reduce a --file value to the repo-relative spelling a later builder, in a
 # different worktree on a different machine, can actually act on -- printing it
 # on stdout, or refusing with exit 2 (the machine-fault code) when no such
-# spelling exists. It is also the spelling cmd_append's docs/decisions.md
+# spelling exists. It is also the spelling cmd_append's docs/decisions/
 # reminder matches, so the normalization happens once, here, rather than at
 # either consumer.
 normalize_nit_file() {
@@ -272,15 +272,15 @@ Replacement: \"$replacement\""
     note="$note
 What it changes: $what"
   fi
-  # lode-9e5o: docs/decisions.md is append-only (its own preamble), but a nit
-  # in this patch shape (verbatim anchor + replacement) reads as an in-place
-  # edit, so a builder following it literally gets it wrong every time
-  # (observed on lode-61w6). Say so at the point of use rather than leaving it
-  # to scripts/check-decisions-no-silent-rewrite.sh to catch at review.
-  if [ "$file" = "docs/decisions.md" ]; then
-    note="$note
-Reminder: docs/decisions.md is append-only -- apply this as an appended **Update (<id>, <date>):** marker per that file's preamble, never as an in-place replacement."
-  fi
+  # A committed entry file is never edited (docs/decisions/README.md), but a
+  # nit in this patch shape (verbatim anchor + replacement) reads as an
+  # in-place edit; say so at the point of use (lode-9e5o).
+  case "$file" in
+    docs/decisions/*.md)
+      note="$note
+Reminder: a committed docs/decisions/ entry is never edited -- apply this as a new entry that supersedes it, per docs/decisions/README.md."
+      ;;
+  esac
 
   if ! bd update "$id" --append-notes "$note" >/dev/null; then
     echo "bd-docs-nit.sh append: \`bd update $id --append-notes\` failed" >&2

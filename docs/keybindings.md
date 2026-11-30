@@ -2,7 +2,7 @@
 
 One page: which keys are taken, at which altitude, and the hard rule that keeps the next TUI
 ticket from colliding with this one. **Consult this doc before adding or rebinding a key.**
-Settled here; not duplicated in `docs/decisions.md` (that's for what's still *open*).
+Settled here; not duplicated in `docs/decisions/` (that's for what's still *open*).
 
 ## Two altitudes
 

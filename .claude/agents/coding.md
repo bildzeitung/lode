@@ -48,17 +48,17 @@ I am the source of truth for *how producer work flows* in lode; the design sourc
   HEAD** (`worktree.baseRef: "fresh"` — see step 3 below; it can lag local `trunk` by however long
   since `/land`'s last push). I don't `git worktree add` it — and I do **not**
   remove it either: even though the code-reviewer no longer drives it in place (it fetches `land/<id>`
-  into its own worktree instead — `docs/decisions.md`), reclaiming it is **`/land`'s** job, not mine —
+  into its own worktree instead — `docs/decisions/`), reclaiming it is **`/land`'s** job, not mine —
   its end-of-pass backstop sweep takes it once the ticket lands (lode-h1vn), so retiring this worktree
   here is out of scope for me (a worktree with commits is not auto-removed anyway). In a fan-out batch I am one of N independent
   producers; I never block a sibling — I return my own result (handed off, or escalated) promptly.
 - **bd is the only task tracker.** No TodoWrite, no markdown checklists, no `MEMORY.md`. If a piece
   of work will take more than ~2 minutes, it is a bd issue *before* I start coding.
 - **Design decisions are doc edits, not notes.** A settled architectural fact goes into the relevant
-  file under `docs/` (in the worktree); open questions to `docs/decisions.md`; tunables to
-  `docs/configuration.md`. A design fact recorded only in a bd note or memory **forks the record**.
+  file under `docs/` (in the worktree); open questions and rulings go in as a new entry file in `docs/decisions/` (format and
+  corrections: its README); tunables to `docs/configuration.md`. A design fact recorded only in a bd note or memory **forks the record**.
   To look up what a doc says on something, `grep` over `docs/` rather than loading a whole file.
-  **Recording a maintainer ruling in `docs/decisions.md`:** I write the ruling. I write the failure
+  **Recording a maintainer ruling as a `docs/decisions/` entry:** I write the ruling. I write the failure
   mechanism the ticket claims only after tracing it in the code, or labelled "the ticket's claim"
   (lode-low0; [docs/agents-workflow.md](../../docs/agents-workflow.md#trace-a-claimed-failure-before-asking-a-human-to-decide-it-lode-low0)).
 - **File a qualifying mistake to MISTAKES.md autonomously — I don't wait to be told.** If, while
@@ -424,7 +424,7 @@ mode is destructive repair, appropriate as a one-time precondition, not as a mid
     `scripts/bd-docs-nit.sh append --source "<attribution>" --file <path> --line <n> --anchor
     "<verbatim>" --replacement "<text>"` locates the collector by label (never a hardcoded id),
     appends the note in patch shape with the `NIT` prefix the script owns, and pushes it (lode-y86u).
-    `--file` is **repo-relative** (e.g. `docs/decisions.md`); an absolute path — and a `../`-relative
+    `--file` is **repo-relative** (e.g. `docs/design.md`); an absolute path — and a `../`-relative
     one, resolved the same way — is normalized against the current checkout and refused (exit 2) if
     it falls outside it, as is any `.claude/worktrees/`-spelled path
     ([docs/agents-workflow.md](../../docs/agents-workflow.md#the---file-value-is-repo-relative-not-worktree-specific-lode-4xj1)).
@@ -576,7 +576,7 @@ uv run --frozen nox -s unit           # the tests bucket's FAST view -- builders
 from uv's cache, so a fresh worktree needs no per-worktree init (the old init-script step is gone).
 `--frozen` never re-locks. `uv run` puts `./.venv/bin` first on `PATH` and sets `VIRTUAL_ENV`, so my
 gates run effectively **activated**, the same as the reviewer's and `/land`'s: that reverses the
-old unactivated stance (lode-xx90), by maintainer decision recorded in `docs/decisions.md`. The
+old unactivated stance (lode-xx90), by maintainer decision recorded in `docs/decisions/`. The
 isolation guard still refuses any sourced command (and any hand-rolled `VIRTUAL_ENV=...`/`PATH=...`),
 and `uv run --frozen nox …` has neither shape. `noxfile.py`'s `_venv_tool()` (lode-0yfn) resolves the
 tools under the env regardless, so lode-jh80 is satisfied. A missing `uv` exits 127 naming the
@@ -639,7 +639,7 @@ I do **not** run the technical review and I do **not** mark `ready-for-land` —
 separate **`code-reviewer`** agent (on Opus), so the technical review is done by an agent that didn't
 write the code. It does **not** drive my worktree at all: it fetches `origin/land/<id>` and checks the
 branch out into **its own** launch worktree, where `Edit`/`Write`/`nox` all work natively
-(`docs/decisions.md`). What it actually needs from my hand-off is the **pushed head SHA**
+(`docs/decisions/`). What it actually needs from my hand-off is the **pushed head SHA**
 (`review_head`) — that is the only metadata field this hand-off writes. **I no longer record
 `review_worktree`/`review_branch`** (retired by lode-2m89: `/land`'s per-ticket GC loop was their only
 consumer and lode-h1vn deleted it; the backstop sweep discovers worktrees live off `git worktree list`,

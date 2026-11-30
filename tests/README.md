@@ -72,8 +72,7 @@ assert properties about the *shell semantics* of that embedded bash, not about p
   so a new hook can't be added without test coverage the same way an ordinary Python module would need
   a test file.
 - **`tests/test_keybindings_doc.py`**, **`tests/test_check_docstring_refs.py`**,
-  **`tests/test_check_links.py`**, **`tests/test_cli_help_corpus_gate.py`**,
-  **`tests/test_decisions_no_silent_rewrite_guard.py`** — the general family of doc/prose-as-source-of-truth
+  **`tests/test_check_links.py`**, **`tests/test_cli_help_corpus_gate.py`** — the general family of doc/prose-as-source-of-truth
   gates: these parse `docs/*.md` (not SKILL.md bash specifically) to keep a table, a link, a citation,
   or a supersession marker honest against the code or tickets it describes. Same underlying reason as
   the SKILL.md scanners — Markdown that encodes a real invariant is not something `ruff`/`mypy`/pytest's
@@ -146,8 +145,7 @@ The remaining ~130 files are ordinary tests, organized by what they cover:
   `test_dep_churn_lib.py`, `test_deps_declared.py`, `test_noxfile_venv_tool.py`,
   `test_nox_session_inventory.py` — `scripts/release.sh`'s pieces, the fastembed model-cache identity
   pinned against drift, and dependency/nox-session hygiene gates.
-- **`docs/decisions/` machinery** — `test_decisions_no_silent_rewrite_guard.py` (lode-ebayj.5 retires it)
-  and `test_decisions_md_not_resurrected.py`, which fails if the old single decisions log under
+- **`docs/decisions/` machinery** — `test_decisions_md_not_resurrected.py`, which fails if the old single decisions log under
   `docs/` is recreated.
 - **Infrastructure the tests themselves depend on** — `conftest.py` (shared autouse fixtures: an
   isolated `$LODE_HOME` per test, ambient-env scrubbing, the network-egress guard, the jobs clock

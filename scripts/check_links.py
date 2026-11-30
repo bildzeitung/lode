@@ -2,7 +2,7 @@
 """Verify every relative markdown link in every tracked *.md file resolves
 (lode-dkdg, widened repo-wide by lode-act5).
 
-docs/ leans heavily on deep cross-document anchors (decisions.md alone points
+docs/ leans heavily on deep cross-document anchors (the decisions entries alone point
 into stack.md, externals.md, editing.md, agents-workflow.md), but GitHub's
 anchor slugs are derived from heading TEXT -- so rewording a heading silently
 breaks every inbound link, with nothing failing to report it. This gate walks
@@ -268,8 +268,8 @@ _OTHER_SKIP_EXTENSIONS = {
 #: written. ``tests/test_check_links.py`` fails on a pair that excuses nothing.
 #: The removed-log pairs excuse a bare citation of the file the
 #: per-entry migration removed: ``MISTAKES.md`` is append-only, and the other
-#: files are the single-file tooling lode-ebayj.5 retires, which names the path
-#: as the data it operates on.
+#: files are the migration script, its tests and the pinned-phrase list, which
+#: name the path as data.
 _REMOVED_LOG = "docs/" + "decisions.md"  # no contiguous literal: this file is scanned
 HISTORICAL_DEAD_LINKS = frozenset(
     {
@@ -277,13 +277,15 @@ HISTORICAL_DEAD_LINKS = frozenset(
             (source, _REMOVED_LOG)
             for source in (
                 "MISTAKES.md",
-                "scripts/bd-docs-nit.sh",
-                "scripts/check-decisions-no-silent-rewrite.sh",
                 "scripts/migrate_decisions.py",
-                "tests/instruction_rules.json",
-                "tests/test_bd_docs_nit.py",
-                "tests/test_decisions_no_silent_rewrite_guard.py",
                 "tests/test_migrate_decisions.py",
+            )
+        ),
+        *(
+            (entry, "../../scripts/check-decisions-no-silent-rewrite.sh")
+            for entry in (
+                "docs/decisions/dfhid-union-merge-driver-for-this-file-lode-4jtc-1-2026-08-09.md",
+                "docs/decisions/pzmqd-recording-the-rejected-alternatives-the-non-impact-and-the.md",
             )
         ),
         (
