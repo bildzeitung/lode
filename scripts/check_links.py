@@ -266,19 +266,13 @@ _OTHER_SKIP_EXTENSIONS = {
 #: from an old entry to a file deleted later cannot be fixed in its source.
 #: Only such a link belongs here; any other dead link is fixed where it is
 #: written. ``tests/test_check_links.py`` fails on a pair that excuses nothing.
-#: The removed-log pairs excuse a bare citation of the file the
-#: per-entry migration removed: ``MISTAKES.md`` is append-only, and the other
-#: files are the migration script and its tests, which name the path as data.
-_REMOVED_LOG = "docs/" + "decisions.md"  # no contiguous literal: this file is scanned
+#: The ``MISTAKES.md`` pair excuses its bare citations of the file the
+#: per-entry migration removed: ``MISTAKES.md`` is append-only.
 HISTORICAL_DEAD_LINKS = frozenset(
     {
-        *(
-            (source, _REMOVED_LOG)
-            for source in (
-                "MISTAKES.md",
-                "scripts/migrate_decisions.py",
-                "tests/test_migrate_decisions.py",
-            )
+        (
+            "MISTAKES.md",
+            "docs/" + "decisions.md",  # no contiguous literal: this file is scanned
         ),
         (
             "docs/decisions/dfhid-union-merge-driver-for-this-file-lode-4jtc-1-2026-08-09.md",
