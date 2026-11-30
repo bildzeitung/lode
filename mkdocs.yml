@@ -2,7 +2,7 @@
 # reads an mkdocs.yml directly, hence the file's name and its mkdocs-style keys.
 #
 # docs_dir points at the STAGED output of scripts/build_docs_site.py, not at
-# docs/ directly -- docs/ contains maintainer-only pages (decisions.md,
+# docs/ directly -- docs/ contains maintainer-only pages (decisions/,
 # agents-workflow.md, ...) that must never ship on the public site
 # (docs/stack.md's "Published / excluded page sets"). Building from a curated
 # staging copy makes that total by construction: nothing under docs_dir here

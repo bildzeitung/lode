@@ -74,7 +74,7 @@ mechanically.
 Being the **single** lander is what serializes landing. v1 guarantees that with **(a)** a local
 "skip if already running" lockfile guard and **(b)** the convention that the `/land` loop runs on
 **one machine**. (The distributed `refs/locks/land` ref for true concurrent multi-machine landing is
-a deferred upgrade, recorded in `docs/decisions.md` — **not** v1.)
+a deferred upgrade, recorded in `docs/decisions/` — **not** v1.)
 
 **This lock is real state that must span the whole pass, across every fenced block below
 (lode-aps3).** Lock lives in `scripts/land-lock.sh`, as a staleness token; `tests/test_land_lock.py`
@@ -526,7 +526,7 @@ read sites share the same shape-check predicate but answer different questions: 
 `ready-for-land` genuinely is drift here; `code-reviewer` reviews `trunk...HEAD` wholesale regardless
 of what `review_head` names, so a forward push is harmless there. Collapsing this to one shared
 comparison would either miss real drift here or falsely flag every exit (d) re-entry there — see
-`docs/agents-workflow.md` and `docs/decisions.md` for the full reasoning.
+`docs/agents-workflow.md` and `docs/decisions/` for the full reasoning.
 
 A **missing branch** or a **SHA mismatch** is drift — treat it exactly like a review **bounce**
 (below): I will not land a branch I can't verify is the reviewed one. A **malformed `land_head`**
@@ -786,26 +786,6 @@ edges**, restricted to `$ACCEPTED`:
     [docs/agents-workflow.md](../../../docs/agents-workflow.md#stacked-land-branches-lode-02v)) or the
     hold note explains why it's still waiting.
 
-**Marker-adding branches merge first (lode-g78l; maintainer ruling, option (c): `docs/decisions.md`,
-search `lode-w7gp`).** Whenever the sort above has more than one id free to take next, I take a
-marker-adding one first; ties keep the existing order, and a stacked dependent still never moves
-ahead of its base. An id is marker-adding when
-`git diff origin/trunk...origin/land/<id> -- docs/decisions.md` has an added line **containing**
-`**Update (` (`grep -E '^\+.*\*\*Update \('` over that diff prints one). Containing, not starting
-with: most markers are `- **Update (` sub-bullets, and some sit mid-line. The diff base is the one
-[2c](#2c-run-the-semantic-gate) gave land-review: `origin/land/<base-id>` in place of
-`origin/trunk` for an id stacked on exactly one live base, so the base's marker is not counted as
-the dependent's own.
-
-A marker merged before a same-batch EOF append stays attached to its entry under `merge=union`; in
-the reverse order it detaches. **Accepted limit:** the rule acts within one batch only, and three
-detachments are not prevented. Two marker-adding branches keep their existing order, so a
-collision between them (for example, one also appends at EOF) can detach a marker. So can an
-appending branch that merges ahead of the base of a marker-adding dependent: a base gets no
-priority from its dependent. So can any cross-batch case, where the append is already on `trunk`.
-Each still lands and is reported by Section 3's lode-l8b7 by-hand check. The kick-back alternative
-(option (b)) is revisited only on an observed cross-batch incident.
-
 Once ordered (and any orphaned dependents pulled out), `$ACCEPTED` below refers to this **ordered,
 possibly-reduced** set, not the raw land-review output.
 
@@ -1001,27 +981,6 @@ report through the exit code.
 It runs **no gates** and makes **no tracker writes** — every `nox` call and every `bd` write stays
 mine, below.
 
-**By hand after the batch (lode-l8b7): confirm each `**Update (` marker still follows its entry.**
-For every `LANDED` branch whose diff adds a `**Update (` line to `docs/decisions.md`, I confirm the
-marker still follows the entry it corrects. The `merge=union` driver can detach it when trunk
-already carries an EOF append from another branch: it writes trunk's lines first, then the
-branch's (`docs/decisions.md`, search `lode-tikr`). A marker's lead-in names the correcting
-ticket, not the entry, so merged `trunk` alone cannot show which entry it belongs on. I compare
-with the branch: the entry the marker sits under in the branch's copy
-(`git show origin/land/<id>:docs/decisions.md`, searched for the lead-in, never read whole) is the
-entry it must sit under on merged `trunk`. The check is of what will land: if the isolation replay
-below runs, I redo it for the replay's `LANDED` set and report only that result.
-
-A detached marker is a defect in the combined result, not in the branch, so the pass continues
-and the batch lands as merged: I neither bounce nor kick back anything for it, and I do not edit
-`docs/decisions.md` on `trunk`. I report it in [Stop and report](#stop-and-report): the marker's
-verbatim first line, the line it sits at (derived this pass), and the entry it belongs on. It is
-an ordinary reported discovery, not a one-line patch: the repair is the human's to choose. Once
-`trunk` is pushed the marker is a pre-existing line, and
-`scripts/check-decisions-no-silent-rewrite.sh` exits 1 on moving it; the one earlier case was
-repaired with a pointer Update on the entry instead (`lode-tikr`). No gate or test checks this
-position.
-
 Re-gate the combined result with the full command below, whatever file types the merge set touches
 (no docs-only exemption; lode-brbhf). When a merged diff touched a `docs/` diagram, also run
 `scripts/validate-mermaid.sh` as a separate call, outside the `&&` chain (its exit 2 is handled
@@ -1047,7 +1006,7 @@ uv run --frozen nox -t fix && uv run --frozen nox -s tests && uv run --frozen no
 `./.venv/bin` first on `PATH` and sets `VIRTUAL_ENV`, so every gate runs effectively **activated**.
 That reverses the earlier unactivated stance (lode-xx90, parity with lode-6874), which kept a test
 that spawns a tool by bare name (`python`, `typer`, …) red instead of silently resolving from
-ambient `PATH` (lode-p3ks): the maintainer accepted the reversal, recorded in `docs/decisions.md`,
+ambient `PATH` (lode-p3ks): the maintainer accepted the reversal, recorded in `docs/decisions/`,
 and no guard against bare-name launches was added in its place. What matters here is that the
 reviewer's gate, this re-gate and the replay now all invoke the gates the same way, so they cannot
 disagree on one tree. Never source an `activate` script in a fence here. `uv run --frozen` builds
@@ -1673,7 +1632,7 @@ scripts/bd-dolt-push.sh
 ```
 
 (A **stale-escalation sweep** — **surfacing**, not GC'ing, a `land-escalated` branch that has sat
-unresolved unusually long — is a deferred refinement in `docs/decisions.md`, not part of v1. `/sweep`
+unresolved unusually long — is a deferred refinement in `docs/decisions/`, not part of v1. `/sweep`
 already surfaces every open `land-escalated` item every pass regardless of age; a `land-escalated`
 branch is never touched by an automated sweep — only the human-driven resolution exits below
 remove the label and let the branch go.)
@@ -1763,7 +1722,7 @@ export-only passive artifact, never a sync wire.** I honor that exactly:
   appends the note in the mandated patch shape [If the whole remedy is a one-line doc
   change](#if-the-whole-remedy-is-a-one-line-doc-change-report-the-patch--not-the-gap) already
   requires, with the `NIT` prefix the script owns, and pushes it (lode-y86u). `--file` is
-  **repo-relative** (e.g. `docs/decisions.md`); an absolute path — and a `../`-relative one, resolved
+  **repo-relative** (e.g. `docs/design.md`); an absolute path — and a `../`-relative one, resolved
   the same way — is normalized against the current checkout and refused (exit 2) if it falls outside
   it, as is any `.claude/worktrees/`-spelled path
   ([docs/agents-workflow.md](../../../docs/agents-workflow.md#the---file-value-is-repo-relative-not-worktree-specific-lode-4xj1)).
@@ -1878,8 +1837,7 @@ never reached `land-review`); which I **bounced** (and the new superseding ticke
 escalation, per [1a](#1a-compute-the-stacked-branch-graph--once-per-pass-from-git-never-from-bd)/[Bounce](#bounce--clear-failure));
 which I **held** as an orphaned stacked dependent (Section 3a) and what base it's waiting on; any
 **epic** I flagged `epic-ready-to-audit` because this pass closed its last child; anything that
-**drifted**; any **detached Update marker** in `docs/decisions.md` that Section 3's by-hand check
-found (lode-l8b7); any **incidental discovery** — something I noticed about /land's own mechanics
+**drifted**; any **incidental discovery** — something I noticed about /land's own mechanics
 mid-pass that isn't a per-branch verdict (see [What I never do](#what-i-never-do)) — named here
 rather than filed as a ticket; any **wording-only doc nit** appended to the docs-nits collector
 this pass (lode-t551), named here rather than dropped; and whether the **reopen-on-close backstop**

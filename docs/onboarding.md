@@ -166,7 +166,7 @@ uv run --frozen lode version
 
 The eval harness (`lode.eval.harness.score_golden_set`) is deliberately *not* a
 subcommand — it is a maintainer/CI integration test, run via `nox -s eval`
-(`docs/decisions.md`, Shape A).
+(`docs/decisions/`, Shape A).
 
 ### 5. Warm the local model cache
 

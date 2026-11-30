@@ -281,16 +281,6 @@
   },
   {
     "file": ".claude/agents/code-reviewer.md",
-    "rule": "decisions-silent-rewrite-guard",
-    "phrase": "**If the diff touches `docs/decisions.md`, run the silent-rewrite guard (lode-d7pm):**"
-  },
-  {
-    "file": ".claude/agents/code-reviewer.md",
-    "rule": "silent-rewrite-exit-2-machine-fault-not-blocking",
-    "phrase": "does not block the `ready-for-land` swap on its own"
-  },
-  {
-    "file": ".claude/agents/code-reviewer.md",
     "rule": "simplify-tool-backed-with-explicit-target",
     "phrase": "Run **`/simplify`** (over-design, complexity, reuse,"
   },
@@ -342,7 +332,7 @@
   {
     "file": ".claude/agents/code-reviewer.md",
     "rule": "docs-nit-file-repo-relative",
-    "phrase": "`--file` is **repo-relative** (e.g. `docs/decisions.md`); an absolute path — and a `../`-relative one, resolved the same way — is normalized against the current checkout and refused (exit 2) if it falls outside it"
+    "phrase": "`--file` is **repo-relative** (e.g. `docs/design.md`); an absolute path — and a `../`-relative one, resolved the same way — is normalized against the current checkout and refused (exit 2) if it falls outside it"
   },
   {
     "file": ".claude/agents/code-reviewer.md",
@@ -557,7 +547,7 @@
   {
     "file": ".claude/agents/code-reviewer.md",
     "rule": "ruling-record-mechanism-traced-or-labelled",
-    "phrase": "**A maintainer ruling recorded in `docs/decisions.md`, by the diff or by a fix I make:** the record keeps the failure mechanism the ticket claims only if I have traced it in the code, or it is labelled \"the ticket's claim\""
+    "phrase": "**A maintainer ruling recorded as a `docs/decisions/` entry, by the diff or by a fix I make:** the record keeps the failure mechanism the ticket claims only if I have traced it in the code, or it is labelled \"the ticket's claim\""
   },
   {
     "file": ".claude/agents/code-reviewer.md",
@@ -892,7 +882,7 @@
   {
     "file": ".claude/agents/coding.md",
     "rule": "docs-nit-file-repo-relative",
-    "phrase": "`--file` is **repo-relative** (e.g. `docs/decisions.md`); an absolute path — and a `../`-relative one, resolved the same way — is normalized against the current checkout and refused (exit 2) if it falls outside it, as is any `.claude/worktrees/`-spelled path"
+    "phrase": "`--file` is **repo-relative** (e.g. `docs/design.md`); an absolute path — and a `../`-relative one, resolved the same way — is normalized against the current checkout and refused (exit 2) if it falls outside it, as is any `.claude/worktrees/`-spelled path"
   },
   {
     "file": ".claude/agents/coding.md",

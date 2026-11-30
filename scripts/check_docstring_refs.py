@@ -59,10 +59,6 @@ zero, this gate now HARD-FAILS on any wrapped role, same as an unresolved
 one -- see ``docs/decisions/`` for the recorded reasoning behind the
 warn-then-unwrap-then-hard-fail sequencing.
 
-``docs/decisions/``'s own append-only exemption from pointer sweeps does
-not interact with this gate at all: this gate only ever reads ``src/`` and
-``tests/`` Python source, never ``docs/`` prose.
-
 Usage::
 
     python scripts/check_docstring_refs.py            # scan this checkout's src/ + tests/

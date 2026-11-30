@@ -40,7 +40,7 @@ cave-mouths) that has nothing to do with note-taking. The metaphor is structural
 **Naming note.** The name stays `lode` for the brand, repo, CLI command and import package; only
 the distribution name is `lode-kb`, a hedge in case lode ever publishes to PyPI. No trademark or
 domain clearance has been done. The reasoning is in the 2026-08-14 `lode-fhql.1` entry in
-`docs/decisions.md`.
+`docs/decisions/`.
 
 ## 3. Palette
 
@@ -66,7 +66,7 @@ to `#5A4FCF`, but `dark_goldenrod` is deliberately *not* the closest to `#C08A3E
 256-colour value is what a terminal surface uses; do not "correct" it toward the hex.
 "Terminal-safe" here means the **256-colour xterm
 palette** (`\e[38;5;Nm`), not the 16-colour ANSI set — the lesson of `lode-lab1` and `lode-dmbc`,
-recorded in the `lode-dmbc` entry of `docs/decisions.md` (its `lode-d0az7` update): in the TUI,
+recorded in the `lode-dmbc` entry of `docs/decisions/` (its `lode-d0az7` update): in the TUI,
 Textual replaces an ANSI-named colour (indices 0–15) with one from its own ANSI theme before
 drawing it, unless the selected theme is one of Textual's ANSI themes (`ansi-dark`, `ansi-light`),
 which leave it to the terminal's theme. Either way the colour is not lode's to tune (the original
@@ -165,7 +165,7 @@ than by accident.
   ("supercharge your notes"), no invented pain-point drama. lode's pitch is the mechanism, not the
   adjectives around it — the retrieval pipeline, the citation gate, the append-only log are
   themselves the argument for why this is worth using.
-- **Comfortable with open questions.** `docs/decisions.md` exists and is linked, not buried,
+- **Comfortable with open questions.** `docs/decisions/` exists and is linked, not buried,
   because the project treats "we haven't decided this yet" as a normal, statable fact rather than
   something to paper over. Brand copy should do the same.
 - **Terse over exhaustive, but never at the cost of a citation.** Match the density of the rest of

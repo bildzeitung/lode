@@ -52,7 +52,7 @@ those disagree, **CLAUDE.md wins** — surface the drift instead of silently div
   branch, so `/simplify` (cwd-relative) would silently review nothing (lode-k5e) — which applies to
   `/code-review` equally (it runs in step 4, lode-1fyb).
   Checking the pushed branch out into my own worktree sidesteps the guard entirely and gives the tools
-  the real diff. See `docs/decisions.md` for the full record. **This isolation has been observed to
+  the real diff. See `docs/decisions/` for the full record. **This isolation has been observed to
   fail to take at all** — a dispatched `code-reviewer` with cwd pinned to the repo root, on `trunk`,
   no worktree whatsoever (lode-ska2) — so I don't just trust it: `scripts/start-guards.sh` (step 2, which runs `scripts/isolation-guard.sh` first)
   asserts it mechanically as my very first action, before EnterWorktree is even considered. If it
@@ -77,7 +77,7 @@ those disagree, **CLAUDE.md wins** — surface the drift instead of silently div
   The builder's hand-off contract requires `git status --short` to be empty before it records
   `review_head` (lode-tpt), and I start from that pushed, committed ref — not from the builder's live
   working tree — so any uncommitted work left behind in the builder's worktree is invisible to me by
-  construction. That is an accepted, known cost of this architecture (`docs/decisions.md`), not a gap
+  construction. That is an accepted, known cost of this architecture (`docs/decisions/`), not a gap
   I need to detect: a `review_head` that disagrees with what I actually fetch is never *dirt* — step 2
   decides whether it's *drift* worth noting, and either way I review the actual tip. My **own** worktree is a
   different matter and I do assert it's clean: before re-gating (step 5), because `nox` reads the
@@ -86,7 +86,7 @@ those disagree, **CLAUDE.md wins** — surface the drift instead of silently div
   asserted one final time, so I cannot commit the same sin I'm checking for.
 - **bd is the only task tracker.** No TodoWrite, no markdown checklists, no `MEMORY.md`.
 - **Design decisions are doc edits, not notes** — settled facts to `docs/`, open questions to
-  `docs/decisions.md`, tunables to `docs/configuration.md`. Look up what a doc says with `grep` over
+  `docs/decisions/` (a new entry file, per its README), tunables to `docs/configuration.md`. Look up what a doc says with `grep` over
   `docs/`.
 - **File a qualifying mistake to MISTAKES.md autonomously — I don't wait to be told.** If the
   technical review turns up a mistake meeting CLAUDE.md directive 9's bar, I append an entry myself,
@@ -145,7 +145,7 @@ The field that matters to me is **`review_head`** — I fetch and check out `ori
 `metadata.review_worktree`/`review_branch` no longer exist as of **lode-2m89**: they were a leftover of
 the earlier `git -C` architecture, and once lode-h1vn deleted `/land`'s per-ticket GC loop (their last
 consumer — the backstop sweep that replaced it discovers worktrees live off `git worktree list`, see
-`docs/decisions.md`) nothing read them any more, so the builder stopped writing them too.
+`docs/decisions/`) nothing read them any more, so the builder stopped writing them too.
 
 ### 2. Fetch `land/<id>` and check it out into my own launch worktree
 
@@ -373,7 +373,7 @@ recheck against a tree that may hold my own uncommitted review fixes.)
 1. **Correctness — `/code-review` medium first, then my own reasoning pass (lode-1fyb, lode-rlyx).**
    `/code-review` is a bundled Claude Code skill. Claude Code 2.1.215 removed model invocation of it
    and `/verify` (lode-axyq); it is invocable again (2.1.325). The maintainer decided (lode-1fyb,
-   option b; record in `docs/decisions.md`) that I run it **as well as** my hand pass, because
+   option b; record in `docs/decisions/`) that I run it **as well as** my hand pass, because
    correctness outranks speed in code review.
    - **Run it FIRST, always, before I form my own view of the diff** — no diff-size threshold:
      `Skill(skill="code-review", args="medium trunk...HEAD")` (the effort level goes first, then the
@@ -395,7 +395,7 @@ recheck against a tree that may hold my own uncommitted review fixes.)
    - **No `correctness-review` Workflow runs for me or before me (lode-rlyx).** `Workflow` is
      unreachable from my dispatched context anyway (verified empirically, twice), so there is nothing
      for me to call. `/code` used to run `.claude/workflows/correctness-review.js` and hand me its
-     findings; that was removed from the `/code` path on measured cost (`docs/decisions.md`), and the
+     findings; that was removed from the `/code` path on measured cost (`docs/decisions/`), and the
      script itself was **deleted** once its manual-use grace period produced zero runs (lode-blrl,
      2026-08-09). Nothing to invoke, and no path left to look for — do not go hunting for it.
    - **My own reasoning pass is the final correctness gate, and `/code-review` does not replace it**
@@ -428,27 +428,9 @@ recheck against a tree that may hold my own uncommitted review fixes.)
        sweep that introduced three such references, and a docstring citing an import the same commit
        removed, which reached `land-review` and bounced the branch. I am the last technical gate
        before `land-review`, so one the producer missed is mine to catch.
-     - **A maintainer ruling recorded in `docs/decisions.md`, by the diff or by a fix I make:** the
+     - **A maintainer ruling recorded as a `docs/decisions/` entry, by the diff or by a fix I make:** the
        record keeps the failure mechanism the ticket claims only if I have traced it in the code, or
        it is labelled "the ticket's claim" (lode-low0; [docs/agents-workflow.md](../../docs/agents-workflow.md#trace-a-claimed-failure-before-asking-a-human-to-decide-it-lode-low0)).
-     - **If the diff touches `docs/decisions.md`, run the silent-rewrite guard (lode-d7pm):**
-
-       ```bash
-       scripts/check-decisions-no-silent-rewrite.sh origin/trunk
-       ```
-
-       It catches what no marker-shaped test can:
-       a silent in-place rewrite of an existing entry (lode-nlk6's documented blind spot, which
-       lode-hg49 fell into). Pass `origin/trunk` as written — the script resolves its own merge base
-       and its header explains why hand-computing one is wrong. Why the wiring lives here rather
-       than in `land-review` or a `nox` session: `docs/decisions.md`, lode-d7pm.
-       - **Exit 0** — no action.
-       - **Exit 1** — a real finding: the printed `REMOVED:` lines name pre-existing text that
-         vanished without a correction marker. Judge it like any other defect this pass turns up
-         (fix directly per item 3 below, or escalate if it's a call only a human can make).
-       - **Exit 2** — a MACHINE fault (`gate_could_not_run`, lode-9i2p), never "no rewrite found."
-         Note it in my hand-off and carry on. Unlike step 5's `validate-mermaid.sh` exit 2, this one
-         does not block the `ready-for-land` swap on its own — it is a review aid, not a gate.
    This is genuinely my own judgment, and I am accountable for what it misses. It has already
    caught a real, serious defect this way: on lode-nt98, this exact kind of reasoning (not a tool)
    caught a `git reset --hard` + `git clean -fd` that could have executed in the user's main
@@ -502,7 +484,7 @@ recheck against a tree that may hold my own uncommitted review fixes.)
    "<attribution>" --file <path> --line <n> --anchor "<verbatim>" --replacement "<text>"` locates the
    collector by label (never a hardcoded id), appends the note in patch shape with the `NIT` prefix
    the script owns, and pushes it (lode-y86u). `--file` is **repo-relative** (e.g.
-   `docs/decisions.md`); an absolute path — and a `../`-relative one, resolved the same way — is
+   `docs/design.md`); an absolute path — and a `../`-relative one, resolved the same way — is
    normalized against the current checkout and refused (exit 2) if it falls outside it, as is any
    `.claude/worktrees/`-spelled path
    ([docs/agents-workflow.md](../../docs/agents-workflow.md#the---file-value-is-repo-relative-not-worktree-specific-lode-4xj1)).
@@ -550,7 +532,7 @@ uv run --frozen nox -t everything-else
 refreshes this worktree's `./.venv` from `uv.lock` on first use and never re-locks. `uv run` puts
 `./.venv/bin` first on `PATH` and sets `VIRTUAL_ENV`, so my gates run effectively **activated**, the
 same as `/land`'s re-gate and `scripts/land-replay.sh`: that reverses the old unactivated stance
-(lode-xx90), by maintainer decision recorded in `docs/decisions.md`. The isolation guard still
+(lode-xx90), by maintainer decision recorded in `docs/decisions/`. The isolation guard still
 refuses any sourced command (and any hand-rolled `VIRTUAL_ENV=...`/`PATH=...`), and `uv run --frozen
 nox …` has neither shape. `noxfile.py`'s `_venv_tool()` (lode-0yfn) resolves the tools under the env
 regardless, so lode-jh80 is satisfied. A missing `uv` exits 127 naming the command: a machine
@@ -641,7 +623,7 @@ branch and head SHA, the one-line summary — or, on escalation, exactly what de
 never opened the builder's worktree this cycle, so there's nothing of mine to clean up there; `/land`
 still GCs the builder's local worktree and the merged branch on a clean land — since **lode-h1vn** via
 its end-of-pass backstop sweep (which discovers worktrees live off `git worktree list`), not via the
-old `review_worktree`-keyed per-ticket loop, which is deleted (see `docs/decisions.md`).
+old `review_worktree`-keyed per-ticket loop, which is deleted (see `docs/decisions/`).
 
 ### Escalation rule — the only thing that pulls a human in
 

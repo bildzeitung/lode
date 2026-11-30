@@ -12,4 +12,4 @@ string, cited as `d-<id>`. It opens with this frontmatter, between two `---` lin
 `superseded_by` and superseded status are derived, not stored. A committed entry is never edited or
 deleted. A correction, whole or partial, is a new entry: a full copy of the old with the change and
 `supersedes: [<old id>]`; no entry is superseded twice. Gate: `scripts/check_decisions_entries.py`.
-Chain head: rerun `grep -rl '^supersedes *: *\[.*<id>' docs/decisions/` on each hit's id until none.
+Chain head: rerun `grep -rl '^supersedes *: *\[.*<id>' docs/decisions/` on each hit's id until none. Open entries: `grep -l "^status: open" docs/decisions/*.md`.

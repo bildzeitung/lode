@@ -90,7 +90,6 @@ scripts/docs-nits-threshold-gate.sh
 scripts/code-concurrency-cap.sh
 scripts/bd-dolt-push.sh
 scripts/validate-mermaid.sh
-scripts/check-decisions-no-silent-rewrite.sh
 scripts/gh-write-guard.sh
 scripts/sha-fabrication-guard.sh
 scripts/trunk-write-guard.sh

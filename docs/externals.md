@@ -1049,7 +1049,7 @@ right reconciliation. It covers one case `GuardedHttpxFetcher` structurally cann
 installs the guarded fetcher only when the caller injects *no* `fetcher`, so any caller that injects
 one gets no address policy at all, whereas the `lode.tools`-level check runs regardless. Whoever
 lands both decides: delete it, or keep it as the injection-proof outer check. See
-`docs/decisions.md` for the open reconciliation item.
+`docs/decisions/` for the open reconciliation item.
 
 ### Web-fetch destination guard (decided, `lode-ejfv`)
 

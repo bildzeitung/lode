@@ -194,7 +194,7 @@ before the core loop works.
    the faithfulness-entailment threshold, and chunk size/overlap — all ship "tune post-data," and
    without a target they get guessed. Externals = none. This is the whole value on its own.
    The Phase-A exit gate is met when `lode add` → `lode ask` works end-to-end through the CLI
-   and **`nox -s eval` integration test runs green** on the golden fixture (see `docs/decisions.md`,
+   and **`nox -s eval` integration test runs green** on the golden fixture (see `docs/decisions/`,
    Shape A). The eval harness is a maintainer/CI check (`tests/test_eval_live.py`), not a shipped
    end-user command.
 2. **Then connectors, one at a time**, starting with whichever source the notes actually

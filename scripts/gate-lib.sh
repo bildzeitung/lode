@@ -99,7 +99,7 @@
 # (grep -rn "lode-ysr6" docs/) also carries
 # a dated snapshot of the decision and the alternative that was weighed;
 # changing anything below means marking that entry superseded rather than
-# editing it, per that file's own preamble.
+# editing it, per docs/decisions/README.md.
 #
 # GATE_ADVISORY is a bash array of fixed, domain-specific advisory
 # lines appended after every caller-supplied cause on a gate_could_not_run

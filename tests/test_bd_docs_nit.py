@@ -250,15 +250,21 @@ def test_append_with_what_appends_a_what_it_changes_line(tmp_path: Path) -> None
     assert "What it changes: retargets a dangling cross-reference" in log
 
 
-@pytest.mark.parametrize("spelling", ["docs/decisions.md", "./docs/decisions.md"])
-def test_append_targeting_decisions_md_adds_append_only_reminder(
+# Split literal: a contiguous docs/ path here would be scanned as a bare citation.
+_ENTRY_FILE = "docs/" + "decisions/abcde-x.md"
+
+
+@pytest.mark.parametrize(
+    "spelling",
+    [_ENTRY_FILE, "./" + _ENTRY_FILE],
+)
+def test_append_targeting_decision_entry_adds_never_edited_reminder(
     tmp_path: Path, spelling: str
 ) -> None:
     """lode-9e5o: a nit in this patch shape looks like an in-place edit, and a
-    builder following it literally on docs/decisions.md violates that file's
-    append-only preamble every time (observed on lode-61w6). The note itself
-    must say so at the point of use -- including for the `./`-prefixed spelling
-    a caller is free to pass, since nothing else validates --file."""
+    committed decision entry is never edited. The note itself must say so at
+    the point of use -- including for the `./`-prefixed spelling a caller is
+    free to pass, since nothing else validates --file."""
     r, _ = _run(
         tmp_path,
         _append_args(spelling, line="7"),
@@ -267,24 +273,27 @@ def test_append_targeting_decisions_md_adds_append_only_reminder(
     assert r.returncode == 0, r.stderr
     log = (tmp_path / "fakebin" / "update.log").read_text()
     assert (
-        "Reminder: docs/decisions.md is append-only -- apply this as an appended "
-        "**Update (<id>, <date>):** marker per that file's preamble, never as an "
-        "in-place replacement." in log
+        "Reminder: a committed docs/decisions/ entry is never edited -- apply this "
+        "as a new entry that supersedes it, per docs/decisions/README.md." in log
     )
     # /sweep section 2d counts notes by `(?m)^NIT`; a reminder line starting
-    # with that literal would inflate every decisions.md nit to two.
+    # with that literal would inflate every entry nit to two.
     assert len(re.findall(r"(?m)^NIT", log)) == 1
 
 
-def test_append_targeting_other_file_has_no_decisions_md_reminder(
-    tmp_path: Path,
+# The decisions README is not an entry: a nit on it is an ordinary in-place edit.
+@pytest.mark.parametrize("file", ["README.md", "docs/decisions/README.md"])
+def test_append_targeting_non_entry_file_has_no_entry_reminder(
+    tmp_path: Path, file: str
 ) -> None:
     r, _ = _run(
-        tmp_path, _APPEND_ARGS, open_rows=[{"id": "lode-59da", "title": STANDARD_TITLE}]
+        tmp_path,
+        _append_args(file),
+        open_rows=[{"id": "lode-59da", "title": STANDARD_TITLE}],
     )
     assert r.returncode == 0, r.stderr
     log = (tmp_path / "fakebin" / "update.log").read_text()
-    assert "Reminder: docs/decisions.md is append-only" not in log
+    assert "Reminder: a committed docs/decisions/ entry" not in log
 
 
 def test_append_absolute_file_inside_repo_normalizes_to_repo_relative(
@@ -295,7 +304,7 @@ def test_append_absolute_file_inside_repo_normalizes_to_repo_relative(
     repo-relative spelling a builder in a DIFFERENT worktree can still act
     on -- never recorded with a `.claude/worktrees/...`-style machine-specific
     prefix."""
-    absolute_file = str(REPO_ROOT / "docs" / "decisions.md")
+    absolute_file = str(REPO_ROOT / "docs" / "design.md")
     r, _ = _run(
         tmp_path,
         _append_args(absolute_file, line="7"),
@@ -303,12 +312,12 @@ def test_append_absolute_file_inside_repo_normalizes_to_repo_relative(
     )
     assert r.returncode == 0, r.stderr
     log = (tmp_path / "fakebin" / "update.log").read_text()
-    assert "NIT (test): docs/decisions.md:7" in log
+    assert "NIT (test): docs/design.md:7" in log
     assert str(REPO_ROOT) not in log
     assert ".claude/worktrees" not in log
 
 
-_WORKTREE_SPELLING = ".claude/worktrees/agent-abc/docs/decisions.md"
+_WORKTREE_SPELLING = ".claude/worktrees/agent-abc/docs/design.md"
 
 
 @pytest.mark.parametrize(

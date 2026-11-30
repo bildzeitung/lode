@@ -405,7 +405,7 @@ def docs(session: nox.Session) -> None:
     ``PUBLISHED_DIRS`` is the authoritative enumeration; deliberately NOT restated here as a
     third hand-maintained list (lode-zznx: a fourth copy is one more thing that can silently
     drift from the other two) -- nothing else can ship on ``docs_dir`` by construction.
-    Anchors in and into unpublished pages -- ``decisions.md``, ``stack.md``, ``configuration.md``, ...
+    Anchors in and into unpublished pages -- ``docs/decisions/``, ``stack.md``, ``configuration.md``, ...
     -- are ``linkcheck``'s job alone. These two gates are complements, not duplicates.
 
     Stages with ``--no-mermaid`` first (copy-only, no Docker) so this session -- in the
