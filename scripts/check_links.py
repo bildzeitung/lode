@@ -259,9 +259,10 @@ _OTHER_SKIP_EXTENSIONS = {
     ".gif",
     ".ico",
 }
-#: Markdown links excused although their target is gone: ``(source file from
-#: the repo root, destination as written)``. The entry files under ``docs/decisions/`` are
-#: a dated log whose entries are never edited (``docs/decisions/README.md``), so a link
+#: Markdown links and bare citations excused although their target is gone:
+#: ``(source file from the repo root, destination as written)``. The entry
+#: files under ``docs/decisions/`` are a dated log whose entries are never
+#: edited (``docs/decisions/README.md``), so a link
 #: from an old entry to a file deleted later cannot be fixed in its source.
 #: Only such a link belongs here; any other dead link is fixed where it is
 #: written. ``tests/test_check_links.py`` fails on a pair that excuses nothing.
@@ -285,12 +286,13 @@ HISTORICAL_DEAD_LINKS = frozenset(
                 "tests/test_migrate_decisions.py",
             )
         ),
-        *(
-            (
-                "docs/decisions/dfhid-union-merge-driver-for-this-file-lode-4jtc-1-2026-08-09.md",
-                f"../../tests/test_decisions_{name}.py",
-            )
-            for name in ("supersession_markers", "union_merge_driver")
+        (
+            "docs/decisions/dfhid-union-merge-driver-for-this-file-lode-4jtc-1-2026-08-09.md",
+            "../../tests/test_decisions_supersession_markers.py",
+        ),
+        (
+            "docs/decisions/dfhid-union-merge-driver-for-this-file-lode-4jtc-1-2026-08-09.md",
+            "../../tests/test_decisions_union_merge_driver.py",
         ),
         (
             "docs/decisions/ua6ix-scripts-sibling-loading-keeps-three-short-uncached.md",
@@ -752,10 +754,11 @@ def check(root: Path) -> list[LinkError]:
             )
         except OSError:
             continue
+        source_rel = source.relative_to(root).as_posix()
         for line_no, target in _bare_doc_anchor_refs(
             source_text, skip_fences=source.suffix == ".md"
         ):
-            if (source.relative_to(root).as_posix(), target) in HISTORICAL_DEAD_LINKS:
+            if (source_rel, target) in HISTORICAL_DEAD_LINKS:
                 continue
             file_part, _, anchor = target.partition("#")
             # A bare citation is always root-relative; the regex enforces it.

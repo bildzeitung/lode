@@ -1052,7 +1052,6 @@ def test_historical_dead_link_is_excused_for_its_named_pair_only(tmp_path, monke
     ]
 
 
-
 def test_historical_dead_bare_citation_is_excused_for_its_named_pair_only(
     tmp_path, monkeypatch
 ):
@@ -1068,6 +1067,7 @@ def test_historical_dead_bare_citation_is_excused_for_its_named_pair_only(
         ("a.sh", f"{gone}#x"),
         ("b.sh", gone),
     ]
+
 
 def test_every_historical_dead_link_still_excuses_something(monkeypatch):
     """With nothing excused the gate reports exactly the excused pairs, each as
