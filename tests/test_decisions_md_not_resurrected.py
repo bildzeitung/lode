@@ -1,4 +1,4 @@
-"""``docs/decisions.md`` must not exist: the log lives in ``docs/decisions/`` (lode-ebayj.4).
+"""The single-file decisions log must not exist: it lives in ``docs/decisions/`` (lode-ebayj.4).
 
 A branch cut before the cutover that appends to the old file hits modify/delete
 at merge, and a rebase pickup could resolve that by restoring it. This gate
@@ -16,8 +16,8 @@ def resurrected(root: Path) -> bool:
 
 def test_docs_decisions_md_does_not_exist() -> None:
     assert not resurrected(REPO_ROOT), (
-        "docs/decisions.md was recreated; decisions are one file per entry under "
-        "docs/decisions/ (see docs/decisions/README.md). Move the text there."
+        "the single-file decisions log was recreated; decisions are one file per entry "
+        "under docs/decisions/ (see docs/decisions/README.md). Move the text there."
     )
 
 

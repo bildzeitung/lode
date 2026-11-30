@@ -285,6 +285,13 @@ HISTORICAL_DEAD_LINKS = frozenset(
                 "tests/test_migrate_decisions.py",
             )
         ),
+        *(
+            (
+                "docs/decisions/dfhid-union-merge-driver-for-this-file-lode-4jtc-1-2026-08-09.md",
+                f"../../tests/test_decisions_{name}.py",
+            )
+            for name in ("supersession_markers", "union_merge_driver")
+        ),
         (
             "docs/decisions/ua6ix-scripts-sibling-loading-keeps-three-short-uncached.md",
             "../../scripts/docs_index_loader.py",
