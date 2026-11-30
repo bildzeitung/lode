@@ -26,6 +26,7 @@ import io
 import json
 from pathlib import Path
 
+from conftest import _wait_until
 from rich.console import Console
 from textual.coordinate import Coordinate
 from textual.widgets import DataTable
@@ -452,7 +453,15 @@ def test_tag_grid_reflows_and_selection_survives_a_resize(tmp_path: Path) -> Non
                 str(notes_table.get_row_at(i)[3]) for i in range(notes_table.row_count)
             ]
 
+            narrow_width = tag_list.size.width
             await pilot.resize_terminal(*_WIDE)
+            # resize_terminal's own pause() does not settle a resize: see
+            # docs/tui.md, "Resize tests" (lode-u54yv).
+            await _wait_until(
+                lambda: tag_list.size.width > narrow_width,
+                "the tag list is laid out at the wide width",
+                timeout=30,
+            )
             await pilot.pause()
             tag_list = app.screen.query_one(f"#{TAG_LIST_ID}", DataTable)
             wide_rows = tag_list.row_count
