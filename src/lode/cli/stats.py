@@ -126,7 +126,8 @@ def stats(db: _DbOption = None) -> None:
     )
 
     console.print(
-        f"unlinked externals excluded from the breakdowns above and below: {unlinked}",
+        "unlinked externals excluded from snapshot/tombstone/source_type counts: "
+        f"{unlinked}",
         markup=False,
         highlight=False,
     )

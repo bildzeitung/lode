@@ -16,11 +16,12 @@ else.
 
 The snapshot/tombstone/source_type breakdowns are further scoped to **linked**
 externals (``_LINKED``: at least one edge points at the external, any source,
-lode-53swt). An unlinked external -- typically the web leftover that
+lode-53swt). The commonest unlinked external is the web leftover that
 ``backfill.repoint_edges`` strands when it moves its edges to a minted
-jira/confluence external -- is not part of anything a user can reach, and would
-otherwise inflate the metric lode-oni is judged by; ``unlinked_externals_count``
-reports how many were excluded.
+jira/confluence external; those would otherwise inflate the metric lode-oni is
+judged by. Ask-time externals (``discovered_via='ask'``) are edgeless by design
+(``docs/externals.md``), so they are excluded too. ``unlinked_externals_count``
+reports how many were excluded, so neither kind silently vanishes.
 """
 
 import sqlite3
@@ -75,7 +76,7 @@ def empty_extract_raw_payload_retained_count(conn: sqlite3.Connection) -> int:
     (count,) = conn.execute(
         "SELECT COUNT(*) FROM externals e "
         "JOIN snapshots s ON s.snapshot_id = e.head_snapshot_id "
-        f"WHERE s.status = 'tombstone' AND s.body = ? AND s.raw_payload IS NOT NULL "
+        "WHERE s.status = 'tombstone' AND s.body = ? AND s.raw_payload IS NOT NULL "
         f"AND {_LINKED}",
         (body,),
     ).fetchone()

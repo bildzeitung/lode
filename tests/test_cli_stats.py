@@ -261,6 +261,7 @@ def test_unlinked_externals_excluded_from_breakdowns(tmp_path: Path) -> None:
     result = runner.invoke(app, ["stats", "--db", str(db_path)])
     assert result.exit_code == 0
     assert "empty_extract tombstones with raw_payload retained: 1" in result.stdout
-    assert "unlinked externals excluded" in result.stdout
-    row = next(ln for ln in result.stdout.splitlines() if "unlinked externals" in ln)
-    assert row.rstrip().endswith("1")
+    assert (
+        "unlinked externals excluded from snapshot/tombstone/source_type counts: 1\n"
+        in result.stdout
+    )
