@@ -5,7 +5,7 @@ each surviving citation's provenance, identity and body into an
 :class:`lode.ask_render.AskResult`. Kept free of ``lode.tui`` imports so the CLI
 can call it; the TUI service wraps it with its own DB open and thread wiring.
 
-The retrieval/Q&A stack is imported inside :func:`answer_question`, not at module
+The retrieval/Q&A stack is imported inside :func:`run_cited_ask`, not at module
 scope: only answering needs it, and neither ``lode add`` nor a TUI start should
 carry it.
 """
@@ -20,7 +20,7 @@ from lode.ask_render import AskResult
 from lode.citations_read import resolve_citations
 from lode.config import Settings
 
-#: Pipeline stage names, in the order :func:`answer_question` reaches them --
+#: Pipeline stage names, in the order :func:`run_cited_ask` reaches them --
 #: passed verbatim to an ``on_stage`` callback (lode-35nu.5). ``gate`` covers both
 #: the faithfulness gate and its immediate predecessor, synthesis
 #: (:func:`lode.cited_answer.ask` runs synthesize-then-gate as one call, so
@@ -39,7 +39,7 @@ def _no_stage(stage: str) -> None:
     unconditionally, instead of repeating a ``None`` check per stage."""
 
 
-def answer_question(
+def run_cited_ask(
     conn: sqlite3.Connection,
     question: str,
     *,
@@ -63,8 +63,9 @@ def answer_question(
 
     ``pinned_note_id`` (lode-35nu.11.3, "Ask about THIS note") pins one note's
     live-head passages into the context ahead of the retrieval result via
-    :func:`lode.retrieval.pinned_note_context`, deduplicated by ``passage_id``;
-    corpus-wide retrieval still runs underneath it. ``None`` is corpus-wide Ask.
+    :func:`lode.retrieval.pinned_note_context`, deduplicated by ``passage_id``.
+    Corpus-wide retrieval still runs underneath it, so a per-note ask can still cite
+    other related notes and externals. ``None`` is corpus-wide Ask.
     """
     from lode import cited_answer
     from lode.retrieval import _retrieve, pinned_note_context

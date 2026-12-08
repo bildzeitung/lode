@@ -38,23 +38,21 @@ def ask(
     no_egress material that matched is surfaced as "present, withheld from
     cloud synthesis" rather than silently dropped.
     """
-    # Imported here, not at module scope: the retrieval/Q&A stack (cited_answer and
-    # the lode.retrieval it imports) and the answer renderer are needed only by ask,
-    # and lode.cli imports this module to register the command -- so at module scope
-    # every command, the instant capture path (``add``) included, would pay for them
-    # at startup.
-    from lode.ask_pipeline import answer_question
+    # Imported here, not at module scope: the ask pipeline (lode.ask_pipeline, which
+    # loads citations_read and defers the retrieval/Q&A stack in turn) and the answer
+    # renderer are needed only by ask, and lode.cli imports this module to register
+    # the command -- so at module scope every command, the instant capture path
+    # (``add``) included, would pay for them at startup.
+    from lode.ask_pipeline import run_cited_ask
     from lode.ask_render import render_ask_result
 
     db_path = db or default_db_path()
-    # Resolve settings once so gate-tuning knobs (entailment_threshold, etc.) come
-    # from a single configured object, not from per-call Settings() defaults buried
-    # inside _retrieve and cited_answer.ask. _resolve_settings() (not bare
-    # Settings()) so a config-file override actually reaches the pipeline.
+    # _resolve_settings() (not bare Settings()) so a config-file override actually
+    # reaches the pipeline.
     settings = cli._resolve_settings()
     conn = _open_db(db_path)
     try:
-        result = answer_question(
+        result = run_cited_ask(
             conn,
             question,
             lance_dir=lance_dir(db_path),

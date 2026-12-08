@@ -1,21 +1,11 @@
 """Ask-path wiring + rendering for the TUI's ask screen (lode-mkc.2).
 
-Wires the exact same seams ``lode ask`` drives -- the read pipeline
-(:func:`lode.retrieval._retrieve`) to build a trust-ranked context, then the
-cited Q&A loop (:func:`lode.cited_answer.ask`, which synthesizes structured
-claims and runs the faithfulness gate **before display**) -- rather than
-re-implementing retrieval or the gate. It reuses ``retrieval._retrieve``
-verbatim (the same seam ``tests/test_cli.py`` reaches into directly) instead
-of duplicating the read pipeline's composition a third time
-(``lode.eval.harness`` already keeps its own deliberately-narrower copy for
-deterministic scoring).
-
-Each surviving citation's **as-of** provenance and note/external identity are
-resolved by :func:`lode.citations_read.resolve_citations`, which owns that SQL
-and the ``versions.created`` / ``snapshots.fetched_at`` rule behind it --
-shared verbatim with the terminal's ``lode ask``, which used to keep a
-hand-copied as-of mirror of its own (lode-kuc7). This module only wires that
-call and renders its output.
+Delegates the answer itself to :func:`lode.ask_pipeline.run_cited_ask`, the
+one pipeline ``lode ask`` calls too (retrieve, synthesize + faithfulness gate
+**before display**, resolve each citation's as-of provenance and identity), rather
+than re-implementing retrieval, the gate or citation resolution. That module
+describes the seams it drives. This module adds only the DB open, the TUI's
+stage reporting and pinned-note options, and the ask screen's save-as-note.
 
 :func:`run_ask` is the screen's only entry point -- pure I/O (DB + the Q&A
 send), no widget/App state, so it is unit-testable without spinning up a
@@ -36,7 +26,7 @@ from lode.ask_pipeline import (
     STAGE_RETRIEVING,
     STAGE_SYNTHESIZING,
     OnStage,
-    answer_question,
+    run_cited_ask,
 )
 from lode.ask_render import (
     ABSTAIN_LINE,
@@ -74,45 +64,21 @@ def run_ask(
     on_stage: OnStage | None = None,
     pinned_note_id: str | None = None,
 ) -> AskResult:
-    """Run the cited Q&A loop for ``question`` and resolve citation provenance.
+    """Open the DB at ``db_path`` and answer ``question`` via the shared pipeline.
 
-    Drives ``lode ask``'s own pipeline start to finish: retrieve
-    (:func:`lode.retrieval._retrieve`) -> synthesize + gate
-    (:func:`lode.cited_answer.ask`) -> resolve as-of provenance for each
-    surviving citation. Raises :class:`lode.auth.AuthError` on unresolved
-    Anthropic credentials and :class:`lode.llm_provider.LLMProviderError` on
-    a provider failure the seam reports, same as the CLI; a raw SDK timeout or
-    connection error passes through unwrapped.
-
-    ``on_stage``, when given, is called synchronously (on this function's own
-    calling thread -- this module does no threading of its own) once per
-    stage transition, in order: :data:`STAGE_RETRIEVING` before retrieval
-    starts, :data:`STAGE_SYNTHESIZING` before the synthesize+gate call, and
-    :data:`STAGE_GATE` once that call returns. Optional so this stays a plain
-    function call for every existing caller/test; a caller wanting
-    in-flight UI feedback (the TUI's ask screen) supplies one that marshals
-    onto whatever thread it needs.
-
-    ``pinned_note_id`` (lode-35nu.11.3, "Ask about THIS note") pins one note's
-    live-head passages into the context ahead of the normal retrieval result,
-    via :func:`lode.retrieval.pinned_note_context` -- "the note is pinned as
-    primary context rather than competing for retrieval rank" (the ticket's
-    own words). Normal corpus-wide retrieval still runs unchanged underneath
-    it (so a per-note ask can still cite *other* related notes/externals);
-    the pinned passages are just guaranteed present and ordered first,
-    deduplicated against anything retrieval also found by ``passage_id``.
-    ``None`` (the default) is the exact previous behaviour -- corpus-wide Ask
-    is unaffected.
-
-    The pipeline itself is :func:`lode.ask_pipeline.answer_question`, shared with
-    ``lode ask``; it imports the retrieval/Q&A stack lazily, so registering the ask
-    screen at TUI start does not carry it.
+    The pipeline -- its stages, the ``on_stage`` and ``pinned_note_id`` contracts and
+    the provider errors it raises -- is :func:`lode.ask_pipeline.run_cited_ask`, the
+    same one ``lode ask`` calls; it imports the retrieval/Q&A stack lazily, so
+    registering the ask screen at TUI start does not carry it. This wrapper adds the
+    DB open/close and a default :class:`Settings`. ``on_stage`` is called on this
+    function's own thread; the ask screen supplies one that marshals onto the UI
+    thread.
     """
     settings = settings or Settings()
     db_path.parent.mkdir(parents=True, exist_ok=True)
     conn = init_db(db_path)
     try:
-        return answer_question(
+        return run_cited_ask(
             conn,
             question,
             lance_dir=lance_dir(db_path),
