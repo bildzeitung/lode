@@ -29,9 +29,15 @@ screen renders the same text as styleable blocks via
 
 from __future__ import annotations
 
-from collections.abc import Callable
 from pathlib import Path
 
+from lode.ask_pipeline import (
+    STAGE_GATE,
+    STAGE_RETRIEVING,
+    STAGE_SYNTHESIZING,
+    OnStage,
+    answer_question,
+)
 from lode.ask_render import (
     ABSTAIN_LINE,
     AskResult,
@@ -39,7 +45,6 @@ from lode.ask_render import (
     citation_targets,
     render_ask_result,
 )
-from lode.citations_read import resolve_citations
 from lode.config import Settings, lance_dir
 from lode.storage import init_db
 from lode.tui.services.capture import save_capture
@@ -58,28 +63,6 @@ __all__ = [
     "run_ask",
     "save_ask_answer_as_note",
 ]
-
-#: Pipeline stage names, in the order :func:`run_ask` reaches them -- passed
-#: verbatim to an ``on_stage`` callback (lode-35nu.5). ``gate`` covers both
-#: the faithfulness gate and its immediate predecessor, synthesis
-#: (:func:`lode.cited_answer.ask` runs synthesize-then-gate as one call, so
-#: there is no seam between them to report a stage change at) -- it fires
-#: once that call returns, i.e. "gate complete".
-STAGE_RETRIEVING = "retrieving"
-STAGE_SYNTHESIZING = "synthesizing"
-STAGE_GATE = "gate complete"
-
-#: A callback taking the current stage name -- ``None`` (the default) means
-#: no caller wants progress reporting. Kept Textual-free, per the module
-#: docstring's own constraint: the caller (the TUI screen) supplies whatever
-#: it needs to marshal this onto its own thread; this module never imports
-#: Textual.
-OnStage = Callable[[str], None]
-
-
-def _no_stage(stage: str) -> None:
-    """Stand in for an omitted ``on_stage`` so :func:`run_ask` reports
-    unconditionally, instead of repeating a ``None`` check per stage."""
 
 
 def run_ask(
@@ -121,39 +104,22 @@ def run_ask(
     ``None`` (the default) is the exact previous behaviour -- corpus-wide Ask
     is unaffected.
 
-    Imports the retrieval/Q&A stack here, not at module scope:
-    ``cited_answer`` (and the ``lode.retrieval`` it imports in turn) is needed
-    only to answer, and merely importing this module to register the ask
-    screen in ``LodeApp.SCREENS`` -- as every TUI start does -- should not
-    carry it.
+    The pipeline itself is :func:`lode.ask_pipeline.answer_question`, shared with
+    ``lode ask``; it imports the retrieval/Q&A stack lazily, so registering the ask
+    screen at TUI start does not carry it.
     """
-    from lode import cited_answer
-    from lode.retrieval import _retrieve, pinned_note_context
-
     settings = settings or Settings()
     db_path.parent.mkdir(parents=True, exist_ok=True)
     conn = init_db(db_path)
     try:
-        report = on_stage or _no_stage
-        report(STAGE_RETRIEVING)
-        context = _retrieve(
-            conn, question, lance_dir=lance_dir(db_path), settings=settings
-        )
-        if pinned_note_id is not None:
-            pinned = pinned_note_context(conn, pinned_note_id)
-            pinned_ids = {item.passage_id for item in pinned}
-            context = pinned + [
-                item for item in context if item.passage_id not in pinned_ids
-            ]
-        report(STAGE_SYNTHESIZING)
-        answer = cited_answer.ask(
-            conn, question, context, think_harder=think_harder, settings=settings
-        )
-        report(STAGE_GATE)
-        supports = [support for claim in answer.claims for support in claim.support]
-        as_of, identities, bodies = resolve_citations(conn, supports)
-        return AskResult(
-            answer=answer, as_of=as_of, identities=identities, bodies=bodies
+        return answer_question(
+            conn,
+            question,
+            lance_dir=lance_dir(db_path),
+            settings=settings,
+            think_harder=think_harder,
+            on_stage=on_stage,
+            pinned_note_id=pinned_note_id,
         )
     finally:
         conn.close()
