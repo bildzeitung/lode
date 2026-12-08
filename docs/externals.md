@@ -183,7 +183,12 @@ before any fetch runs (fetching is the queued async job). If the fetch follows a
 different final URL, the snapshot is ingested under the *final* URL's canonical `external_id`
 instead, and every `source='user'` edge asserted against the pasted-canonical id is re-pointed
 onto the final-canonical id — so the note's edge always resolves to the node that actually holds
-content, and a persistently-redirecting URL still dedups onto one node.
+content, and a persistently-redirecting URL still dedups onto one node. An Ask-time row has no
+edge to re-point, so the same step moves its `discovered_via = 'ask'` off the pre-redirect row,
+onto the final row only when this fetch gave that row its first snapshot (`lode-m9bcu`). Left
+behind, the stamp would keep the pre-redirect row linked with a head that never advances, and the
+[refresh sweep](#refresh-policy-ttl-based-revalidation-decided-for-web-lode-w0h6) would re-fetch
+it on every poll.
 
 ### Snapshot churn: decouple new snapshot from re-enrich
 

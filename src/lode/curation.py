@@ -35,7 +35,8 @@ import sqlite3
 #: soft-deleted note still counts, since soft delete is recoverable. The
 #: commonest unlinked external is the web leftover ``drawdown._repoint_edges``
 #: strands when it moves its user edges to another id (``backfill.repoint_edges``
-#: or a followed redirect in ``drawdown._refresh_web``). ``IS``, not ``=``:
+#: or a followed redirect in ``drawdown._refresh_web``, which also moves the
+#: ``'ask'`` half via ``drawdown._move_ask_provenance``). ``IS``, not ``=``:
 #: discovered_via is NULL on most rows, and ``NOT (NULL OR FALSE)`` is NULL,
 #: which would silently drop zero-edge rows from a ``NOT`` count.
 LINKED_EXTERNAL_SQL = (
