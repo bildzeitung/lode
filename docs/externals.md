@@ -283,7 +283,8 @@ every other step uses (`ON CONFLICT DO NOTHING` against `idx_jobs_live` — idem
 any time or frequency). Linked (`lode.curation.LINKED_EXTERNAL_SQL`, the same predicate `lode stats`
 counts by) means Ask-time (`discovered_via='ask'`, edgeless by design) or pointed at by an edge that
 is not a suppression tombstone, so an unlinked backfill leftover, or an external whose only link the
-user deleted, is never refreshed (`lode-xtyl5`). The enqueued job is handled by the *exact same* `lode.drawdown.refresh_external`
+user deleted, is never refreshed (`lode-xtyl5`). The enqueued job is handled by the *exact same*
+`lode.drawdown.refresh_external`
 (`lode-w0h.3`) the paste-triggered first draw-down uses — this ticket adds no second fetch path, only
 the staleness check and the enqueue. A changed body re-embeds and re-enriches-if-material exactly as
 any other new snapshot does ([Snapshot churn](#snapshot-churn-decouple-new-snapshot-from-re-enrich)
