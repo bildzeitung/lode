@@ -156,6 +156,7 @@ def _insert_external_snapshot(
     is_head: bool = True,
     fetched_at: str | None = None,
     linked: bool = False,
+    discovered_via: str | None = None,
 ) -> None:
     """Insert an external + one snapshot; point head at it iff ``is_head``.
 
@@ -167,13 +168,15 @@ def _insert_external_snapshot(
     default — used by the ``refresh_stale`` step's tests to seed a snapshot
     that is already past (or well within) the TTL window.
 
-    ``linked`` adds one edge pointing at the external: ``refresh_stale`` skips
-    unlinked, non-Ask externals (lode-xtyl5).
+    ``linked`` adds one edge pointing at the external, and ``discovered_via``
+    stamps the external's origin: ``refresh_stale`` refreshes only linked
+    externals (lode-xtyl5).
     """
     with conn:
         conn.execute(
-            "INSERT INTO externals (external_id, source_type) VALUES (?, 'web')",
-            (external_id,),
+            "INSERT INTO externals (external_id, source_type, discovered_via) "
+            "VALUES (?, 'web', ?)",
+            (external_id, discovered_via),
         )
         if fetched_at is not None:
             conn.execute(
@@ -581,9 +584,9 @@ def test_refresh_stale_refreshes_unlinked_ask_time_external(
     conn: sqlite3.Connection,
 ) -> None:
     """Ask-time externals are edgeless by design and still refresh."""
-    _insert_external_snapshot(conn, "ext-1", "snap-1", fetched_at=_old_timestamp(7200))
-    with conn:
-        conn.execute("UPDATE externals SET discovered_via = 'ask'")
+    _insert_external_snapshot(
+        conn, "ext-1", "snap-1", fetched_at=_old_timestamp(7200), discovered_via="ask"
+    )
     assert _refresh_stale_step(conn, Settings(refresh_ttl_s=3600)) == 1
     assert _pending_refresh_jobs(conn, "ext-1") == ["pending"]
 

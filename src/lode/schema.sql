@@ -70,8 +70,8 @@ CREATE INDEX IF NOT EXISTS idx_versions_parent ON versions (parent_version_id);
 -- backfill needed, every pre-existing row is implicitly draw-down. Written
 -- and displayed (Browse can filter, docs/externals.md). Never branched on by
 -- retrieval; lode.curation.LINKED_EXTERNAL_SQL counts an edgeless 'ask'
--- external as linked, for lode stats and the refresh sweep (lode-xtyl5). The
--- tools.py first-write guard relies on NULL meaning draw-down. No CHECK.
+-- external as linked (lode-xtyl5). The tools.py first-write guard relies on
+-- NULL meaning draw-down. No CHECK.
 CREATE TABLE IF NOT EXISTS externals (
     external_id      TEXT PRIMARY KEY,
     source_type      TEXT NOT NULL,

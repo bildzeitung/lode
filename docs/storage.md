@@ -1526,9 +1526,7 @@ externals    external_id, source_type, head_snapshot_id, no_egress,    # logical
                                                                         # (lode-gpzn.2), NULL
                                                                         # for web. discovered_via:
                                                                         # 'ask' | NULL=draw-down
-                                                                        # (lode-35nu.11.7); counted
-                                                                        # as linked when edgeless
-                                                                        # (lode-xtyl5)
+                                                                        # (lode-35nu.11.7)
 snapshots    snapshot_id(=H(framed: external_id,body)), external_id, body,
              raw_payload, fetched_at, status(ok|tombstone)             # immutable, mirrored
                                                                         # (fetched_at excepted: bumped

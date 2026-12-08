@@ -518,8 +518,7 @@ def _ingest_or_raise(
     ask about a resource already drawn down (or already fetched once via this
     same path) never overwrites the row's true origin. Retrieval never branches
     on it; :data:`lode.curation.LINKED_EXTERNAL_SQL` counts these edgeless rows
-    as linked, for ``lode stats`` and the refresh sweep
-    (:func:`lode.reconcile._refresh_stale_step`) alike (``docs/externals.md``).
+    as linked (``docs/externals.md``).
     """
     if result.status is not FetchStatus.OK:
         raise ToolFetchError(

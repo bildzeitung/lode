@@ -120,11 +120,9 @@ staleness scanning and re-embedding like any other.
 Two qualifications keep that from being a silent corpus mutation:
 
 - **`discovered_via = 'ask'`** is recorded on the `externals` row, so Browse can filter and the
-  origin of a row is never a mystery. Retrieval never branches on it. The one predicate that does
-  is the linked-external check (`lode.curation.LINKED_EXTERNAL_SQL`), which counts these edgeless
-  rows as linked; it is shared by `lode stats` (lode-a76oa) and the
-  [refresh sweep](#refresh-policy-ttl-based-revalidation-decided-for-web-lode-w0h6), which therefore
-  keeps refreshing an Ask-time external although no edge points at it (`lode-xtyl5`).
+  origin of a row is never a mystery. Retrieval never branches on it; the linked-external predicate
+  counts these edgeless rows as linked (see the
+  [refresh policy](#refresh-policy-ttl-based-revalidation-decided-for-web-lode-w0h6)).
 - **No note→external edge is created.** Asking a question is not an assertion that the answer's
   sources belong to any note, so nothing links these rows into the [graph](#edges-explicit-vs-inferred).
   They are reachable and retrievable; they are not claimed by a note.
@@ -279,13 +277,13 @@ out of this ticket's "staleness detection + scheduling only, no second fetch pat
 runs alongside `embed_gap`/`enrich_gap` — at worker startup and every `--loop`/`--wait` poll tick
 (`docs/storage.md` "Reconciliation scan on startup + periodically"). Each pass: find every external
 whose current head snapshot is non-tombstone and older than `refresh_ttl_s`
-([configuration.md](configuration.md), default 1h), which is linked — Ask-time
-(`discovered_via='ask'`), or pointed at by an edge that is not a suppression tombstone, the same
-predicate `lode stats` counts by (`lode.curation.LINKED_EXTERNAL_SQL`) — and which has no `refresh`
+([configuration.md](configuration.md), default 1h), which is linked, and which has no `refresh`
 job already `pending`/`running`, and enqueue one via the same `lode.jobs.enqueue_derive_jobs` path
 every other step uses (`ON CONFLICT DO NOTHING` against `idx_jobs_live` — idempotent, safe to run
-any time or frequency). An unlinked backfill leftover, or an external whose only link the user
-deleted, is never refreshed (`lode-xtyl5`). The enqueued job is handled by the *exact same* `lode.drawdown.refresh_external`
+any time or frequency). Linked (`lode.curation.LINKED_EXTERNAL_SQL`, the same predicate `lode stats`
+counts by) means Ask-time (`discovered_via='ask'`, edgeless by design) or pointed at by an edge that
+is not a suppression tombstone, so an unlinked backfill leftover, or an external whose only link the
+user deleted, is never refreshed (`lode-xtyl5`). The enqueued job is handled by the *exact same* `lode.drawdown.refresh_external`
 (`lode-w0h.3`) the paste-triggered first draw-down uses — this ticket adds no second fetch path, only
 the staleness check and the enqueue. A changed body re-embeds and re-enriches-if-material exactly as
 any other new snapshot does ([Snapshot churn](#snapshot-churn-decouple-new-snapshot-from-re-enrich)

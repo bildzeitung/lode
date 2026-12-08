@@ -533,16 +533,11 @@ def _refresh_stale_step(
     revisit — nothing here prevents a *user* from re-pasting the URL to force
     a fresh draw-down.
 
-    **Unlinked exclusion (lode-xtyl5):** only an external that is linked by
-    :data:`lode.curation.LINKED_EXTERNAL_SQL` -- the same predicate ``lode
-    stats`` counts by -- is refreshed: an Ask-time external (edgeless by
-    design, ``docs/externals.md``) or one with an edge that is not a
-    suppression tombstone. So an external whose only link the user deleted is
-    not refreshed either. The stranded case is the web leftover
-    ``drawdown._repoint_edges`` leaves behind with an ``ok`` head -- via
-    ``backfill.repoint_edges`` or a followed redirect in
-    ``drawdown._refresh_web`` -- whose refresh would re-fetch a source nothing
-    cites, every TTL, forever.
+    **Unlinked exclusion (lode-xtyl5):** only an external linked per
+    :data:`lode.curation.LINKED_EXTERNAL_SQL` is refreshed. Refreshing an
+    unlinked one (a backfill or redirect leftover with an ``ok`` head, or one
+    whose only link the user deleted) would re-fetch a source nothing cites,
+    every TTL, forever.
 
     **Idempotency:** the ``NOT EXISTS`` guard skips any external with a
     ``pending``/``running``/``failed`` ``refresh`` job already in flight (a

@@ -15,16 +15,10 @@ current corpus state, and is excluded here the same way it is everywhere
 else.
 
 The snapshot/tombstone/source_type breakdowns are further scoped to **linked**
-externals (``lode.curation.LINKED_EXTERNAL_SQL``, lode-53swt, lode-a76oa, shared
-with the refresh sweep). An edge counts unless it is a
-suppression tombstone (a user-deleted link, ``lode.curation.delete_edge``); an
-edge from a soft-deleted note still counts, since soft delete is recoverable.
-Ask-time externals count as linked although they are edgeless by design
-(``docs/externals.md``). The commonest unlinked external is the web leftover
-that ``backfill.repoint_edges`` strands when it moves its edges to a minted
-jira/confluence external; those would otherwise inflate the metric lode-oni is
-judged by. ``unlinked_externals_count`` reports how many were excluded, so they
-do not silently vanish.
+externals (``lode.curation.LINKED_EXTERNAL_SQL``, lode-53swt, lode-a76oa):
+unlinked ones, mostly backfill leftovers, would otherwise inflate the metric
+lode-oni is judged by. ``unlinked_externals_count`` reports how many were
+excluded, so they do not silently vanish.
 """
 
 import sqlite3
