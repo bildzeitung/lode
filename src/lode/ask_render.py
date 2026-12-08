@@ -15,20 +15,19 @@ the public names.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime
 from typing import TYPE_CHECKING
 
 from lode.citations_read import CitationIdentity
 from lode.faithfulness import locate_span, normalize_whitespace
+from lode.timestamps import parse_stamp
 
 if TYPE_CHECKING:
     from lode.cited_answer import CitedAnswer
 
 #: The honest failure mode's display line -- the abstention wording from
 #: ``docs/retrieval.md`` ("the system says 'your notes don't answer this'").
-#: The CLI's own abstention line (``lode.cli._ABSTAIN_LINE``) reads differently
-#: and is command-private; each surface owns its phrasing rather than sharing
-#: one literal.
+#: ``lode ask`` still prints its own, differently worded ``_ABSTAIN_LINE``;
+#: whether it adopts this one is lode-sf7to.3's call.
 ABSTAIN_LINE = "Your notes don't answer this."
 
 #: Wraps a citation's matched body text inside its surrounding-context
@@ -174,26 +173,26 @@ def render_ask_blocks(result: AskResult, *, context_chars: int) -> RenderedAsk:
     answer = result.answer
     prose: list[ProseSegment] = []
     footnotes: list[FootnoteBlock] = []
+    trailer: list[str] = []
 
-    if not answer.abstained:
+    if answer.abstained:
+        trailer.append(ABSTAIN_LINE)
+    else:
         targets = numbered_targets(result)
         number_of = {t.target_id: t.n for t in targets}
+        # Deduplicated on the rendered line, not the span text: one phrase
+        # cited at two body offsets is two pieces of evidence.
+        context_lines: dict[str, dict[str, None]] = {t.target_id: {} for t in targets}
+        raw_labels: dict[str, str] = {}
         for claim_idx, claim in enumerate(answer.claims):
             if claim_idx:
                 prose.append(ProseSegment(" "))
             prose.append(ProseSegment(claim.text))
-            marked: set[int] = set()
+            for n in dict.fromkeys(number_of[s.target_id] for s in claim.support):
+                prose.append(ProseSegment(f"[{n}]", n))
             for support in claim.support:
-                n = number_of[support.target_id]
-                if n not in marked:
-                    marked.add(n)
-                    prose.append(ProseSegment(f"[{n}]", n))
-
-        # Deduplicated on the rendered line, not the span text: one phrase
-        # cited at two body offsets is two pieces of evidence.
-        context_lines: dict[str, dict[str, None]] = {t.target_id: {} for t in targets}
-        for claim in answer.claims:
-            for support in claim.support:
+                kind = "version" if support.version_id is not None else "snapshot"
+                raw_labels.setdefault(support.target_id, f"{kind} {support.target_id}")
                 line = "  " + _render_context(
                     result.bodies.get(support.target_id),
                     support.quoted_span,
@@ -201,22 +200,24 @@ def render_ask_blocks(result: AskResult, *, context_chars: int) -> RenderedAsk:
                     hint=support.body_offset,
                 )
                 context_lines[support.target_id].setdefault(line)
-        footnotes = [
-            FootnoteBlock(
-                n=target.n,
-                target_id=target.target_id,
-                navigable=target.navigable,
-                lines=(
-                    _footnote_header(result, target),
-                    *context_lines[target.target_id],
-                ),
+        for target in targets:
+            identity = result.identities.get(target.target_id)
+            label = (
+                identity.title if identity is not None else raw_labels[target.target_id]
             )
-            for target in targets
-        ]
+            date = _local_date(result.as_of.get(target.target_id))
+            footnotes.append(
+                FootnoteBlock(
+                    n=target.n,
+                    target_id=target.target_id,
+                    navigable=target.navigable,
+                    lines=(
+                        f"[{target.n}] {label} · {date}",
+                        *context_lines[target.target_id],
+                    ),
+                )
+            )
 
-    trailer: list[str] = []
-    if answer.abstained:
-        trailer.append(ABSTAIN_LINE)
     if answer.withheld_citations:
         if trailer:
             trailer.append("")
@@ -231,26 +232,6 @@ def render_ask_result(result: AskResult, *, context_chars: int) -> str:
     return render_ask_blocks(result, context_chars=context_chars).text
 
 
-def _footnote_header(result: AskResult, target: NumberedTarget) -> str:
-    identity = result.identities.get(target.target_id)
-    date = _local_date(result.as_of.get(target.target_id))
-    if identity is not None:
-        label = identity.title
-    else:
-        label = _raw_target_label(result, target.target_id)
-    return f"[{target.n}] {label} · {date}"
-
-
-def _raw_target_label(result: AskResult, target_id: str) -> str:
-    """``version <id>`` / ``snapshot <id>`` for a target with no resolved title."""
-    for claim in result.answer.claims:
-        for support in claim.support:
-            if support.target_id == target_id:
-                kind = "version" if support.version_id is not None else "snapshot"
-                return f"{kind} {target_id}"
-    return target_id
-
-
 def _local_date(as_of: str | None) -> str:
     """``YYYY-MM-DD`` of ``as_of`` in the local timezone, or ``date unknown``.
 
@@ -260,7 +241,7 @@ def _local_date(as_of: str | None) -> str:
     if not as_of:
         return "date unknown"
     try:
-        return datetime.fromisoformat(as_of).astimezone().strftime("%Y-%m-%d")
+        return parse_stamp(as_of).astimezone().strftime("%Y-%m-%d")
     except ValueError:
         return "date unknown"
 

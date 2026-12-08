@@ -28,7 +28,7 @@ never destroyed, so the answer is exactly as it was -- no re-query.
 letting it compete for retrieval rank like every other note. There is no
 separate screen for this -- ``docs/conventions.md``'s one-Screen-per-module
 fiat governs a *class*, and this is the same class, the same pipeline, the
-same gate, and the same grouped/cited rendering, parameterized; a second
+same gate, and the same footnoted rendering, parameterized; a second
 near-identical screen module would just be this one's logic forked in two.
 The zero-arg form (the App-level ``ctrl+l`` binding, via the ``SCREENS["ask"]``
 name-string push in :mod:`lode.tui.app`) is exactly the prior corpus-wide
@@ -55,12 +55,12 @@ from textual.screen import Screen
 from textual.timer import Timer
 from textual.widgets import Header, Input
 
-from lode.ask_render import NumberedTarget
 from lode.tui.screens.save_as_note_confirm import SaveAsNoteConfirmScreen
 from lode.tui.screens.snapshot_viewer import SnapshotViewerScreen
 from lode.tui.screens.version_view import VersionViewScreen
 from lode.tui.services.ask import (
     AskResult,
+    NumberedTarget,
     citation_targets,
     render_ask_result,
     run_ask,

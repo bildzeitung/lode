@@ -33,6 +33,7 @@ from textual.widgets._toast import Toast
 
 from lode.answer import Claim, Support
 from lode.auth import AuthError
+from lode.citations_read import CitationIdentity
 from lode.cited_answer import CitedAnswer
 from lode.egress import WithheldCitation
 from lode.llm_provider import LLMAuthError, LLMProviderError
@@ -53,7 +54,7 @@ from lode.tui.screens.save_as_note_confirm import (
 )
 from lode.tui.screens.snapshot_viewer import SnapshotViewerScreen
 from lode.tui.screens.version_view import VersionViewScreen
-from lode.tui.services.ask import STAGE_RETRIEVING, AskResult, CitationIdentity
+from lode.tui.services.ask import STAGE_RETRIEVING, AskResult
 from lode.versions import save
 
 

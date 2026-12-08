@@ -31,18 +31,32 @@ from __future__ import annotations
 from collections.abc import Callable
 from pathlib import Path
 
-# ``X as X`` marks an explicit re-export (callers import these from here).
-from lode.ask_render import ABSTAIN_LINE as ABSTAIN_LINE
-from lode.ask_render import AskResult as AskResult
-from lode.ask_render import citation_targets as citation_targets
-from lode.ask_render import render_ask_result as render_ask_result
-from lode.citations_read import CitationIdentity as CitationIdentity
+from lode.ask_render import (
+    ABSTAIN_LINE,
+    AskResult,
+    NumberedTarget,
+    citation_targets,
+    render_ask_result,
+)
 from lode.citations_read import resolve_citations
 from lode.config import Settings, lance_dir
 from lode.storage import init_db
 from lode.tui.services.capture import save_capture
 from lode.tui.services.reconcile import Conflict
 from lode.versions import SaveResult
+
+__all__ = [
+    "ABSTAIN_LINE",
+    "STAGE_GATE",
+    "STAGE_RETRIEVING",
+    "STAGE_SYNTHESIZING",
+    "AskResult",
+    "NumberedTarget",
+    "citation_targets",
+    "render_ask_result",
+    "run_ask",
+    "save_ask_answer_as_note",
+]
 
 #: Pipeline stage names, in the order :func:`run_ask` reaches them -- passed
 #: verbatim to an ``on_stage`` callback (lode-35nu.5). ``gate`` covers both
