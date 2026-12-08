@@ -21,9 +21,28 @@ themselves, not an AI suggestion): it becomes a tombstone too, so a future
 Haiku pass can't recreate the same item either -- once a human has an opinion
 about a given ``(target, kind, payload)`` (or ``(from_id, to_id)``), one row
 stays authoritative.
+
+Because it owns the tombstone, this module also owns the read-side "linked
+external" predicate that excludes it (:data:`LINKED_EXTERNAL_SQL`).
 """
 
 import sqlite3
+
+#: The one "is this external linked" predicate (lode-a76oa, lode-xtyl5). A SQL
+#: fragment over ``externals e``: linked = an Ask-time external (edgeless by
+#: design, ``docs/externals.md``) or one with an edge that is not a suppression
+#: tombstone -- a link the user deleted no longer links. An edge from a
+#: soft-deleted note still counts, since soft delete is recoverable. The
+#: commonest unlinked external is the web leftover ``drawdown._repoint_edges``
+#: strands when it moves its user edges to another id (``backfill.repoint_edges``
+#: or a followed redirect in ``drawdown._refresh_web``). ``IS``, not ``=``:
+#: discovered_via is NULL on most rows, and ``NOT (NULL OR FALSE)`` is NULL,
+#: which would silently drop zero-edge rows from a ``NOT`` count.
+LINKED_EXTERNAL_SQL = (
+    "(e.discovered_via IS 'ask' OR EXISTS (SELECT 1 FROM edges ed "
+    "WHERE ed.to_id = e.external_id "
+    "AND NOT (ed.source = 'user' AND ed.status = 'orphaned')))"
+)
 
 
 def delete_annotation(conn: sqlite3.Connection, annotation_id: int) -> None:

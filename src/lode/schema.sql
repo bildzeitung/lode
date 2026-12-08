@@ -68,9 +68,10 @@ CREATE INDEX IF NOT EXISTS idx_versions_parent ON versions (parent_version_id);
 -- NULL means the existing draw-down origin (paste-triggered or backfill), the
 -- same NULL-means-default convention as annotations.provider above -- no
 -- backfill needed, every pre-existing row is implicitly draw-down. Written
--- and displayed (Browse can filter, docs/externals.md), never branched on by
--- retrieval or egress logic -- hence no CHECK; it is provenance, not a
--- behavior switch.
+-- and displayed (Browse can filter, docs/externals.md). Never branched on by
+-- retrieval; lode.curation.LINKED_EXTERNAL_SQL counts an edgeless 'ask'
+-- external as linked (lode-xtyl5). The tools.py first-write guard relies on
+-- NULL meaning draw-down. No CHECK.
 CREATE TABLE IF NOT EXISTS externals (
     external_id      TEXT PRIMARY KEY,
     source_type      TEXT NOT NULL,

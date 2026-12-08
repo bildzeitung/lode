@@ -6872,6 +6872,11 @@ def _seed_external_snapshot_120s_old(db_path: Path) -> None:
                 "UPDATE externals SET head_snapshot_id = 'snap-1' "
                 "WHERE external_id = 'ext-1'"
             )
+            # refresh_stale skips unlinked non-Ask externals (lode-xtyl5).
+            conn.execute(
+                "INSERT INTO edges (from_id, to_id, source, status) "
+                "VALUES ('note-1', 'ext-1', 'user', 'fresh')"
+            )
             conn.execute(
                 "INSERT INTO jobs (type, target_version, status, next_attempt_at) "
                 "VALUES ('embed', 'snap-1', 'done', ?)",

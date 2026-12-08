@@ -105,6 +105,7 @@ from datetime import UTC, datetime, timedelta
 
 from lode import jobs
 from lode.config import Settings
+from lode.curation import LINKED_EXTERNAL_SQL
 from lode.enrich import ENRICH_PROMPT_VER
 from lode.lexical import LexicalCacheBackend
 from lode.llm_provider import provider_identity
@@ -532,6 +533,12 @@ def _refresh_stale_step(
     revisit — nothing here prevents a *user* from re-pasting the URL to force
     a fresh draw-down.
 
+    **Unlinked exclusion (lode-xtyl5):** only an external linked per
+    :data:`lode.curation.LINKED_EXTERNAL_SQL` is refreshed. Refreshing an
+    unlinked one (a backfill or redirect leftover with an ``ok`` head, or one
+    whose only link the user deleted) would re-fetch a source nothing cites,
+    every TTL, forever.
+
     **Idempotency:** the ``NOT EXISTS`` guard skips any external with a
     ``pending``/``running``/``failed`` ``refresh`` job already in flight (a
     ``failed`` job is in backoff, not gone — mirroring :func:`_enrich_gap_step`'s
@@ -559,6 +566,7 @@ def _refresh_stale_step(
         WHERE e.head_snapshot_id IS NOT NULL
           AND s.status != 'tombstone'
           AND s.fetched_at <= ?
+          AND {LINKED_EXTERNAL_SQL}
           AND NOT EXISTS (
               SELECT 1 FROM jobs j
               WHERE j.type = 'refresh'
