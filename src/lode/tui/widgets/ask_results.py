@@ -19,7 +19,7 @@ from rich.text import Text
 from textual.binding import Binding
 from textual.containers import VerticalScroll
 
-from lode.ask_render import NumberedTarget, ProseSegment, RenderedAsk
+from lode.ask_render import FootnoteBlock, ProseSegment, RenderedAsk
 from lode.tui.widgets.lode_static import LodeStatic
 
 _MARKER_STYLE = "bold"
@@ -56,22 +56,18 @@ class AskResults(VerticalScroll):
         self._rendered: RenderedAsk | None = None
         self._prose: LodeStatic | None = None
         self._footnotes: dict[int, LodeStatic] = {}
-        self._selected: int | None = None
+        self._navigable: tuple[FootnoteBlock, ...] = ()
+        self._selected: FootnoteBlock | None = None
 
     @property
-    def selected(self) -> NumberedTarget | None:
-        """The selected citation, or ``None`` when nothing is navigable."""
-        if self._rendered is None or self._selected is None:
-            return None
-        for block in self._rendered.footnotes:
-            if block.n == self._selected:
-                return NumberedTarget(block.n, block.target_id, block.navigable)
-        return None
+    def selected(self) -> FootnoteBlock | None:
+        """The selected citation's footnote, or ``None`` when nothing is navigable."""
+        return self._selected
 
     def show_message(self, text: str) -> None:
         """Replace the contents with one plain message (placeholder, spinner frame)."""
         self.plain_text = text
-        if self._message is not None and self._rendered is None:
+        if self._message is not None:
             self._message.update(text)
             return
         self._reset()
@@ -93,7 +89,8 @@ class AskResults(VerticalScroll):
             widgets.append(footnote)
         if rendered.trailer:
             widgets.append(LodeStatic(rendered.trailer, classes="ask-trailer"))
-        self._selected = next((b.n for b in rendered.footnotes if b.navigable), None)
+        self._navigable = tuple(b for b in rendered.footnotes if b.navigable)
+        self._selected = self._navigable[0] if self._navigable else None
         self._restyle()
         self.mount(*widgets)
 
@@ -102,13 +99,12 @@ class AskResults(VerticalScroll):
 
         Returns False, changing nothing, when there is no selection to move.
         """
-        if self._rendered is None or self._selected is None:
+        if self._selected is None:
             return False
-        navigable = [b.n for b in self._rendered.footnotes if b.navigable]
-        idx = (navigable.index(self._selected) + delta) % len(navigable)
-        self._selected = navigable[idx]
+        idx = (self._navigable.index(self._selected) + delta) % len(self._navigable)
+        self._selected = self._navigable[idx]
         self._restyle()
-        footnote = self._footnotes[self._selected]
+        footnote = self._footnotes[self._selected.n]
         self.call_after_refresh(self.scroll_to_widget, footnote)
         return True
 
@@ -126,23 +122,26 @@ class AskResults(VerticalScroll):
         self._rendered = None
         self._prose = None
         self._footnotes = {}
+        self._navigable = ()
         self._selected = None
 
     def _restyle(self) -> None:
+        selected_n = self._selected.n if self._selected is not None else None
         for n, footnote in self._footnotes.items():
-            footnote.set_class(n == self._selected, "-selected")
+            footnote.set_class(n == selected_n, "-selected")
         if self._prose is not None and self._rendered is not None:
-            self._prose.update(self._prose_text(self._rendered.prose))
+            self._prose.update(_prose_text(self._rendered.prose, selected_n))
 
-    def _prose_text(self, segments: tuple[ProseSegment, ...]) -> Text:
-        text = Text()
-        for segment in segments:
-            if segment.target_number is None:
-                text.append(segment.text)
-            else:
-                selected = segment.target_number == self._selected
-                text.append(
-                    segment.text,
-                    style=_SELECTED_MARKER_STYLE if selected else _MARKER_STYLE,
-                )
-        return text
+
+def _prose_text(segments: tuple[ProseSegment, ...], selected_n: int | None) -> Text:
+    text = Text()
+    for segment in segments:
+        if segment.target_number is None:
+            text.append(segment.text)
+        else:
+            selected = segment.target_number == selected_n
+            text.append(
+                segment.text,
+                style=_SELECTED_MARKER_STYLE if selected else _MARKER_STYLE,
+            )
+    return text

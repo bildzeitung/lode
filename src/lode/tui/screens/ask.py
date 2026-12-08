@@ -142,13 +142,10 @@ class AskScreen(Screen[None]):
         # answer: it resolves the selected target's identity on open and gates
         # save-as-note. What is navigable, and the selection, live in the
         # results widget's ``RenderedAsk`` footnotes.
+        # Save-as-note (lode-35nu.11.4) reads the widget's ``plain_text`` rather
+        # than re-rendering, so the confirm-preview and the saved body are
+        # byte-for-byte the text on screen, without the selection styling.
         self._result: AskResult | None = None
-        # The last rendered answer text (lode-35nu.11.4) -- the plain text of
-        # ``RESULTS_ID``, without the selection styling. Kept alongside
-        # ``_result`` rather than re-rendered on demand so the confirm-preview
-        # and the note body that gets saved are byte-for-byte the same text the
-        # user just looked at, not a fresh render that could in principle drift.
-        self._rendered_text = _PLACEHOLDER
 
     def compose(self) -> ComposeResult:
         yield Header()
@@ -305,10 +302,8 @@ class AskScreen(Screen[None]):
         results = self.query_one(f"#{RESULTS_ID}", AskResults)
         self._result = result
         if rendered is None:
-            self._rendered_text = _PLACEHOLDER
             results.show_message(_PLACEHOLDER)
             return
-        self._rendered_text = rendered.text
         results.show_answer(rendered)
         if results.selected is not None:
             results.focus()
@@ -366,8 +361,11 @@ class AskScreen(Screen[None]):
             self.notify("no answer to save yet", severity="warning")
             return
         self.app.push_screen(
-            SaveAsNoteConfirmScreen(self._rendered_text), self._on_save_as_note_confirm
+            SaveAsNoteConfirmScreen(self._answer_text()), self._on_save_as_note_confirm
         )
+
+    def _answer_text(self) -> str:
+        return self.query_one(f"#{RESULTS_ID}", AskResults).plain_text
 
     def _on_save_as_note_confirm(self, confirmed: bool | None) -> None:
         """Act on the confirm modal's answer: save-through-capture, or leave untouched.
@@ -391,7 +389,7 @@ class AskScreen(Screen[None]):
         result = save_ask_answer_as_note(
             self.app.db_path,
             source_note_id=self._note_id,
-            body=self._rendered_text,
+            body=self._answer_text(),
             settings=self.app.settings,
         )
         if isinstance(result, Conflict):
