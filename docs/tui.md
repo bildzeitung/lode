@@ -501,12 +501,14 @@ format, rendered by `lode.ask_render` (no `lode.tui` import):
 - One prose paragraph: the surviving claims in claim order joined by a space, each followed
   verbatim by its `[n]` markers (`...format.[2]`, `...mark.[1][3]`); gated claim text is never altered.
 - One number per distinct cited target (a note version or external snapshot), in first-cited order.
-  `citation_targets` is the same traversal filtered to navigable targets, so footnote `n` is always
-  citation `n`. A target with no resolvable identity keeps its number, shows `version <id>` /
-  `snapshot <id>` in place of the title, and is not navigable.
+  `citation_targets` is the same traversal filtered to navigable targets, each entry carrying its
+  footnote number, so the ask screen's citation status names footnote `n` as `[n]`. A target with
+  no resolvable identity keeps its number, shows `version <id>` / `snapshot <id>` in place of the
+  title, and is skipped by navigation.
 - After a blank line, `[n] <title> · <YYYY-MM-DD>` per footnote, the date being the LOCAL date of the
   stored UTC as-of (`date unknown` when absent), then one indented `»...«` context line per distinct
-  quoted span (`ask_context_chars`). Every snippet always renders, so displayed text equals saved text.
+  quoted span (`ask_context_chars`); one phrase cited at two places in the body is two spans. Every
+  snippet always renders, so displayed text equals saved text.
 - Withheld section and abstention line are unchanged.
 
 `render_ask_blocks` returns the same output as styleable segments (prose segments carrying each

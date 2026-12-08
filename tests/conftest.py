@@ -887,6 +887,29 @@ def set_console_width(
     return _set
 
 
+@pytest.fixture
+def pin_local_tz() -> Iterator[Callable[[str], None]]:
+    """Pin the process's local timezone (``time.tzset``, POSIX-only) for one test.
+
+    Restoring ``TZ`` alone (``monkeypatch.setenv``) is not enough: the C
+    runtime keeps the pinned zone until ``tzset`` runs again, so it would leak
+    into later tests on the same xdist worker. Teardown restores ``TZ`` and
+    re-runs ``tzset``, even when the test failed.
+    """
+    original = os.environ.get("TZ")
+
+    def _pin(tz: str) -> None:
+        os.environ["TZ"] = tz
+        time.tzset()
+
+    yield _pin
+    if original is None:
+        os.environ.pop("TZ", None)
+    else:
+        os.environ["TZ"] = original
+    time.tzset()
+
+
 #: Every module that must NOT be resident for an "is the SDK imported?" assertion
 #: to mean anything: the SDK itself, plus the two lode modules whose job is to stay
 #: cheap to import so a credential-free drain never pulls it in (lode-4q97).

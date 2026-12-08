@@ -55,6 +55,7 @@ from textual.screen import Screen
 from textual.timer import Timer
 from textual.widgets import Header, Input
 
+from lode.ask_render import NumberedTarget
 from lode.tui.screens.save_as_note_confirm import SaveAsNoteConfirmScreen
 from lode.tui.screens.snapshot_viewer import SnapshotViewerScreen
 from lode.tui.screens.version_view import VersionViewScreen
@@ -167,10 +168,9 @@ class AskScreen(Screen[None]):
             Input(id=QUESTION_ID, placeholder=_PLACEHOLDER),
             VerticalScroll(
                 # LodeStatic defaults markup=False: render_ask_result emits
-                # literal bracket groups ("[version <id>, as of <ts>]",
-                # "[withheld] ...") around verbatim user text, and a
-                # markup=True Static -- the stock default -- would silently
-                # eat them.
+                # literal bracket groups ("[1]", "[withheld] ...") around
+                # verbatim user text, and a markup=True Static -- the stock
+                # default -- would silently eat them.
                 LodeStatic(_PLACEHOLDER, id=RESULTS_ID),
                 id="ask-results-pane",
             ),
@@ -330,7 +330,7 @@ class AskScreen(Screen[None]):
         self._citation_idx = 0
         self._update_citation_status()
 
-    def _targets(self) -> list[str]:
+    def _targets(self) -> list[NumberedTarget]:
         """The current answer's navigable citation targets, in rendered order.
 
         Re-derived from :attr:`_result` on demand rather than cached beside
@@ -352,11 +352,9 @@ class AskScreen(Screen[None]):
         if not targets or self._result is None:
             status.update("")
             return
-        identity = self._result.identities[targets[self._citation_idx]]
-        status.update(
-            f"Citation {self._citation_idx + 1}/{len(targets)}: "
-            f"{identity.title}  (Ctrl+J to open)"
-        )
+        target = targets[self._citation_idx]
+        identity = self._result.identities[target.target_id]
+        status.update(f"Citation [{target.n}]: {identity.title}  (Ctrl+J to open)")
 
     def _step_citation(self, delta: int) -> None:
         """Move the focused-citation cursor by ``delta``, wrapping at both ends."""
@@ -389,7 +387,7 @@ class AskScreen(Screen[None]):
         if not targets or self._result is None:
             self.notify("no citation to open", severity="warning")
             return
-        target_id = targets[self._citation_idx]
+        target_id = targets[self._citation_idx].target_id
         identity = self._result.identities[target_id]
         if identity.note_id is not None:
             self.app.push_screen(VersionViewScreen(identity.note_id, target_id))

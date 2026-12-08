@@ -22,7 +22,6 @@ from lode.citations_read import CitationIdentity
 from lode.faithfulness import locate_span, normalize_whitespace
 
 if TYPE_CHECKING:
-    from lode.answer import Support
     from lode.cited_answer import CitedAnswer
 
 #: The honest failure mode's display line -- the abstention wording from
@@ -159,15 +158,15 @@ def numbered_targets(result: AskResult) -> list[NumberedTarget]:
     return targets
 
 
-def citation_targets(result: AskResult) -> list[str]:
-    """Distinct navigable citation ``target_id``s, in footnote-number order (lode-35nu.4).
+def citation_targets(result: AskResult) -> list[NumberedTarget]:
+    """Distinct navigable citation targets, in footnote-number order (lode-35nu.4).
 
     Keyed by ``target_id`` (a specific ``version_id``/``snapshot_id``), so two
     versions of one note are two entries and opening one shows the exact
-    version cited. Non-navigable targets are omitted; their footnote numbers
-    are skipped, not renumbered.
+    version cited. Non-navigable targets are omitted; each entry carries its
+    own footnote number ``n``, so a list position is never a footnote number.
     """
-    return [t.target_id for t in numbered_targets(result) if t.navigable]
+    return [t for t in numbered_targets(result) if t.navigable]
 
 
 def render_ask_blocks(result: AskResult, *, context_chars: int) -> RenderedAsk:
@@ -190,32 +189,30 @@ def render_ask_blocks(result: AskResult, *, context_chars: int) -> RenderedAsk:
                     marked.add(n)
                     prose.append(ProseSegment(f"[{n}]", n))
 
-        spans: dict[str, list[Support]] = {t.target_id: [] for t in targets}
+        # Deduplicated on the rendered line, not the span text: one phrase
+        # cited at two body offsets is two pieces of evidence.
+        context_lines: dict[str, dict[str, None]] = {t.target_id: {} for t in targets}
         for claim in answer.claims:
             for support in claim.support:
-                bucket = spans[support.target_id]
-                if all(s.quoted_span != support.quoted_span for s in bucket):
-                    bucket.append(support)
-        for target in targets:
-            lines = [_footnote_header(result, target)]
-            lines.extend(
-                "  "
-                + _render_context(
-                    result.bodies.get(target.target_id),
+                line = "  " + _render_context(
+                    result.bodies.get(support.target_id),
                     support.quoted_span,
                     context_chars,
                     hint=support.body_offset,
                 )
-                for support in spans[target.target_id]
+                context_lines[support.target_id].setdefault(line)
+        footnotes = [
+            FootnoteBlock(
+                n=target.n,
+                target_id=target.target_id,
+                navigable=target.navigable,
+                lines=(
+                    _footnote_header(result, target),
+                    *context_lines[target.target_id],
+                ),
             )
-            footnotes.append(
-                FootnoteBlock(
-                    n=target.n,
-                    target_id=target.target_id,
-                    navigable=target.navigable,
-                    lines=tuple(lines),
-                )
-            )
+            for target in targets
+        ]
 
     trailer: list[str] = []
     if answer.abstained:

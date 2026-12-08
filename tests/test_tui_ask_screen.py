@@ -18,7 +18,6 @@ escape-pop tests below drive it the real way instead: pressing ``ctrl+l``.
 
 import asyncio
 import threading
-import time
 from collections.abc import Callable, Iterable
 from pathlib import Path
 
@@ -206,10 +205,11 @@ def test_ctrl_a_is_not_bound_app_level_because_text_widgets_swallow_it() -> None
 
 
 def test_asking_a_question_renders_the_cited_claim_with_provenance(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    pin_local_tz: Callable[[str], None],
 ) -> None:
-    monkeypatch.setenv("TZ", "UTC")
-    time.tzset()
+    pin_local_tz("UTC")
     db_path = tmp_path / "lode.db"
     app = LodeApp(db_path=db_path)
 
@@ -570,6 +570,11 @@ def test_down_then_up_steps_the_citation_status_line_and_wraps(
                     text="claim one",
                     support=[Support(version_id="v1", quoted_span="a")],
                 ),
+                # Unresolvable: footnote [2], skipped by navigation.
+                Claim(
+                    text="claim mid",
+                    support=[Support(version_id="vx", quoted_span="x")],
+                ),
                 Claim(
                     text="claim two",
                     support=[Support(version_id="v2", quoted_span="b")],
@@ -606,9 +611,10 @@ def test_down_then_up_steps_the_citation_status_line_and_wraps(
 
     first, second, third = asyncio.run(_drive())
 
-    assert "1/2" in first and "Note One" in first
-    assert "2/2" in second and "Note Two" in second
-    assert "1/2" in third and "Note One" in third
+    assert "Citation [1]: Note One" in first
+    # The status names the footnote number, not the list position (2).
+    assert "Citation [3]: Note Two" in second
+    assert "Citation [1]: Note One" in third
 
 
 def test_down_still_scrolls_the_answer_pane_when_the_pane_has_focus(

@@ -11,7 +11,7 @@ offline) rather than re-implementing retrieval, and to resolve each surviving
 citation's as-of timestamp from the store.
 """
 
-import time
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -46,10 +46,9 @@ def test_render_ask_result_abstains_with_the_honest_line() -> None:
 
 
 def test_render_ask_result_footnotes_a_cited_claim_with_local_date(
-    monkeypatch: pytest.MonkeyPatch,
+    pin_local_tz: Callable[[str], None],
 ) -> None:
-    monkeypatch.setenv("TZ", "UTC")
-    time.tzset()
+    pin_local_tz("UTC")
     answer = CitedAnswer(
         claims=(
             Claim(
@@ -77,7 +76,7 @@ def test_render_ask_result_footnotes_a_cited_claim_with_local_date(
 
 
 def test_footnote_date_is_the_local_date_across_a_utc_day_boundary(
-    monkeypatch: pytest.MonkeyPatch,
+    pin_local_tz: Callable[[str], None],
 ) -> None:
     answer = CitedAnswer(
         claims=(Claim(text="c", support=[Support(version_id="v1", quoted_span="x")]),),
@@ -88,14 +87,10 @@ def test_footnote_date_is_the_local_date_across_a_utc_day_boundary(
         as_of={"v1": "2026-06-18T02:30:00.000Z"},
         identities={"v1": CitationIdentity(note_id="n1", title="T", is_head=True)},
     )
-    monkeypatch.setenv("TZ", "America/Los_Angeles")
-    time.tzset()
+    pin_local_tz("America/Los_Angeles")
     assert "[1] T · 2026-06-17" in render_ask_result(result, context_chars=80)
-    monkeypatch.setenv("TZ", "Pacific/Auckland")
-    time.tzset()
+    pin_local_tz("Pacific/Auckland")
     assert "[1] T · 2026-06-18" in render_ask_result(result, context_chars=80)
-    monkeypatch.undo()
-    time.tzset()
 
 
 def test_render_ask_result_snapshot_citation_with_unresolved_identity() -> None:
@@ -196,7 +191,12 @@ def test_footnote_numbers_match_citation_targets_with_interleaved_unresolvable()
         (4, "s1", True),
         (5, "v3", True),
     ]
-    assert citation_targets(result) == ["v1", "v2", "s1", "v3"]
+    assert [(t.n, t.target_id) for t in citation_targets(result)] == [
+        (1, "v1"),
+        (3, "v2"),
+        (4, "s1"),
+        (5, "v3"),
+    ]
 
     rendered = render_ask_result(result, context_chars=80)
     assert "five[5]" in rendered
@@ -354,6 +354,32 @@ def test_render_ask_result_uses_body_offset_to_pick_the_right_occurrence() -> No
     assert "delta" in rendered
     assert "alpha" not in rendered
     assert "beta" not in rendered
+
+
+def test_one_phrase_cited_at_two_offsets_renders_both_context_lines() -> None:
+    body = "alpha OAuth beta " + ("x" * 100) + " gamma OAuth delta"
+    first_offset = body.index("OAuth")
+    second_offset = body.index("OAuth", first_offset + 1)
+    answer = CitedAnswer(
+        claims=(
+            Claim(
+                text="one",
+                support=[
+                    Support(version_id="v1", quoted_span="OAuth", body_offset=offset)
+                    for offset in (first_offset, second_offset, first_offset)
+                ],
+            ),
+        ),
+        withheld_citations=(),
+    )
+    identities = {"v1": CitationIdentity(note_id="n1", title="title", is_head=True)}
+    result = AskResult(answer=answer, identities=identities, bodies={"v1": body})
+
+    rendered = render_ask_result(result, context_chars=10)
+
+    assert rendered.count("»OAuth«") == 2
+    assert "alpha »OAuth« beta" in rendered
+    assert "gamma »OAuth« delta" in rendered
 
 
 def test_render_ask_result_without_a_body_renders_the_bare_span() -> None:
@@ -608,7 +634,7 @@ def test_citation_targets_lists_distinct_targets_in_first_cited_order() -> None:
     }
     result = AskResult(answer=answer, identities=identities)
 
-    assert citation_targets(result) == ["v2", "v1"]
+    assert [t.target_id for t in citation_targets(result)] == ["v2", "v1"]
 
 
 def test_citation_targets_excludes_a_target_with_no_resolved_identity() -> None:
@@ -652,7 +678,7 @@ def test_citation_targets_follow_first_cited_order_not_note_grouping() -> None:
     }
     result = AskResult(answer=answer, identities=identities)
 
-    assert citation_targets(result) == ["v1", "v2", "v3"]
+    assert [t.target_id for t in citation_targets(result)] == ["v1", "v2", "v3"]
 
 
 def test_citation_targets_excludes_an_identity_with_neither_note_nor_external() -> None:
