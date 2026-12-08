@@ -525,6 +525,13 @@ focus moves to the widget; Tab returns to the question field and PageUp/PageDown
 The old one-line "Citation [n]" status is gone, since the highlight is the affordance. Save-as-note
 saves `RenderedAsk.text`, the unstyled text.
 
+The question `Input` is disabled from submit until the answer, abstention or error renders, then
+re-enabled (maintainer decision, 2026-12-08). Without that, a follow-up typed while an answer is in
+flight lost focus to the results widget when the answer landed, so the rest of the typing went to
+the pane and an Enter opened a citation instead of submitting. Focus is cleared on submit so the
+disabled field's focus does not fall through to the pane; on render it goes to the results widget
+when a citation is navigable, otherwise back to the `Input`.
+
 ## Ask worker: any failure is a toast, never an app exit (`lode-bwbo`)
 
 `AskScreen._ask` runs in a Textual thread worker, and an uncaught worker exception takes the whole

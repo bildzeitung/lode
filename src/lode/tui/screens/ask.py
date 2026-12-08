@@ -178,6 +178,13 @@ class AskScreen(Screen[None]):
         # them now rather than leaving Enter/Ctrl+J briefly reachable against
         # a stale target while the spinner runs.
         self._result = None
+        # Disabled until the answer, abstention, or error renders (see
+        # ``_finish``): otherwise a follow-up typed while the answer is in
+        # flight loses focus to the results pane when it lands, and the rest of
+        # the typing, including Enter, goes to the pane. Focus is cleared so the
+        # disabled field's focus does not fall through to the pane meanwhile.
+        event.input.disabled = True
+        self.set_focus(None)
         self._ask(question, self._ask_generation)
 
     @work(thread=True, exclusive=True)
@@ -290,9 +297,10 @@ class AskScreen(Screen[None]):
         Dropped (spinner left running for whichever worker *is* current) if
         a newer question has since superseded this one -- the late-write
         guard. ``rendered`` and ``result`` are ``None`` on the error path
-        (placeholder, nothing to navigate). Focus moves to the results widget
-        only when the answer has something to select, so an abstention leaves
-        the question field ready for the next question.
+        (placeholder, nothing to navigate). The question field is re-enabled
+        here, the one place every outcome passes through. Focus moves to the
+        results widget only when the answer has something to select; otherwise
+        it returns to the question field, ready for the next question.
         """
         if self._is_stale(generation):
             return
@@ -300,13 +308,17 @@ class AskScreen(Screen[None]):
             self._spinner_timer.stop()
             self._spinner_timer = None
         results = self.query_one(f"#{RESULTS_ID}", AskResults)
+        question_input = self.query_one(f"#{QUESTION_ID}", Input)
+        question_input.disabled = False
         self._result = result
         if rendered is None:
             results.show_message(_PLACEHOLDER)
-            return
-        results.show_answer(rendered)
+        else:
+            results.show_answer(rendered)
         if results.selected is not None:
             results.focus()
+        else:
+            question_input.focus()
 
     def action_focus_prev_citation(self) -> None:
         """Up: select the previous navigable citation, wrapping."""

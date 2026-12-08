@@ -451,6 +451,10 @@ def test_a_superseded_asks_late_write_never_overwrites_the_newer_answer(
             await pilot.press("enter")
             await pilot.pause()
 
+            # The field is disabled in flight; re-enable it to exercise the
+            # generation guard, which stays the backstop for a superseded ask.
+            question_input.disabled = False
+            question_input.focus()
             question_input.value = "second (fast)"
             await pilot.press("enter")
             # Not ``app.workers.wait_for_complete()`` -- the STALE first
@@ -1040,6 +1044,114 @@ def test_a_new_question_clears_the_previous_answers_selection(
 
     assert cleared is None
     assert repopulated == 1
+
+
+def test_question_input_is_disabled_in_flight_and_typing_never_reaches_the_results(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    app = LodeApp(db_path=tmp_path / "lode.db")
+    release = threading.Event()
+
+    def _stub_run_ask(db_path, question, **kwargs):
+        release.wait(timeout=5)
+        return _TWO_NAVIGABLE
+
+    monkeypatch.setattr("lode.tui.screens.ask.run_ask", _stub_run_ask)
+
+    async def _drive() -> tuple[bool, bool, bool, bool, bool, str]:
+        async with app.run_test() as pilot:
+            app.push_screen("ask")
+            await pilot.pause()
+            screen = app.screen
+            question_input = screen.query_one(f"#{QUESTION_ID}", Input)
+            question_input.value = "which notes?"
+            await pilot.press("enter")
+            await pilot.pause()
+            disabled_in_flight = question_input.disabled
+            depth = len(app.screen_stack)
+            # Typing and Enter during the window go nowhere.
+            await pilot.press("x", "y", "enter")
+            await pilot.pause()
+            unchanged = len(app.screen_stack) == depth
+            focus_on_results = screen.focused is screen.query_one(f"#{RESULTS_ID}")
+            release.set()
+            await app.workers.wait_for_complete()
+            await pilot.pause()
+            return (
+                disabled_in_flight,
+                question_input.disabled,
+                unchanged,
+                focus_on_results,
+                screen.focused is screen.query_one(f"#{RESULTS_ID}"),
+                question_input.value,
+            )
+
+    in_flight, after, unchanged, results_focused_in_flight, results_focused, value = (
+        asyncio.run(_drive())
+    )
+
+    assert in_flight
+    assert not after
+    assert unchanged  # Enter opened no citation
+    assert not results_focused_in_flight
+    assert results_focused
+    assert value == "which notes?"
+
+
+def test_question_input_is_reenabled_and_focused_after_an_abstention(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    app = LodeApp(db_path=tmp_path / "lode.db")
+    monkeypatch.setattr(
+        "lode.tui.screens.ask.run_ask",
+        lambda db_path, question, **kwargs: AskResult(
+            answer=CitedAnswer(claims=(), withheld_citations=())
+        ),
+    )
+
+    async def _drive() -> tuple[bool, bool]:
+        async with app.run_test() as pilot:
+            app.push_screen("ask")
+            await pilot.pause()
+            screen = app.screen
+            question_input = screen.query_one(f"#{QUESTION_ID}", Input)
+            question_input.value = "unanswerable?"
+            await pilot.press("enter")
+            await app.workers.wait_for_complete()
+            await pilot.pause()
+            return question_input.disabled, screen.focused is question_input
+
+    disabled, focused = asyncio.run(_drive())
+
+    assert not disabled
+    assert focused
+
+
+def test_question_input_is_reenabled_and_focused_after_an_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    app = LodeApp(db_path=tmp_path / "lode.db")
+    monkeypatch.setattr(
+        "lode.tui.screens.ask.run_ask",
+        _raising(LLMProviderError("boom", provider="anthropic")),
+    )
+
+    async def _drive() -> tuple[bool, bool]:
+        async with app.run_test() as pilot:
+            app.push_screen("ask")
+            await pilot.pause()
+            screen = app.screen
+            question_input = screen.query_one(f"#{QUESTION_ID}", Input)
+            question_input.value = "anything?"
+            await pilot.press("enter")
+            await app.workers.wait_for_complete()
+            await pilot.pause()
+            return question_input.disabled, screen.focused is question_input
+
+    disabled, focused = asyncio.run(_drive())
+
+    assert not disabled
+    assert focused
 
 
 # ---------------------------------------------------------------------------
