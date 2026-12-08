@@ -274,7 +274,9 @@ out of this ticket's "staleness detection + scheduling only, no second fetch pat
 **The policy: ride the reconciliation scan.** `lode.reconcile`'s `refresh_stale` step (`lode-w0h.6`)
 runs alongside `embed_gap`/`enrich_gap` — at worker startup and every `--loop`/`--wait` poll tick
 (`docs/storage.md` "Reconciliation scan on startup + periodically"). Each pass: find every external
-whose current head snapshot is non-tombstone and older than `refresh_ttl_s`
+whose current head snapshot is non-tombstone and older than `refresh_ttl_s`, and which is
+either linked (some edge points at it) or Ask-time (`discovered_via='ask'`) — an unlinked
+backfill leftover is never refreshed (`lode-xtyl5`) —
 ([configuration.md](configuration.md), default 1h) with no `refresh` job already
 `pending`/`running`, and enqueue one via the same `lode.jobs.enqueue_derive_jobs` path every other
 step uses (`ON CONFLICT DO NOTHING` against `idx_jobs_live` — idempotent, safe to run any time or

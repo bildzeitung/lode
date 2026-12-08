@@ -532,6 +532,12 @@ def _refresh_stale_step(
     revisit — nothing here prevents a *user* from re-pasting the URL to force
     a fresh draw-down.
 
+    **Unlinked exclusion (lode-xtyl5):** an external no edge points at is
+    skipped unless it is an Ask-time external (``discovered_via='ask'``,
+    edgeless by design, ``docs/externals.md``). The stranded case is the web
+    leftover ``backfill.repoint_edges`` leaves behind with an ``ok`` head:
+    refreshing it would re-fetch a source nothing cites, every TTL, forever.
+
     **Idempotency:** the ``NOT EXISTS`` guard skips any external with a
     ``pending``/``running``/``failed`` ``refresh`` job already in flight (a
     ``failed`` job is in backoff, not gone — mirroring :func:`_enrich_gap_step`'s
@@ -559,6 +565,10 @@ def _refresh_stale_step(
         WHERE e.head_snapshot_id IS NOT NULL
           AND s.status != 'tombstone'
           AND s.fetched_at <= ?
+          AND (
+              e.discovered_via = 'ask'
+              OR EXISTS (SELECT 1 FROM edges ed WHERE ed.to_id = e.external_id)
+          )
           AND NOT EXISTS (
               SELECT 1 FROM jobs j
               WHERE j.type = 'refresh'
