@@ -54,8 +54,8 @@ import pytest
 from conftest import claims_response
 from typer.testing import CliRunner
 
-from lode import cli
 from lode.answer import Claim, Support
+from lode.ask_render import ABSTAIN_LINE
 from lode.cli import app
 from lode.config import Settings, load_settings
 from lode.enrich import EnrichmentResult
@@ -285,9 +285,9 @@ def test_gate1_add_ask_yields_cited_claim_with_verbatim_span(
 
     # Step 5: the claim survived the faithfulness gate and was rendered.
     output = ask_result.stdout
-    assert cli._ABSTAIN_LINE not in output, "expected a cited claim, not abstention"
+    assert ABSTAIN_LINE not in output, "expected a cited claim, not abstention"
     assert _QUOTED_SPAN in output, f"quoted_span not in ask output: {output!r}"
-    assert "version_id" in output, "expected a version_id citation in ask output"
+    assert "[1]" in output, "expected a footnoted citation in ask output"
 
     # The quoted_span is verbatim in the note body (the same check the gate ran).
     assert span_occurs(_QUOTED_SPAN, _NOTE_BODY), (
@@ -343,7 +343,7 @@ def test_gate2_out_of_corpus_question_abstains(
         app, ["ask", _OUT_OF_CORPUS_QUESTION, "--db", str(db_path)]
     )
     assert ask_result.exit_code == 0, ask_result.output
-    assert cli._ABSTAIN_LINE in ask_result.stdout, (
+    assert ABSTAIN_LINE in ask_result.stdout, (
         f"expected abstention for out-of-corpus question; got: {ask_result.stdout!r}"
     )
 
@@ -474,7 +474,7 @@ def test_gate4_fts_findable_before_lode_work(
 
     # Step 4: the claim survived — the note was found via FTS before any work ran.
     output = ask_result.stdout
-    assert cli._ABSTAIN_LINE not in output, (
+    assert ABSTAIN_LINE not in output, (
         f"expected cited claim via FTS, but got abstention — "
         f"FTS5 was not indexed synchronously on save (lode-xyb regression).\n"
         f"output: {output!r}"

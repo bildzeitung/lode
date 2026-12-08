@@ -1,26 +1,16 @@
 """``lode ask`` -- retrieve, synthesize, gate, then cite an answer from your notes."""
 
-from typing import TYPE_CHECKING, Annotated
+from typing import Annotated
 
 import typer
 
 from lode import cli
+from lode.ask_render import AskResult, render_ask_result
 from lode.auth import AuthError
 from lode.citations_read import resolve_citations
 from lode.cli import _abort_on_provider_error, _DbOption, _open_db, app
 from lode.config import default_db_path, lance_dir
 from lode.llm_provider import LLMProviderError
-
-if TYPE_CHECKING:
-    from lode.answer import Support
-    from lode.cited_answer import CitedAnswer
-
-#: How an abstention reads at the terminal — the honest "no grounded answer"
-#: failure mode (``docs/retrieval.md`` the faithfulness gate's abstention path),
-#: printed when no claim survives the gate.
-_ABSTAIN_LINE = (
-    "No grounded answer: your notes don't support a cited claim for this question."
-)
 
 
 @app.command()
@@ -71,15 +61,14 @@ def ask(
         answer = cited_answer.ask(
             conn, question, context, think_harder=think_harder, settings=settings
         )
-        # Resolve each surviving citation's as-of provenance while conn is still
-        # open (docs/externals.md "Every AI claim from an external must cite
-        # 'as of fetched_at'") -- a note's is its version's write time, an
-        # external's its snapshot's fetch time
-        # (:func:`lode.citations_read.resolve_citations`, shared with the TUI's
-        # ask screen, lode-kuc7). Only the as_of half is used here; identities
-        # is discarded -- the terminal `ask` output doesn't render titles.
+        # Resolve each surviving citation's as-of provenance, identity and body
+        # while conn is still open (docs/externals.md "Every AI claim from an
+        # external must cite 'as of fetched_at'"); the same
+        # :func:`lode.citations_read.resolve_citations` pass the TUI's ask screen
+        # uses (lode-kuc7), rendered by the shared lode.ask_render.
         supports = [support for claim in answer.claims for support in claim.support]
-        as_of, _identities, _bodies = resolve_citations(conn, supports)
+        as_of, identities, bodies = resolve_citations(conn, supports)
+        result = AskResult(answer, as_of, identities, bodies)
     except (AuthError, LLMProviderError) as err:
         # `ask` is one-shot with no retry machinery, so every provider failure
         # ends the command -- both the credential case and any other
@@ -89,52 +78,4 @@ def ask(
         _abort_on_provider_error("ask", err)
     finally:
         conn.close()
-    for line in _format_cited_answer(answer, as_of):
-        typer.echo(line)
-
-
-def _format_cited_answer(
-    answer: CitedAnswer, as_of: dict[str, str | None]
-) -> list[str]:
-    """Render a gated answer for the terminal: cited claims, or an abstention.
-
-    Each surviving claim prints its text followed by one indented citation line per
-    support — its ``version_id`` / ``snapshot_id``, its resolved as-of provenance
-    (``as_of``, keyed by :attr:`Support.target_id` —
-    :func:`lode.citations_read.resolve_citations`), and the
-    verbatim span. ``docs/externals.md`` ("Every AI claim from an external must cite
-    'as of fetched_at'") is why this line is never omitted, note citation or
-    external. When the answer abstained (no claim survived the gate) the honest
-    abstention line is printed instead. Either way, any no_egress material is
-    surfaced as "present, withheld from cloud synthesis" so the user knows relevant
-    local content exists.
-    """
-    lines: list[str] = []
-    if answer.abstained:
-        lines.append(_ABSTAIN_LINE)
-    else:
-        for claim in answer.claims:
-            lines.append(claim.text)
-            lines.extend(
-                _format_citation(support, as_of.get(support.target_id))
-                for support in claim.support
-            )
-    for withheld in answer.withheld_citations:
-        lines.append(f"  withheld {withheld.target_id}: {withheld.note}")
-    return lines
-
-
-def _format_citation(support: Support, as_of: str | None) -> str:
-    """Render one support as an indented ``<id-kind> <id>, as of <ts>  "<span>"`` line.
-
-    ``as_of`` is ``None`` only for a target the store could not resolve
-    (practically unreachable — the faithfulness gate already verified the span
-    against the stored body — but rendered as ``"as of unknown"`` rather than
-    assumed away).
-    """
-    if support.version_id is not None:
-        target = f"version_id {support.version_id}"
-    else:
-        target = f"snapshot_id {support.snapshot_id}"
-    provenance = f"{target}, as of {as_of}" if as_of else f"{target}, as of unknown"
-    return f'  - {provenance}  "{support.quoted_span}"'
+    typer.echo(render_ask_result(result, context_chars=settings.ask_context_chars))

@@ -26,8 +26,7 @@ if TYPE_CHECKING:
 
 #: The honest failure mode's display line -- the abstention wording from
 #: ``docs/retrieval.md`` ("the system says 'your notes don't answer this'").
-#: ``lode ask`` still prints its own, differently worded ``_ABSTAIN_LINE``;
-#: whether it adopts this one is lode-sf7to.3's call.
+#: Shared by the TUI ask screen and ``lode ask``.
 ABSTAIN_LINE = "Your notes don't answer this."
 
 #: Wraps a citation's matched body text inside its surrounding-context
