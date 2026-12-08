@@ -72,8 +72,8 @@ class CitedAnswer:
 
     ``claims`` are the claims that passed the faithfulness gate, in order, each
     still carrying its ``support`` -- and because the gate verified every support's
-    span verbatim, that ``support`` *is* the claim's citations (the
-    version_id/snapshot_id + span the CLI renders). ``withheld_citations`` are the
+    span verbatim, that ``support`` *is* the claim's citations (the cited
+    targets + spans :mod:`lode.ask_render` footnotes). ``withheld_citations`` are the
     no_egress items surfaced as "present, withheld from cloud synthesis" rather than
     dropped, so the user knows relevant local material exists. The answer
     **abstains** exactly when no claim survived (:attr:`abstained`) -- the honest

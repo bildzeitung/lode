@@ -124,7 +124,7 @@ Passages are regenerable, so re-chunking with new values is a cheap local rebuil
 
 Runs the same read pipeline as `lode ask` ([retrieval.md](retrieval.md)) minus the cross-encoder rerank stage (skipped for latency; the seam stays wired for Q&A), off the UI thread so it never blocks capture.
 
-## TUI — ask screen citation rendering (lode-35nu.3)
+## Ask citation rendering — TUI and `lode ask` (lode-35nu.3)
 
 | Knob | Kind | Default | Notes |
 |---|---|---|---|

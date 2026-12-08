@@ -56,6 +56,7 @@ from lode.answer import Claim, Support
 from lode.ask_render import ABSTAIN_LINE, AskResult, render_ask_result
 from lode.auth import AuthError
 from lode.branding import TAGLINE
+from lode.citations_read import resolve_citations
 from lode.cited_answer import CitedAnswer
 from lode.cli import app
 from lode.config import Settings, load_settings
@@ -5222,8 +5223,6 @@ def _expected_ask_output(
     withheld: tuple[WithheldCitation, ...] = (),
 ) -> str:
     """The shared renderer's text for ``claims``, via ``ask``'s own resolve path."""
-    from lode.citations_read import resolve_citations
-
     conn = init_db(db_path)
     try:
         supports = [s for c in claims for s in c.support]
@@ -5235,6 +5234,11 @@ def _expected_ask_output(
         AskResult(answer, as_of, identities, bodies),
         context_chars=load_settings().ask_context_chars,
     )
+
+
+def _local_date_of(stamp: str) -> str:
+    """Local ``YYYY-MM-DD`` of a stored UTC stamp, without lode's own parser."""
+    return datetime.fromisoformat(stamp).astimezone().strftime("%Y-%m-%d")
 
 
 class _ConstantEmbedder:
@@ -5328,34 +5332,33 @@ def test_ask_retrieves_and_renders_a_cited_claim(
     # The model's claim cites v1 with a span verbatim in the body, and its payload
     # lies inside that span (extractive coupling), so it survives the faithfulness
     # gate and renders with its citation.
-    client = _mock_qa(
-        monkeypatch,
-        [
-            Claim(
-                text="use OAuth",
-                support=[Support(version_id="v1", quoted_span="use OAuth")],
-            )
-        ],
-    )
+    claims = [
+        Claim(
+            text="use OAuth",
+            support=[Support(version_id="v1", quoted_span="use OAuth")],
+        )
+    ]
+    client = _mock_qa(monkeypatch, claims)
+
+    conn = init_db(db_path)
+    try:
+        (created,) = conn.execute(
+            "SELECT created FROM versions WHERE version_id = 'v1'"
+        ).fetchone()
+    finally:
+        conn.close()
 
     result = runner.invoke(
         app, ["ask", "what did we decide about auth?", "--db", str(db_path)]
     )
 
     assert result.exit_code == 0
-    assert "use OAuth" in result.stdout
     # Output is exactly the shared renderer's text for the same answer, built
     # from the same resolve_citations + settings path the command uses.
-    expected = _expected_ask_output(
-        db_path,
-        [
-            Claim(
-                text="use OAuth",
-                support=[Support(version_id="v1", quoted_span="use OAuth")],
-            )
-        ],
-    )
-    assert result.stdout == expected + "\n"
+    assert result.stdout == _expected_ask_output(db_path, claims) + "\n"
+    # Independent of the renderer: the footnote carries the note's title and the
+    # local date of the cited version's write time.
+    assert f"[1] {body} · {_local_date_of(created)}" in result.stdout
     assert "use OAuth[1]" in result.stdout
     assert "»use OAuth«" in result.stdout
     # Retrieval actually fed the cited context to the Q&A send (v1's body reached it).
@@ -5383,42 +5386,32 @@ def test_ask_renders_as_of_fetched_at_for_a_cited_external(
             "web",
             "The ticket is open, waiting on review.",
         )
+        (fetched_at,) = conn.execute(
+            "SELECT fetched_at FROM snapshots WHERE snapshot_id = ?",
+            (ingested.snapshot_id,),
+        ).fetchone()
     finally:
         conn.close()
     _offline_embedder(monkeypatch)
     # The model's claim cites the snapshot with a span verbatim in its body, so it
     # survives the faithfulness gate and renders with its citation.
-    _mock_qa(
-        monkeypatch,
-        [
-            Claim(
-                text="ticket is open",
-                support=[
-                    Support(
-                        snapshot_id=ingested.snapshot_id, quoted_span="ticket is open"
-                    )
-                ],
-            )
-        ],
-    )
+    claims = [
+        Claim(
+            text="ticket is open",
+            support=[
+                Support(snapshot_id=ingested.snapshot_id, quoted_span="ticket is open")
+            ],
+        )
+    ]
+    _mock_qa(monkeypatch, claims)
 
     result = runner.invoke(app, ["ask", "is the ticket open?", "--db", str(db_path)])
 
     assert result.exit_code == 0
-    expected = _expected_ask_output(
-        db_path,
-        [
-            Claim(
-                text="ticket is open",
-                support=[
-                    Support(
-                        snapshot_id=ingested.snapshot_id, quoted_span="ticket is open"
-                    )
-                ],
-            )
-        ],
-    )
-    assert result.stdout == expected + "\n"
+    assert result.stdout == _expected_ask_output(db_path, claims) + "\n"
+    # Independent of the renderer: the footnote is dated by the snapshot's fetch.
+    assert f" · {_local_date_of(fetched_at)}\n" in result.stdout
+    assert "date unknown" not in result.stdout
     assert "ticket is open[1]" in result.stdout
 
 

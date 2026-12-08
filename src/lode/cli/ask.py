@@ -5,7 +5,6 @@ from typing import Annotated
 import typer
 
 from lode import cli
-from lode.ask_render import AskResult, render_ask_result
 from lode.auth import AuthError
 from lode.citations_read import resolve_citations
 from lode.cli import _abort_on_provider_error, _DbOption, _open_db, app
@@ -41,10 +40,12 @@ def ask(
     cloud synthesis" rather than silently dropped.
     """
     # Imported here, not at module scope: the retrieval/Q&A stack (cited_answer and
-    # the lode.retrieval it imports) is needed only by ask, and lode.cli imports this
-    # module to register the command -- so at module scope every command, the instant
-    # capture path (``add``) included, would pay for it at startup.
+    # the lode.retrieval it imports) and the answer renderer are needed only by ask,
+    # and lode.cli imports this module to register the command -- so at module scope
+    # every command, the instant capture path (``add``) included, would pay for them
+    # at startup.
     from lode import cited_answer
+    from lode.ask_render import AskResult, render_ask_result
     from lode.retrieval import _retrieve
 
     db_path = db or default_db_path()
@@ -68,7 +69,9 @@ def ask(
         # uses (lode-kuc7), rendered by the shared lode.ask_render.
         supports = [support for claim in answer.claims for support in claim.support]
         as_of, identities, bodies = resolve_citations(conn, supports)
-        result = AskResult(answer, as_of, identities, bodies)
+        result = AskResult(
+            answer=answer, as_of=as_of, identities=identities, bodies=bodies
+        )
     except (AuthError, LLMProviderError) as err:
         # `ask` is one-shot with no retry machinery, so every provider failure
         # ends the command -- both the credential case and any other
