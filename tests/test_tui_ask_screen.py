@@ -18,6 +18,7 @@ escape-pop tests below drive it the real way instead: pressing ``ctrl+l``.
 
 import asyncio
 import threading
+import time
 from collections.abc import Callable, Iterable
 from pathlib import Path
 
@@ -207,6 +208,8 @@ def test_ctrl_a_is_not_bound_app_level_because_text_widgets_swallow_it() -> None
 def test_asking_a_question_renders_the_cited_claim_with_provenance(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    monkeypatch.setenv("TZ", "UTC")
+    time.tzset()
     db_path = tmp_path / "lode.db"
     app = LodeApp(db_path=db_path)
 
@@ -243,8 +246,7 @@ def test_asking_a_question_renders_the_cited_claim_with_provenance(
 
     assert asked_with == ["what did we decide about auth?"]
     assert "We chose OAuth for service auth." in rendered
-    assert "version v1" in rendered
-    assert "as of 2026-06-18T00:00:00.000Z" in rendered
+    assert "[1] version v1 · 2026-06-18" in rendered
     assert '"use OAuth"' in rendered
     assert "[withheld] v9" in rendered
 
@@ -300,7 +302,8 @@ def test_citation_and_withheld_brackets_survive_the_actual_render(
 
     rendered = asyncio.run(_drive())
 
-    assert "[version v1, as of 2026-06-18T00:00:00.000Z]" in rendered
+    assert "service auth.[1]" in rendered
+    assert "[1] version v1 · " in rendered
     assert "[withheld] v9:" in rendered
 
 

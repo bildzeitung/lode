@@ -11,11 +11,13 @@ offline) rather than re-implementing retrieval, and to resolve each surviving
 citation's as-of timestamp from the store.
 """
 
+import time
 from pathlib import Path
 
 import pytest
 
 from lode.answer import Claim, Support
+from lode.ask_render import numbered_targets, render_ask_blocks
 from lode.citations_read import CitationIdentity
 from lode.cited_answer import CitedAnswer
 from lode.config import Settings
@@ -43,7 +45,11 @@ def test_render_ask_result_abstains_with_the_honest_line() -> None:
     assert render_ask_result(result, context_chars=80) == ABSTAIN_LINE
 
 
-def test_render_ask_result_shows_cited_claim_with_as_of_provenance() -> None:
+def test_render_ask_result_footnotes_a_cited_claim_with_local_date(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("TZ", "UTC")
+    time.tzset()
     answer = CitedAnswer(
         claims=(
             Claim(
@@ -53,17 +59,46 @@ def test_render_ask_result_shows_cited_claim_with_as_of_provenance() -> None:
         ),
         withheld_citations=(),
     )
-    result = AskResult(answer=answer, as_of={"v1": "2026-06-18T00:00:00.000Z"})
+    result = AskResult(
+        answer=answer,
+        as_of={"v1": "2026-06-18T00:00:00.000Z"},
+        identities={"v1": CitationIdentity(note_id="n1", title="Auth", is_head=True)},
+        bodies={"v1": "we use OAuth here"},
+    )
 
     rendered = render_ask_result(result, context_chars=80)
 
-    assert "We chose OAuth for service auth." in rendered
-    assert "version v1" in rendered
-    assert "as of 2026-06-18T00:00:00.000Z" in rendered
-    assert '"use OAuth"' in rendered
+    assert rendered == (
+        "We chose OAuth for service auth.[1]\n\n"
+        "[1] Auth · 2026-06-18\n"
+        "  we »use OAuth« here"
+    )
+    assert "v1" not in rendered
 
 
-def test_render_ask_result_shows_snapshot_citation_provenance() -> None:
+def test_footnote_date_is_the_local_date_across_a_utc_day_boundary(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    answer = CitedAnswer(
+        claims=(Claim(text="c", support=[Support(version_id="v1", quoted_span="x")]),),
+        withheld_citations=(),
+    )
+    result = AskResult(
+        answer=answer,
+        as_of={"v1": "2026-06-18T02:30:00.000Z"},
+        identities={"v1": CitationIdentity(note_id="n1", title="T", is_head=True)},
+    )
+    monkeypatch.setenv("TZ", "America/Los_Angeles")
+    time.tzset()
+    assert "[1] T · 2026-06-17" in render_ask_result(result, context_chars=80)
+    monkeypatch.setenv("TZ", "Pacific/Auckland")
+    time.tzset()
+    assert "[1] T · 2026-06-18" in render_ask_result(result, context_chars=80)
+    monkeypatch.undo()
+    time.tzset()
+
+
+def test_render_ask_result_snapshot_citation_with_unresolved_identity() -> None:
     answer = CitedAnswer(
         claims=(
             Claim(
@@ -73,27 +108,13 @@ def test_render_ask_result_shows_snapshot_citation_provenance() -> None:
         ),
         withheld_citations=(),
     )
-    result = AskResult(answer=answer, as_of={"s1": "2026-06-01T00:00:00.000Z"})
+    result = AskResult(answer=answer)
 
     rendered = render_ask_result(result, context_chars=80)
 
-    assert "snapshot s1" in rendered
-    assert "as of 2026-06-01T00:00:00.000Z" in rendered
-
-
-def test_render_ask_result_marks_a_citation_with_unresolved_provenance() -> None:
-    """Practically unreachable (the gate already verified the body exists), but handled."""
-    answer = CitedAnswer(
-        claims=(
-            Claim(
-                text="claim", support=[Support(version_id="missing", quoted_span="x")]
-            ),
-        ),
-        withheld_citations=(),
-    )
-    result = AskResult(answer=answer, as_of={})
-
-    assert "as of unknown" in render_ask_result(result, context_chars=80)
+    assert rendered.startswith("The ticket was open.[1]\n\n")
+    assert "[1] snapshot s1 · date unknown" in rendered
+    assert '  "status: open"' in rendered
 
 
 def test_render_ask_result_surfaces_withheld_markers_alongside_abstention() -> None:
@@ -110,54 +131,114 @@ def test_render_ask_result_surfaces_withheld_markers_alongside_abstention() -> N
     assert "withheld from cloud synthesis" in rendered.lower()
 
 
-def test_render_ask_result_groups_a_note_cited_by_multiple_claims_once(
+def test_render_ask_result_shares_a_marker_for_a_repeated_target(
     tmp_path: Path,
 ) -> None:
-    """lode-35nu.3's core acceptance line: a note cited by N claims renders
-    once, with its claims nested under it -- not once per claim."""
-    db_path = tmp_path / "lode.db"
-    conn = init_db(db_path)
-    try:
-        saved = save(conn, "n1", "We chose OAuth for service auth. It scales well.")
-    finally:
-        conn.close()
-
+    """A target cited by N claims gets one number, one footnote, and every
+    distinct quoted span listed under it."""
+    body = "We chose OAuth for service auth. It scales well."
     answer = CitedAnswer(
         claims=(
             Claim(
                 text="We chose OAuth.",
-                support=[Support(version_id=saved.version_id, quoted_span="OAuth")],
+                support=[Support(version_id="v1", quoted_span="OAuth")],
             ),
             Claim(
                 text="It scales well.",
                 support=[
-                    Support(version_id=saved.version_id, quoted_span="scales well")
+                    Support(version_id="v1", quoted_span="scales well"),
+                    Support(version_id="v1", quoted_span="OAuth"),
                 ],
             ),
         ),
         withheld_citations=(),
     )
-    identities = {
-        saved.version_id: CitationIdentity(
-            note_id="n1",
-            title="We chose OAuth for service auth.",
-            is_head=True,
-        )
-    }
-    bodies = {saved.version_id: "We chose OAuth for service auth. It scales well."}
-    result = AskResult(answer=answer, identities=identities, bodies=bodies)
+    identities = {"v1": CitationIdentity(note_id="n1", title="Auth", is_head=True)}
+    result = AskResult(answer=answer, identities=identities, bodies={"v1": body})
 
     rendered = render_ask_result(result, context_chars=80)
 
-    # The note's title (the group header) appears exactly once, as its own line.
-    header_lines = [
-        line
-        for line in rendered.splitlines()
-        if line == "We chose OAuth for service auth."
+    assert rendered.startswith("We chose OAuth.[1] It scales well.[1]\n\n[1] Auth")
+    assert rendered.count("[1] Auth") == 1
+    assert rendered.count("»OAuth«") == 1
+    assert rendered.count("»scales well«") == 1
+
+
+def test_footnote_numbers_match_citation_targets_with_interleaved_unresolvable() -> (
+    None
+):
+    """Footnote n is navigable citation n: numbering is first-cited order, an
+    unresolvable target keeps its number and is flagged non-navigable, and
+    versions of one note are not regrouped."""
+    answer = CitedAnswer(
+        claims=(
+            Claim(text="one", support=[Support(version_id="v1", quoted_span="a")]),
+            Claim(text="two", support=[Support(version_id="vx", quoted_span="b")]),
+            Claim(text="three", support=[Support(version_id="v2", quoted_span="c")]),
+            Claim(text="four", support=[Support(snapshot_id="s1", quoted_span="d")]),
+            Claim(text="five", support=[Support(version_id="v3", quoted_span="e")]),
+        ),
+        withheld_citations=(),
+    )
+    identities = {
+        "v1": CitationIdentity(note_id="n1", title="Note One", is_head=False),
+        "v2": CitationIdentity(note_id="n2", title="Note Two", is_head=True),
+        "s1": CitationIdentity(external_id="e1", title="Ext", is_head=True),
+        "v3": CitationIdentity(note_id="n1", title="Note One", is_head=True),
+    }
+    result = AskResult(answer=answer, identities=identities)
+
+    targets = numbered_targets(result)
+    assert [(t.n, t.target_id, t.navigable) for t in targets] == [
+        (1, "v1", True),
+        (2, "vx", False),
+        (3, "v2", True),
+        (4, "s1", True),
+        (5, "v3", True),
     ]
-    assert len(header_lines) == 1
-    assert "  We chose OAuth." in rendered
-    assert "  It scales well." in rendered
+    assert citation_targets(result) == ["v1", "v2", "s1", "v3"]
+
+    rendered = render_ask_result(result, context_chars=80)
+    assert "five[5]" in rendered
+    headers = [line for line in rendered.splitlines() if line.startswith("[")]
+    assert [h.split("]")[0] for h in headers] == [f"[{n}" for n in range(1, 6)]
+    assert "[2] version vx" in rendered
+
+
+def test_rendered_blocks_join_to_plain_text() -> None:
+    answer = CitedAnswer(
+        claims=(
+            Claim(text="one", support=[Support(version_id="v1", quoted_span="a")]),
+            Claim(
+                text="two",
+                support=[
+                    Support(version_id="v2", quoted_span="b"),
+                    Support(version_id="v1", quoted_span="c"),
+                ],
+            ),
+        ),
+        withheld_citations=(WithheldCitation(target_id="w1"),),
+    )
+    identities = {
+        "v1": CitationIdentity(note_id="n1", title="One", is_head=True),
+        "v2": CitationIdentity(note_id="n2", title="Two", is_head=True),
+    }
+    result = AskResult(answer=answer, identities=identities)
+
+    blocks = render_ask_blocks(result, context_chars=80)
+
+    assert blocks.text == render_ask_result(result, context_chars=80)
+    assert blocks.prose_text == "one[1] two[2][1]"
+    assert [s.target_number for s in blocks.prose if s.target_number] == [1, 2, 1]
+    assert [f.n for f in blocks.footnotes] == [1, 2]
+    assert blocks.trailer.startswith("Withheld from cloud synthesis")
+
+
+def test_ask_result_lives_outside_the_tui_package() -> None:
+    import lode.ask_render
+
+    assert AskResult is lode.ask_render.AskResult
+    assert not lode.ask_render.__file__.endswith("tui/services/ask.py")
 
 
 def test_render_ask_result_highlights_the_quoted_span_in_context(
@@ -275,9 +356,7 @@ def test_render_ask_result_uses_body_offset_to_pick_the_right_occurrence() -> No
     assert "beta" not in rendered
 
 
-def test_render_ask_result_falls_back_to_flat_rendering_when_unresolved() -> None:
-    """A citation whose target didn't resolve to an identity has no body to
-    pull context from -- it keeps the old flat, ungrouped rendering."""
+def test_render_ask_result_without_a_body_renders_the_bare_span() -> None:
     answer = CitedAnswer(
         claims=(
             Claim(
@@ -555,15 +634,9 @@ def test_citation_targets_empty_for_an_abstained_answer() -> None:
     assert citation_targets(result) == []
 
 
-def test_citation_targets_walks_groups_contiguously_like_the_rendered_answer() -> None:
-    """Navigation order must be the RENDERED order, not a flat first-cited walk.
-
-    ``n1`` is cited by claims 0 and 2 with an ``n2`` claim in between, so
-    ``_render_claims`` emits one contiguous ``n1`` block (v1 then v3) followed
-    by ``n2``'s. A flat first-cited walk would yield ``v1, v2, v3`` -- the
-    status line's "Citation n/m" would then disagree with what the reader is
-    looking at.
-    """
+def test_citation_targets_follow_first_cited_order_not_note_grouping() -> None:
+    """Two versions of one note are separate footnotes numbered where first
+    cited -- no regrouping by note."""
     answer = CitedAnswer(
         claims=(
             Claim(text="one", support=[Support(version_id="v1", quoted_span="a")]),
@@ -573,21 +646,20 @@ def test_citation_targets_walks_groups_contiguously_like_the_rendered_answer() -
         withheld_citations=(),
     )
     identities = {
-        # v1 and v3 are two different versions of the SAME note.
         "v1": CitationIdentity(note_id="n1", title="Note One", is_head=False),
         "v2": CitationIdentity(note_id="n2", title="Note Two", is_head=True),
         "v3": CitationIdentity(note_id="n1", title="Note One", is_head=True),
     }
     result = AskResult(answer=answer, identities=identities)
 
-    assert citation_targets(result) == ["v1", "v3", "v2"]
+    assert citation_targets(result) == ["v1", "v2", "v3"]
 
 
 def test_citation_targets_excludes_an_identity_with_neither_note_nor_external() -> None:
     """The "exactly one of note_id/external_id" invariant violated.
 
-    ``_render_claims`` drops such a citation into its ungrouped flat fallback
-    (nothing to open); ``citation_targets`` must agree, or ``Ctrl+J`` would
+    Such a citation keeps a footnote number but has nothing to open;
+    ``citation_targets`` must agree, or ``Ctrl+J`` would
     push a ``SnapshotViewerScreen`` at a target that is not an external
     snapshot at all.
     """

@@ -45,7 +45,7 @@ See [Paths & locations](#paths--locations) below for where `config.toml` lives a
 
 | Setting | Default | Notes |
 |---|---|---|
-| Ask context chars (`ask_context_chars`) | `80` | Characters of a cited note/external's body shown before and after a citation's `quoted_span` when the ask screen groups citations by their cited note/external. Applies only to a citation whose identity resolved to a note/external — a citation whose target the store had nothing to resolve falls back to the flat, ungrouped rendering with no context. |
+| Ask context chars (`ask_context_chars`) | `80` | Characters of a cited note/external's body shown before and after a citation's `quoted_span` under each footnote of an ask result. Applies only to a citation whose body resolved — a citation whose target the store had nothing to resolve shows the bare quoted span with no context. |
 
 <a id="tui--theme"></a>
 ## TUI — theme
