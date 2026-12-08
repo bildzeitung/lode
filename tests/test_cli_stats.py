@@ -11,9 +11,11 @@ raw_payload-retained count.
 import sqlite3
 from pathlib import Path
 
+import pytest
 from typer.testing import CliRunner
 
 from lode.cli import app
+from lode.curation import delete_edge
 from lode.externals import ingest_snapshot, parse_tombstone_reason, tombstone_body
 from lode.stats_read import (
     empty_extract_raw_payload_retained_count,
@@ -23,17 +25,19 @@ from lode.stats_read import (
     unlinked_externals_count,
 )
 from lode.storage import init_db
-from lode.versions import save
+from lode.versions import delete, save
 
 runner = CliRunner()
 
 
-def _link(conn: sqlite3.Connection, external_id: str) -> None:
-    conn.execute(
+def _link(conn: sqlite3.Connection, external_id: str, from_id: str = "note-x") -> int:
+    cur = conn.execute(
         "INSERT INTO edges (from_id, to_id, source, status) VALUES (?, ?, ?, ?)",
-        ("note-x", external_id, "user", "fresh"),
+        (from_id, external_id, "user", "fresh"),
     )
     conn.commit()
+    assert cur.lastrowid is not None
+    return cur.lastrowid
 
 
 def test_stats_empty_db_renders_cleanly(tmp_path: Path) -> None:
@@ -207,8 +211,6 @@ def test_stats_notes_and_edges_overview(tmp_path: Path) -> None:
     try:
         save(conn, "note-live", "a live note")
         head = save(conn, "note-dead", "will be deleted")
-        from lode.versions import delete
-
         delete(conn, "note-dead", parent=head.version_id)
 
         conn.execute(
@@ -265,3 +267,47 @@ def test_unlinked_externals_excluded_from_breakdowns(tmp_path: Path) -> None:
         "unlinked externals excluded from snapshot/tombstone/source_type counts: 1\n"
         in result.stdout
     )
+
+
+@pytest.mark.parametrize(
+    ("ask_time", "link_from", "user_deleted", "linked"),
+    [
+        (True, None, False, True),
+        (False, "note-x", True, False),
+        (False, "note-dead", False, True),
+        (False, None, False, False),
+    ],
+    ids=["ask_time", "suppression_tombstone_only", "soft_deleted_note", "zero_edges"],
+)
+def test_linked_predicate_cases(
+    tmp_path: Path,
+    ask_time: bool,
+    link_from: str | None,
+    user_deleted: bool,
+    linked: bool,
+) -> None:
+    """One external per case, so a predicate that swaps two cases cannot cancel out."""
+    url = "https://a.example/x"
+    conn = init_db(tmp_path / "lode.db")
+    try:
+        ingest_snapshot(
+            conn, url, "web", "[tombstone: empty_extract]", status="tombstone"
+        )
+        head = save(conn, "note-dead", f"see {url}")
+        delete(conn, "note-dead", parent=head.version_id)
+        if ask_time:
+            conn.execute(
+                "UPDATE externals SET discovered_via = 'ask' WHERE external_id = ?",
+                (url,),
+            )
+            conn.commit()
+        if link_from is not None:
+            edge_id = _link(conn, url, from_id=link_from)
+            if user_deleted:
+                delete_edge(conn, edge_id)
+        assert dict(snapshot_status_counts(conn)) == (
+            {"tombstone": 1} if linked else {}
+        )
+        assert unlinked_externals_count(conn) == (0 if linked else 1)
+    finally:
+        conn.close()
