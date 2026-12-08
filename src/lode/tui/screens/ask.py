@@ -126,7 +126,8 @@ class AskScreen(Screen[None]):
         # ask can still come back with an answer to an old question. Every
         # write to the results pane therefore carries the generation live when
         # its question was submitted, and is dropped once a newer question has
-        # bumped the counter.
+        # bumped the counter. The question field is disabled while an ask is in
+        # flight, so this is a backstop rather than a path a user normally reaches.
         #
         # ``on_input_submitted`` is the counter's ONLY writer -- main thread,
         # never the worker's. That keeps the ``+= 1`` single-threaded (it is a
@@ -174,16 +175,18 @@ class AskScreen(Screen[None]):
         # worker's thread is slow to start.
         self._ask_generation += 1
         self._start_spinner()
-        # A new question invalidates the previous answer's citations -- drop
-        # them now rather than leaving Enter/Ctrl+J briefly reachable against
-        # a stale target while the spinner runs.
+        # A new question invalidates the previous answer, so Ctrl+S must refuse
+        # while the spinner runs. The selection needs no clearing here: the
+        # spinner's first ``show_message`` resets the results widget.
         self._result = None
         # Disabled until the answer, abstention, or error renders (see
         # ``_finish``): otherwise a follow-up typed while the answer is in
         # flight loses focus to the results pane when it lands, and the rest of
-        # the typing, including Enter, goes to the pane. Focus is cleared so the
-        # disabled field's focus does not fall through to the pane meanwhile.
+        # the typing, including Enter, goes to the pane. The pane is made
+        # unfocusable too, or Tab, a click, or Textual's auto-focus on screen
+        # resume would hand it focus while nothing else on the screen can take it.
         event.input.disabled = True
+        self.query_one(f"#{RESULTS_ID}", AskResults).can_focus = False
         self.set_focus(None)
         self._ask(question, self._ask_generation)
 
@@ -310,6 +313,7 @@ class AskScreen(Screen[None]):
         results = self.query_one(f"#{RESULTS_ID}", AskResults)
         question_input = self.query_one(f"#{QUESTION_ID}", Input)
         question_input.disabled = False
+        results.can_focus = True
         self._result = result
         if rendered is None:
             results.show_message(_PLACEHOLDER)

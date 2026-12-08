@@ -24,7 +24,7 @@ from pathlib import Path
 import anthropic
 import httpx2
 import pytest
-from conftest import _wait_until
+from conftest import _press_and_settle, _wait_until
 from textual.binding import Binding
 from textual.widgets import Footer, Input, Static, TextArea
 from textual.widgets._footer import FooterKey
@@ -1069,8 +1069,9 @@ def test_question_input_is_disabled_in_flight_and_typing_never_reaches_the_resul
             await pilot.pause()
             disabled_in_flight = question_input.disabled
             depth = len(app.screen_stack)
-            # Typing and Enter during the window go nowhere.
-            await pilot.press("x", "y", "enter")
+            # Tab, typing and Enter during the window go nowhere: with the field
+            # disabled, Tab must not hand focus to the results pane either.
+            await _press_and_settle(pilot, "tab", "x", "y", "enter")
             await pilot.pause()
             unchanged = len(app.screen_stack) == depth
             focus_on_results = screen.focused is screen.query_one(f"#{RESULTS_ID}")
@@ -1098,15 +1099,20 @@ def test_question_input_is_disabled_in_flight_and_typing_never_reaches_the_resul
     assert value == "which notes?"
 
 
-def test_question_input_is_reenabled_and_focused_after_an_abstention(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+@pytest.mark.parametrize("outcome", ["abstention", "error"])
+def test_question_input_is_reenabled_and_focused_when_nothing_is_navigable(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, outcome: str
 ) -> None:
     app = LodeApp(db_path=tmp_path / "lode.db")
+
+    def _abstain(db_path, question, **kwargs):
+        return AskResult(answer=CitedAnswer(claims=(), withheld_citations=()))
+
     monkeypatch.setattr(
         "lode.tui.screens.ask.run_ask",
-        lambda db_path, question, **kwargs: AskResult(
-            answer=CitedAnswer(claims=(), withheld_citations=())
-        ),
+        _abstain
+        if outcome == "abstention"
+        else _raising(LLMProviderError("boom", provider="anthropic")),
     )
 
     async def _drive() -> tuple[bool, bool]:
@@ -1116,33 +1122,6 @@ def test_question_input_is_reenabled_and_focused_after_an_abstention(
             screen = app.screen
             question_input = screen.query_one(f"#{QUESTION_ID}", Input)
             question_input.value = "unanswerable?"
-            await pilot.press("enter")
-            await app.workers.wait_for_complete()
-            await pilot.pause()
-            return question_input.disabled, screen.focused is question_input
-
-    disabled, focused = asyncio.run(_drive())
-
-    assert not disabled
-    assert focused
-
-
-def test_question_input_is_reenabled_and_focused_after_an_error(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    app = LodeApp(db_path=tmp_path / "lode.db")
-    monkeypatch.setattr(
-        "lode.tui.screens.ask.run_ask",
-        _raising(LLMProviderError("boom", provider="anthropic")),
-    )
-
-    async def _drive() -> tuple[bool, bool]:
-        async with app.run_test() as pilot:
-            app.push_screen("ask")
-            await pilot.pause()
-            screen = app.screen
-            question_input = screen.query_one(f"#{QUESTION_ID}", Input)
-            question_input.value = "anything?"
             await pilot.press("enter")
             await app.workers.wait_for_complete()
             await pilot.pause()

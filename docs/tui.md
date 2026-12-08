@@ -502,7 +502,8 @@ format, rendered by `lode.ask_render` (no `lode.tui` import):
   verbatim by its `[n]` markers (`...format.[2]`, `...mark.[1][3]`); gated claim text is never altered.
 - One number per distinct cited target (a note version or external snapshot), in first-cited order.
   `citation_targets` is the same traversal filtered to navigable targets, each entry carrying its
-  footnote number, so the ask screen highlights footnote `n` (its `[n]` markers and its footnote block). A target with
+  footnote number. The ask screen selects footnote blocks by that same `navigable` flag, so a highlighted
+  `[n]` always means footnote `n`. A target with
   no resolvable identity keeps its number, shows `version <id>` / `snapshot <id>` in place of the
   title, and is skipped by navigation.
 - After a blank line, `[n] <title> · <YYYY-MM-DD>` per footnote, the date being the LOCAL date of the
@@ -528,8 +529,9 @@ saves `RenderedAsk.text`, the unstyled text.
 The question `Input` is disabled from submit until the answer, abstention or error renders, then
 re-enabled (maintainer decision, 2026-12-08). Without that, a follow-up typed while an answer is in
 flight lost focus to the results widget when the answer landed, so the rest of the typing went to
-the pane and an Enter opened a citation instead of submitting. Focus is cleared on submit so the
-disabled field's focus does not fall through to the pane; on render it goes to the results widget
+the pane and an Enter opened a citation instead of submitting. On submit, focus is cleared and the
+results widget is unfocusable until the render, so neither Tab, a click, nor Textual's auto-focus on
+reopening the screen hands it focus meanwhile; on render focus goes to the results widget
 when a citation is navigable, otherwise back to the `Input`.
 
 ## Ask worker: any failure is a toast, never an app exit (`lode-bwbo`)
