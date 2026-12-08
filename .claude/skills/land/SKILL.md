@@ -300,8 +300,9 @@ main checkout, which a `-C` derived from cwd itself never could.
 at pass start local `trunk` should already be bit-for-bit `origin/trunk`. It legitimately differs in
 only two ways, both left by a **previous** pass. One is a pass that died between
 [Section 3](#3-batch-merge-the-accepted-set-re-gate-once-isolate-on-red)'s `--no-ff` merges and
-[Section 4](#4-land-the-survivors)'s push — `validate-mermaid.sh` or `nox -s lock_currency` exit 2
-(2b's precheck cannot: it runs before anything merges), or an ungraceful crash / `SIGTERM` / kill.
+[Section 4](#4-land-the-survivors)'s push — for example `validate-mermaid.sh` or
+`nox -s lock_currency` exit 2 (2b's precheck cannot: it runs before anything merges), or an
+ungraceful crash / `SIGTERM` / kill.
 Those merges were never gated green **on their own** and never reached origin: residue, not
 work. The other is a pass that stopped on purpose with a `MISTAKES.md` entry commit unpushed,
 because the everything-else gate after it went red (lode-rzcvv); that commit, and anything the pass
