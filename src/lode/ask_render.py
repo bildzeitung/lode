@@ -8,8 +8,7 @@ footnote. Plain text is the canonical form; :class:`RenderedAsk` also exposes
 the same output as per-block segments so a widget can style it.
 
 Kept free of ``lode.tui`` imports so the CLI can build an :class:`AskResult`
-and render it without loading Textual; ``lode.tui.services.ask`` re-exports
-the public names.
+and render it without loading Textual.
 """
 
 from __future__ import annotations

@@ -17,7 +17,13 @@ from pathlib import Path
 import pytest
 
 from lode.answer import Claim, Support
-from lode.ask_render import NumberedTarget, numbered_targets, render_ask_blocks
+from lode.ask_render import (
+    ABSTAIN_LINE,
+    FootnoteBlock,
+    numbered_targets,
+    render_ask_blocks,
+    render_ask_result,
+)
 from lode.citations_read import CitationIdentity
 from lode.cited_answer import CitedAnswer
 from lode.config import Settings
@@ -25,12 +31,10 @@ from lode.egress import WithheldCitation
 from lode.retrieval import pinned_note_context
 from lode.storage import init_db
 from lode.tui.services.ask import (
-    ABSTAIN_LINE,
     STAGE_GATE,
     STAGE_RETRIEVING,
     STAGE_SYNTHESIZING,
     AskResult,
-    render_ask_result,
     run_ask,
     save_ask_answer_as_note,
 )
@@ -39,8 +43,10 @@ from lode.tui.services.reconcile import Conflict
 from lode.versions import save
 
 
-def _navigable_targets(result: AskResult) -> list[NumberedTarget]:
-    return [t for t in numbered_targets(result) if t.navigable]
+def _navigable_footnotes(result: AskResult) -> list[FootnoteBlock]:
+    # The footnotes AskResults selects among (widgets/ask_results.py).
+    rendered = render_ask_blocks(result, context_chars=80)
+    return [b for b in rendered.footnotes if b.navigable]
 
 
 def test_render_ask_result_abstains_with_the_honest_line() -> None:
@@ -162,7 +168,7 @@ def test_render_ask_result_shares_a_marker_for_a_repeated_target(
     assert rendered.count("»scales well«") == 1
 
 
-def test_footnote_numbers_match_navigable_targets_with_interleaved_unresolvable() -> (
+def test_footnote_numbers_match_navigable_footnotes_with_interleaved_unresolvable() -> (
     None
 ):
     """Footnote n is navigable citation n: numbering is first-cited order, an
@@ -194,7 +200,7 @@ def test_footnote_numbers_match_navigable_targets_with_interleaved_unresolvable(
         (4, "s1", True),
         (5, "v3", True),
     ]
-    assert [(t.n, t.target_id) for t in _navigable_targets(result)] == [
+    assert [(t.n, t.target_id) for t in _navigable_footnotes(result)] == [
         (1, "v1"),
         (3, "v2"),
         (4, "s1"),
@@ -609,11 +615,11 @@ def test_run_ask_with_pinned_note_id_dedupes_against_retrieval(
 
 
 # ---------------------------------------------------------------------------
-# navigable targets (lode-35nu.4) -- the ask screen's navigation order.
+# navigable footnotes (lode-35nu.4) -- the ask screen's navigation order.
 # ---------------------------------------------------------------------------
 
 
-def test_citation_targets_lists_distinct_targets_in_first_cited_order() -> None:
+def test_navigable_footnotes_lists_distinct_targets_in_first_cited_order() -> None:
     answer = CitedAnswer(
         claims=(
             Claim(
@@ -637,10 +643,10 @@ def test_citation_targets_lists_distinct_targets_in_first_cited_order() -> None:
     }
     result = AskResult(answer=answer, identities=identities)
 
-    assert [t.target_id for t in _navigable_targets(result)] == ["v2", "v1"]
+    assert [t.target_id for t in _navigable_footnotes(result)] == ["v2", "v1"]
 
 
-def test_citation_targets_excludes_a_target_with_no_resolved_identity() -> None:
+def test_navigable_footnotes_excludes_a_target_with_no_resolved_identity() -> None:
     answer = CitedAnswer(
         claims=(
             Claim(
@@ -654,16 +660,16 @@ def test_citation_targets_excludes_a_target_with_no_resolved_identity() -> None:
     # documented "practically unreachable but handled" case).
     result = AskResult(answer=answer, identities={})
 
-    assert _navigable_targets(result) == []
+    assert _navigable_footnotes(result) == []
 
 
-def test_citation_targets_empty_for_an_abstained_answer() -> None:
+def test_navigable_footnotes_empty_for_an_abstained_answer() -> None:
     result = AskResult(answer=CitedAnswer(claims=(), withheld_citations=()))
 
-    assert _navigable_targets(result) == []
+    assert _navigable_footnotes(result) == []
 
 
-def test_citation_targets_follow_first_cited_order_not_note_grouping() -> None:
+def test_navigable_footnotes_follow_first_cited_order_not_note_grouping() -> None:
     """Two versions of one note are separate footnotes numbered where first
     cited -- no regrouping by note."""
     answer = CitedAnswer(
@@ -681,14 +687,14 @@ def test_citation_targets_follow_first_cited_order_not_note_grouping() -> None:
     }
     result = AskResult(answer=answer, identities=identities)
 
-    assert [t.target_id for t in _navigable_targets(result)] == ["v1", "v2", "v3"]
+    assert [t.target_id for t in _navigable_footnotes(result)] == ["v1", "v2", "v3"]
 
 
-def test_citation_targets_excludes_an_identity_with_neither_note_nor_external() -> None:
+def test_navigable_footnotes_excludes_an_identity_with_neither_note_nor_external() -> None:
     """The "exactly one of note_id/external_id" invariant violated.
 
     Such a citation keeps a footnote number but has nothing to open;
-    navigability must agree, or ``Ctrl+J`` would
+    ``numbered_targets`` must mark it ``navigable=False``, or ``Ctrl+J`` would
     push a ``SnapshotViewerScreen`` at a target that is not an external
     snapshot at all.
     """
@@ -703,7 +709,7 @@ def test_citation_targets_excludes_an_identity_with_neither_note_nor_external() 
         identities={"v1": CitationIdentity(title="Neither", is_head=True)},
     )
 
-    assert _navigable_targets(result) == []
+    assert _navigable_footnotes(result) == []
 
 
 # ---------------------------------------------------------------------------
