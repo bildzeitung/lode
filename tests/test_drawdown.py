@@ -28,6 +28,7 @@ import httpx2
 import pytest
 
 from lode.config import load_settings
+from lode.curation import LINKED_EXTERNAL_SQL
 from lode.drawdown import (
     SOURCE_TYPE_CONFLUENCE,
     SOURCE_TYPE_JIRA,
@@ -701,6 +702,30 @@ class _StubFetcher:
         return self._response
 
 
+_OLD_SLUG = "https://example.com/old-slug"
+_NEW_SLUG = "https://example.com/new-slug"
+
+
+def _redirect_fetcher(final_url: str) -> _StubFetcher:
+    html = (
+        "<html><body><article><p>"
+        + ("Real content after the redirect. " * 20)
+        + "</p></article></body></html>"
+    )
+    return _StubFetcher(
+        response=RawResponse(final_url=final_url, status_code=200, text=html)
+    )
+
+
+def _seed_ask_external(conn, external_id: str) -> None:
+    with conn:
+        conn.execute(
+            "INSERT INTO externals (external_id, source_type, discovered_via) "
+            "VALUES (?, 'web', 'ask')",
+            (external_id,),
+        )
+
+
 class TestRefreshExternal:
     def test_ok_ingests_snapshot_under_target_id(self, conn) -> None:
         # fetch_and_extract calls trafilatura on response.text; use real HTML
@@ -785,6 +810,37 @@ class TestRefreshExternal:
             "SELECT 1 FROM externals WHERE external_id = ?", (pasted,)
         ).fetchone()
         assert row is None
+
+    def test_redirect_moves_ask_provenance_to_final_row(self, conn) -> None:
+        """An edgeless Ask-time external keeps no 'ask' stamp on the old row, so
+        the refresh sweep stops re-fetching it (lode-m9bcu)."""
+        _seed_ask_external(conn, _OLD_SLUG)
+
+        refresh_external(
+            conn, _OLD_SLUG, load_settings(), fetcher=_redirect_fetcher(_NEW_SLUG)
+        )
+
+        linked = {
+            r[0]
+            for r in conn.execute(
+                f"SELECT e.external_id FROM externals e WHERE {LINKED_EXTERNAL_SQL}"
+            )
+        }
+        assert linked == {_NEW_SLUG}
+
+    def test_redirect_onto_drawn_down_row_keeps_its_origin(self, conn) -> None:
+        """A redirect onto a row that already had a snapshot leaves its NULL
+        (draw-down) origin alone; the old row still loses 'ask' (lode-m9bcu)."""
+        fetcher = _redirect_fetcher(_NEW_SLUG)
+        refresh_external(conn, _NEW_SLUG, load_settings(), fetcher=fetcher)
+        _seed_ask_external(conn, _OLD_SLUG)
+
+        refresh_external(conn, _OLD_SLUG, load_settings(), fetcher=fetcher)
+
+        provenance = dict(
+            conn.execute("SELECT external_id, discovered_via FROM externals")
+        )
+        assert provenance == {_OLD_SLUG: None, _NEW_SLUG: None}
 
     def test_no_redirect_does_not_touch_edges(self, conn) -> None:
         with conn:
