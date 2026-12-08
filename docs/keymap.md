@@ -121,7 +121,7 @@ Each screen also has its own keys, active only while that screen is showing. A k
 | `escape` | Back |
 | `up` | Select the previous citation |
 | `down` | Select the next citation |
-| `ctrl+j` | Open the selected citation's cited version/snapshot, from either widget; `AskResults` also binds `enter` to it (widget-level, so not a row here) |
+| `ctrl+j` | Open the selected citation's cited version/snapshot, from either the question field or the answer; `enter` also opens it while the answer has focus |
 | `ctrl+s` | Save the current answer as a new note |
 
 ### Config

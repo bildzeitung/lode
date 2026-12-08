@@ -1,4 +1,4 @@
-"""Ask-path wiring + rendering for the TUI's ask screen (lode-mkc.2).
+"""Ask-path wiring for the TUI's ask screen (lode-mkc.2).
 
 Delegates the answer itself to :func:`lode.ask_pipeline.run_cited_ask`, the
 one pipeline ``lode ask`` calls too (retrieve, synthesize + faithfulness gate
@@ -9,12 +9,10 @@ stage reporting and pinned-note options, and the ask screen's save-as-note.
 
 :func:`run_ask` is the screen's only entry point -- pure I/O (DB + the Q&A
 send), no widget/App state, so it is unit-testable without spinning up a
-Textual app, exactly like :mod:`lode.tui.services.capture`. :func:`render_ask_result`
-turns its output into the display text: cited claims each followed by its
-citation markers and footnotes, withheld markers, and the abstention line. The
-screen renders the same text as styleable blocks via
-:func:`lode.ask_render.render_ask_blocks`. The renderer and :class:`AskResult` live in :mod:`lode.ask_render`
-(shared with ``lode ask``) and are re-exported here.
+Textual app, exactly like :mod:`lode.tui.services.capture`. The screen renders
+its result as styleable blocks via :func:`lode.ask_render.render_ask_blocks`.
+The renderer and :class:`AskResult` live in :mod:`lode.ask_render` (shared with
+``lode ask``); :class:`AskResult` is re-exported here for the screen.
 """
 
 from __future__ import annotations
@@ -28,13 +26,7 @@ from lode.ask_pipeline import (
     OnStage,
     run_cited_ask,
 )
-from lode.ask_render import (
-    ABSTAIN_LINE,
-    AskResult,
-    NumberedTarget,
-    citation_targets,
-    render_ask_result,
-)
+from lode.ask_render import AskResult
 from lode.config import Settings, lance_dir
 from lode.storage import init_db
 from lode.tui.services.capture import save_capture
@@ -42,14 +34,10 @@ from lode.tui.services.reconcile import Conflict
 from lode.versions import SaveResult
 
 __all__ = [
-    "ABSTAIN_LINE",
     "STAGE_GATE",
     "STAGE_RETRIEVING",
     "STAGE_SYNTHESIZING",
     "AskResult",
-    "NumberedTarget",
-    "citation_targets",
-    "render_ask_result",
     "run_ask",
     "save_ask_answer_as_note",
 ]

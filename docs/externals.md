@@ -183,7 +183,12 @@ before any fetch runs (fetching is the queued async job). If the fetch follows a
 different final URL, the snapshot is ingested under the *final* URL's canonical `external_id`
 instead, and every `source='user'` edge asserted against the pasted-canonical id is re-pointed
 onto the final-canonical id — so the note's edge always resolves to the node that actually holds
-content, and a persistently-redirecting URL still dedups onto one node.
+content, and a persistently-redirecting URL still dedups onto one node. An Ask-time row has no
+edge to re-point, so the same step moves its `discovered_via = 'ask'` off the pre-redirect row,
+onto the final row only when this fetch gave that row its first snapshot (`lode-m9bcu`). Left
+behind, the stamp would keep the pre-redirect row linked with a head that never advances, and the
+[refresh sweep](#refresh-policy-ttl-based-revalidation-decided-for-web-lode-w0h6) would re-fetch
+it on every poll.
 
 ### Snapshot churn: decouple new snapshot from re-enrich
 
@@ -283,11 +288,12 @@ every other step uses (`ON CONFLICT DO NOTHING` against `idx_jobs_live` — idem
 any time or frequency). Linked (`lode.curation.LINKED_EXTERNAL_SQL`, the same predicate `lode stats`
 counts by) means Ask-time (`discovered_via='ask'`, edgeless by design) or pointed at by an edge that
 is not a suppression tombstone, so an unlinked backfill leftover, or an external whose only link the
-user deleted, is never refreshed (`lode-xtyl5`). The enqueued job is handled by the *exact same* `lode.drawdown.refresh_external`
-(`lode-w0h.3`) the paste-triggered first draw-down uses — this ticket adds no second fetch path, only
-the staleness check and the enqueue. A changed body re-embeds and re-enriches-if-material exactly as
-any other new snapshot does ([Snapshot churn](#snapshot-churn-decouple-new-snapshot-from-re-enrich)
-above); an unchanged refetch is free (identical `snapshot_id`, no new row).
+user deleted, is never refreshed (`lode-xtyl5`). The enqueued job is handled by the *exact same*
+`lode.drawdown.refresh_external` (`lode-w0h.3`) the paste-triggered first draw-down uses — this
+ticket adds no second fetch path, only the staleness check and the enqueue. A changed body re-embeds
+and re-enriches-if-material exactly as any other new snapshot does
+([Snapshot churn](#snapshot-churn-decouple-new-snapshot-from-re-enrich) above); an unchanged refetch
+is free (identical `snapshot_id`, no new row).
 
 In practice this reads as "revalidate the next time anything drains the queue, if the TTL has
 elapsed" rather than "revalidate the instant a citation reads it" — a coarser cadence than true

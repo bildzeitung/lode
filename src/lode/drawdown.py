@@ -186,7 +186,7 @@ from lode.config import (
     jira_active,
 )
 from lode.confluence import fetch_confluence_page
-from lode.externals import _insert_external, ingest_fetch_result
+from lode.externals import _external_head, _insert_external, ingest_fetch_result
 from lode.jira_fetch import fetch_jira_issue
 from lode.webfetch import Fetcher, FetchResult, fetch_and_extract
 
@@ -738,6 +738,42 @@ def _repoint_edges(
     return cur.rowcount
 
 
+def _move_ask_provenance(
+    conn: sqlite3.Connection,
+    old_external_id: str,
+    new_external_id: str,
+    *,
+    new_row_is_first_snapshot: bool,
+) -> None:
+    """Move ``discovered_via='ask'`` from a redirected-away row to the final row.
+
+    An Ask-time external has no edges, so :func:`_repoint_edges` leaves it
+    behind; its ``'ask'`` stamp is what keeps it in
+    ``lode.curation.LINKED_EXTERNAL_SQL``, so left on the stale pre-redirect
+    row the refresh sweep would re-fetch that URL on every poll tick. The old
+    row always loses the stamp. The final row gains it only when this refresh
+    produced its first-ever snapshot -- the same first-write guard as
+    ``lode.tools._ingest_or_raise`` -- because ``NULL`` on a row that already
+    had a head is its true draw-down origin, and stamping it ``'ask'`` would
+    also keep it linked after the user deletes its note link. Not
+    retry-idempotent: a retry after the ingest committed sees the final row's
+    new head and drops the stamp instead of moving it -- the re-fetch loop
+    still ends, the row just counts as unlinked.
+    """
+    with conn:
+        cur = conn.execute(
+            "UPDATE externals SET discovered_via = NULL "
+            "WHERE external_id = ? AND discovered_via = 'ask'",
+            (old_external_id,),
+        )
+        if cur.rowcount and new_row_is_first_snapshot:
+            conn.execute(
+                "UPDATE externals SET discovered_via = 'ask' "
+                "WHERE external_id = ? AND discovered_via IS NULL",
+                (new_external_id,),
+            )
+
+
 def _refresh_web(
     conn: sqlite3.Connection,
     target_external_id: str,
@@ -764,7 +800,9 @@ def _refresh_web(
     3. :func:`lode.externals.ingest_fetch_result` under the *final*
        canonical id (never the pre-redirect one), then re-point any
        ``source='user'`` edges still pointing at the pre-redirect id
-       (:func:`_repoint_edges`) — a no-op when there was no redirect.
+       (:func:`_repoint_edges`) and move an Ask-time ``discovered_via='ask'``
+       stamp to the final row (:func:`_move_ask_provenance`) — both no-ops
+       when there was no redirect.
 
     ``fetcher`` is the same injectable seam :mod:`lode.webfetch` already
     defines (production omits it; :func:`fetch_and_extract` then builds the
@@ -785,19 +823,27 @@ def _refresh_web(
     """
     result = fetch_and_extract(target_external_id, fetcher=fetcher, settings=settings)
     final_external_id = canonicalize_url(result.final_url, settings)
+    redirected = final_external_id != target_external_id
+    final_is_new = redirected and _external_head(conn, final_external_id)[1] is None
 
     ingest = ingest_fetch_result(
         conn, final_external_id, SOURCE_TYPE_WEB, result, settings=settings
     )
 
     repointed = 0
-    if final_external_id != target_external_id:
+    if redirected:
         repointed = _repoint_edges(conn, target_external_id, final_external_id)
+        _move_ask_provenance(
+            conn,
+            target_external_id,
+            final_external_id,
+            new_row_is_first_snapshot=final_is_new,
+        )
 
     outcome = f"refreshed {target_external_id}: {ingest.status}"
     if result.tombstone_reason:
         outcome += f" ({result.tombstone_reason})"
-    if final_external_id != target_external_id:
+    if redirected:
         outcome += f" -> {final_external_id} (repointed {repointed} edge(s))"
     return outcome
 
