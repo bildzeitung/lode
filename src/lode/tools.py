@@ -516,11 +516,10 @@ def _ingest_or_raise(
     call produces the external's **first-ever** snapshot: the pre-call head
     is read before :func:`~lode.externals.ingest_snapshot` runs, so a repeat
     ask about a resource already drawn down (or already fetched once via this
-    same path) never overwrites the row's true origin. No fetch or retrieval
-    behaviour branches on it; its readers, ``lode stats`` and the refresh sweep
-    (:func:`lode.reconcile._refresh_stale_step`), both go through
-    :data:`lode.curation.LINKED_EXTERNAL_SQL`, which counts these edgeless rows
-    as linked (``docs/externals.md``).
+    same path) never overwrites the row's true origin. Retrieval never branches
+    on it; :data:`lode.curation.LINKED_EXTERNAL_SQL` counts these edgeless rows
+    as linked, for ``lode stats`` and the refresh sweep
+    (:func:`lode.reconcile._refresh_stale_step`) alike (``docs/externals.md``).
     """
     if result.status is not FetchStatus.OK:
         raise ToolFetchError(

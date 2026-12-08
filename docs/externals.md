@@ -120,9 +120,9 @@ staleness scanning and re-embedding like any other.
 Two qualifications keep that from being a silent corpus mutation:
 
 - **`discovered_via = 'ask'`** is recorded on the `externals` row, so Browse can filter and the
-  origin of a row is never a mystery. No fetch or retrieval behaviour branches on it. Its two
-  readers share one linked-external predicate (`lode.curation.LINKED_EXTERNAL_SQL`) that counts
-  these edgeless rows as linked: `lode stats` (lode-a76oa), and the
+  origin of a row is never a mystery. Retrieval never branches on it. The one predicate that does
+  is the linked-external check (`lode.curation.LINKED_EXTERNAL_SQL`), which counts these edgeless
+  rows as linked; it is shared by `lode stats` (lode-a76oa) and the
   [refresh sweep](#refresh-policy-ttl-based-revalidation-decided-for-web-lode-w0h6), which therefore
   keeps refreshing an Ask-time external although no edge points at it (`lode-xtyl5`).
 - **No note→external edge is created.** Asking a question is not an assertion that the answer's
