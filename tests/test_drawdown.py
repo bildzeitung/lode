@@ -786,6 +786,38 @@ class TestRefreshExternal:
         ).fetchone()
         assert row is None
 
+    def test_redirect_moves_ask_provenance_to_final_row(self, conn) -> None:
+        """An edgeless Ask-time external keeps no 'ask' stamp on the old row, so
+        the refresh sweep stops re-fetching it (lode-m9bcu)."""
+        from lode.curation import LINKED_EXTERNAL_SQL
+
+        pasted = "https://example.com/old-slug"
+        final = "https://example.com/new-slug"
+        with conn:
+            conn.execute(
+                "INSERT INTO externals (external_id, source_type, discovered_via) "
+                "VALUES (?, 'web', 'ask')",
+                (pasted,),
+            )
+        html = (
+            "<html><body><article><p>"
+            + ("Real content after the redirect. " * 20)
+            + "</p></article></body></html>"
+        )
+        fetcher = _StubFetcher(
+            response=RawResponse(final_url=final, status_code=200, text=html)
+        )
+
+        refresh_external(conn, pasted, load_settings(), fetcher=fetcher)
+
+        linked = {
+            r[0]
+            for r in conn.execute(
+                f"SELECT e.external_id FROM externals e WHERE {LINKED_EXTERNAL_SQL}"
+            )
+        }
+        assert linked == {final}
+
     def test_no_redirect_does_not_touch_edges(self, conn) -> None:
         with conn:
             detect_and_enqueue_drawdown(conn, "note-1", "ver-1", _URL)
