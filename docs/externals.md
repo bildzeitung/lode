@@ -120,7 +120,9 @@ staleness scanning and re-embedding like any other.
 Two qualifications keep that from being a silent corpus mutation:
 
 - **`discovered_via = 'ask'`** is recorded on the `externals` row, so Browse can filter and the
-  origin of a row is never a mystery. It is a provenance marker only — nothing branches on it.
+  origin of a row is never a mystery. It is a provenance marker only — no fetch, refresh or
+  retrieval behaviour branches on it. Its one reader is `lode stats`, which counts these edgeless
+  rows as linked (lode-a76oa).
 - **No note→external edge is created.** Asking a question is not an assertion that the answer's
   sources belong to any note, so nothing links these rows into the [graph](#edges-explicit-vs-inferred).
   They are reachable and retrievable; they are not claimed by a note.
