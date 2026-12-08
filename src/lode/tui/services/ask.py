@@ -24,7 +24,8 @@ turns its output into the display text: cited claims each followed by its
 citation markers and footnotes, withheld markers, and the abstention line. The
 screen renders the same text as styleable blocks via
 :func:`lode.ask_render.render_ask_blocks`. The renderer and :class:`AskResult` live in :mod:`lode.ask_render`
-(shared with ``lode ask``) and are re-exported here.
+(shared with ``lode ask``); :class:`AskResult`, :func:`render_ask_result` and ``ABSTAIN_LINE`` are
+re-exported here.
 """
 
 from __future__ import annotations
@@ -35,8 +36,6 @@ from pathlib import Path
 from lode.ask_render import (
     ABSTAIN_LINE,
     AskResult,
-    NumberedTarget,
-    citation_targets,
     render_ask_result,
 )
 from lode.citations_read import resolve_citations
@@ -52,8 +51,6 @@ __all__ = [
     "STAGE_RETRIEVING",
     "STAGE_SYNTHESIZING",
     "AskResult",
-    "NumberedTarget",
-    "citation_targets",
     "render_ask_result",
     "run_ask",
     "save_ask_answer_as_note",

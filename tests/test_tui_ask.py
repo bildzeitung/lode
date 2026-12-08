@@ -17,7 +17,7 @@ from pathlib import Path
 import pytest
 
 from lode.answer import Claim, Support
-from lode.ask_render import numbered_targets, render_ask_blocks
+from lode.ask_render import NumberedTarget, numbered_targets, render_ask_blocks
 from lode.citations_read import CitationIdentity
 from lode.cited_answer import CitedAnswer
 from lode.config import Settings
@@ -30,7 +30,6 @@ from lode.tui.services.ask import (
     STAGE_RETRIEVING,
     STAGE_SYNTHESIZING,
     AskResult,
-    citation_targets,
     render_ask_result,
     run_ask,
     save_ask_answer_as_note,
@@ -38,6 +37,10 @@ from lode.tui.services.ask import (
 from lode.tui.services.capture import EmptyCaptureError
 from lode.tui.services.reconcile import Conflict
 from lode.versions import save
+
+
+def _navigable_targets(result: AskResult) -> list[NumberedTarget]:
+    return [t for t in numbered_targets(result) if t.navigable]
 
 
 def test_render_ask_result_abstains_with_the_honest_line() -> None:
@@ -159,7 +162,7 @@ def test_render_ask_result_shares_a_marker_for_a_repeated_target(
     assert rendered.count("»scales well«") == 1
 
 
-def test_footnote_numbers_match_citation_targets_with_interleaved_unresolvable() -> (
+def test_footnote_numbers_match_navigable_targets_with_interleaved_unresolvable() -> (
     None
 ):
     """Footnote n is navigable citation n: numbering is first-cited order, an
@@ -191,7 +194,7 @@ def test_footnote_numbers_match_citation_targets_with_interleaved_unresolvable()
         (4, "s1", True),
         (5, "v3", True),
     ]
-    assert [(t.n, t.target_id) for t in citation_targets(result)] == [
+    assert [(t.n, t.target_id) for t in _navigable_targets(result)] == [
         (1, "v1"),
         (3, "v2"),
         (4, "s1"),
@@ -606,7 +609,7 @@ def test_run_ask_with_pinned_note_id_dedupes_against_retrieval(
 
 
 # ---------------------------------------------------------------------------
-# citation_targets (lode-35nu.4) -- the ask screen's navigation order.
+# navigable targets (lode-35nu.4) -- the ask screen's navigation order.
 # ---------------------------------------------------------------------------
 
 
@@ -634,7 +637,7 @@ def test_citation_targets_lists_distinct_targets_in_first_cited_order() -> None:
     }
     result = AskResult(answer=answer, identities=identities)
 
-    assert [t.target_id for t in citation_targets(result)] == ["v2", "v1"]
+    assert [t.target_id for t in _navigable_targets(result)] == ["v2", "v1"]
 
 
 def test_citation_targets_excludes_a_target_with_no_resolved_identity() -> None:
@@ -651,13 +654,13 @@ def test_citation_targets_excludes_a_target_with_no_resolved_identity() -> None:
     # documented "practically unreachable but handled" case).
     result = AskResult(answer=answer, identities={})
 
-    assert citation_targets(result) == []
+    assert _navigable_targets(result) == []
 
 
 def test_citation_targets_empty_for_an_abstained_answer() -> None:
     result = AskResult(answer=CitedAnswer(claims=(), withheld_citations=()))
 
-    assert citation_targets(result) == []
+    assert _navigable_targets(result) == []
 
 
 def test_citation_targets_follow_first_cited_order_not_note_grouping() -> None:
@@ -678,14 +681,14 @@ def test_citation_targets_follow_first_cited_order_not_note_grouping() -> None:
     }
     result = AskResult(answer=answer, identities=identities)
 
-    assert [t.target_id for t in citation_targets(result)] == ["v1", "v2", "v3"]
+    assert [t.target_id for t in _navigable_targets(result)] == ["v1", "v2", "v3"]
 
 
 def test_citation_targets_excludes_an_identity_with_neither_note_nor_external() -> None:
     """The "exactly one of note_id/external_id" invariant violated.
 
     Such a citation keeps a footnote number but has nothing to open;
-    ``citation_targets`` must agree, or ``Ctrl+J`` would
+    navigability must agree, or ``Ctrl+J`` would
     push a ``SnapshotViewerScreen`` at a target that is not an external
     snapshot at all.
     """
@@ -700,7 +703,7 @@ def test_citation_targets_excludes_an_identity_with_neither_note_nor_external() 
         identities={"v1": CitationIdentity(title="Neither", is_head=True)},
     )
 
-    assert citation_targets(result) == []
+    assert _navigable_targets(result) == []
 
 
 # ---------------------------------------------------------------------------
