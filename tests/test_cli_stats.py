@@ -8,6 +8,7 @@ exercised smoke-style via ``lode.cli.stats.stats`` in
 raw_payload-retained count.
 """
 
+import sqlite3
 from pathlib import Path
 
 from typer.testing import CliRunner
@@ -16,13 +17,23 @@ from lode.cli import app
 from lode.externals import ingest_snapshot, parse_tombstone_reason, tombstone_body
 from lode.stats_read import (
     empty_extract_raw_payload_retained_count,
+    externals_by_source_type,
     snapshot_status_counts,
     tombstone_reason_counts,
+    unlinked_externals_count,
 )
 from lode.storage import init_db
 from lode.versions import save
 
 runner = CliRunner()
+
+
+def _link(conn: sqlite3.Connection, external_id: str) -> None:
+    conn.execute(
+        "INSERT INTO edges (from_id, to_id, source, status) VALUES (?, ?, ?, ?)",
+        ("note-x", external_id, "user", "fresh"),
+    )
+    conn.commit()
 
 
 def test_stats_empty_db_renders_cleanly(tmp_path: Path) -> None:
@@ -102,6 +113,8 @@ def test_tombstone_reason_counts_breakdown(tmp_path: Path) -> None:
             status="tombstone",
         )
         ingest_snapshot(conn, "https://a.example/4", "web", "live content")
+        for n in range(1, 5):
+            _link(conn, f"https://a.example/{n}")
         counts = dict(tombstone_reason_counts(conn))
         assert counts == {"empty_extract": 2, "http_403": 1}
 
@@ -131,6 +144,8 @@ def test_stats_cli_renders_tombstone_breakdown_with_oni_annotation(
             "[tombstone: http_403]",
             status="tombstone",
         )
+        _link(conn, "https://a.example/1")
+        _link(conn, "https://a.example/2")
     finally:
         conn.close()
 
@@ -175,6 +190,8 @@ def test_empty_extract_raw_payload_retained_count(tmp_path: Path) -> None:
             status="tombstone",
             raw_payload="<html>forbidden</html>",
         )
+        for n in range(1, 4):
+            _link(conn, f"https://a.example/{n}")
         assert empty_extract_raw_payload_retained_count(conn) == 1
     finally:
         conn.close()
@@ -216,3 +233,35 @@ def test_stats_notes_and_edges_overview(tmp_path: Path) -> None:
     assert "fresh" in edge_status_section
     edge_source_section = "\n".join(lines[lines.index("Edges by source") :])
     assert "user" in edge_source_section
+
+
+def test_unlinked_externals_excluded_from_breakdowns(tmp_path: Path) -> None:
+    """A linked and an unlinked empty_extract tombstone: 1 counted, 1 excluded."""
+    db_path = tmp_path / "lode.db"
+    conn = init_db(db_path)
+    try:
+        for n in (1, 2):
+            ingest_snapshot(
+                conn,
+                f"https://a.example/{n}",
+                "web",
+                "[tombstone: empty_extract]",
+                status="tombstone",
+                raw_payload="<html>js scaffold</html>",
+            )
+        _link(conn, "https://a.example/1")
+        assert dict(tombstone_reason_counts(conn)) == {"empty_extract": 1}
+        assert dict(snapshot_status_counts(conn)) == {"tombstone": 1}
+        assert empty_extract_raw_payload_retained_count(conn) == 1
+        assert dict(externals_by_source_type(conn)) == {"web": 1}
+        assert unlinked_externals_count(conn) == 1
+    finally:
+        conn.close()
+
+    result = runner.invoke(app, ["stats", "--db", str(db_path)])
+    assert result.exit_code == 0
+    assert "empty_extract tombstones with raw_payload retained: 1" in result.stdout
+    assert (
+        "unlinked externals excluded from snapshot/tombstone/source_type counts: 1\n"
+        in result.stdout
+    )

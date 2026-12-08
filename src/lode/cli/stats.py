@@ -26,6 +26,7 @@ from lode.stats_read import (
     passage_index_stats,
     snapshot_status_counts,
     tombstone_reason_counts,
+    unlinked_externals_count,
     version_chain_stats,
 )
 
@@ -83,6 +84,10 @@ def stats(db: _DbOption = None) -> None:
     embedding counts with index coverage); edges by status and by source;
     and the egress log's total entry count.
 
+    The snapshot, tombstone, retained-count and source_type figures cover only
+    externals with at least one edge pointing at them (backfill leaves unlinked
+    web leftovers behind); the number excluded is printed on its own line.
+
     All read-only SELECTs, no queue interaction, no writes -- see
     docs/externals.md's tombstone taxonomy (lode-w0h.1) for what each
     reason bucket means.
@@ -96,6 +101,7 @@ def stats(db: _DbOption = None) -> None:
         versions = version_chain_stats(conn)
         by_source_type = externals_by_source_type(conn)
         no_egress_externals = externals_no_egress_count(conn)
+        unlinked = unlinked_externals_count(conn)
         passages = passage_index_stats(conn)
         edge_status = edges_by_status(conn)
         edge_source = edges_by_source(conn)
@@ -115,6 +121,13 @@ def stats(db: _DbOption = None) -> None:
     )
     console.print(
         f"empty_extract tombstones with raw_payload retained: {retained}",
+        markup=False,
+        highlight=False,
+    )
+
+    console.print(
+        "unlinked externals excluded from snapshot/tombstone/source_type counts: "
+        f"{unlinked}",
         markup=False,
         highlight=False,
     )
