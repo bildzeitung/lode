@@ -6,7 +6,7 @@ carries a verbatim-verified citation, no_egress matches surface as withheld
 rather than silently dropped, and an unsupported question abstains rather
 than hallucinating. This screen owns none of that; it only asks a question,
 runs the pipeline off the UI thread, and displays what
-:func:`lode.tui.services.ask.run_ask` / :func:`lode.tui.services.ask.render_ask_result` return.
+:func:`lode.tui.services.ask.run_ask` / :func:`lode.ask_render.render_ask_blocks` return.
 
 **Navigate from a cited result to the note it came from (lode-35nu.4, lode-sf7to.2).**
 The answer renders as footnoted prose in :class:`~lode.tui.widgets.ask_results.AskResults`
@@ -98,9 +98,9 @@ class AskScreen(Screen[None]):
         Binding("escape", "app.pop_screen", "Back"),
         # Up/Down step the selected citation -- hidden from the footer, like a
         # DataTable's own arrow-key row navigation elsewhere in this TUI. The
-        # results widget binds the same keys to these actions while it has
-        # focus; these screen-level ones cover the question field, whose
-        # ``Input`` has no up/down binding. Ctrl+J reaches this screen from both.
+        # results widget binds the same keys itself while it has focus; these
+        # screen-level ones cover the question field, whose ``Input`` has no
+        # up/down binding. Ctrl+J reaches this screen from both.
         Binding("up", "focus_prev_citation", "Prev citation", show=False),
         Binding("down", "focus_next_citation", "Next citation", show=False),
         # ctrl+j: the one formally-safe letter docs/keybindings.md's letter
@@ -139,16 +139,15 @@ class AskScreen(Screen[None]):
         self._spinner_frame = 0
         self._stage = ""
         # Citation navigation (lode-35nu.4). ``_result`` is the last rendered
-        # answer and the SINGLE source of truth for what is navigable: the
-        # target list is re-derived from it on demand by ``_targets`` rather
-        # than cached alongside it, so the two can never drift out of sync.
-        # The selection itself lives in the results widget.
+        # answer: it resolves the selected target's identity on open and gates
+        # save-as-note. What is navigable, and the selection, live in the
+        # results widget's ``RenderedAsk`` footnotes.
         self._result: AskResult | None = None
         # The last rendered answer text (lode-35nu.11.4) -- the plain text of
-        # ``RESULTS_ID``, without the selection styling. Kept alongside ``_result`` rather than
-        # re-rendered on demand so the confirm-preview and the note body
-        # that gets saved are byte-for-byte the same text the user just
-        # looked at, not a fresh render that could in principle drift.
+        # ``RESULTS_ID``, without the selection styling. Kept alongside
+        # ``_result`` rather than re-rendered on demand so the confirm-preview
+        # and the note body that gets saved are byte-for-byte the same text the
+        # user just looked at, not a fresh render that could in principle drift.
         self._rendered_text = _PLACEHOLDER
 
     def compose(self) -> ComposeResult:

@@ -29,7 +29,8 @@ _SELECTED_MARKER_STYLE = "bold reverse"
 class AskResults(VerticalScroll):
     """Scrollable pane showing a placeholder/spinner message or a footnoted answer.
 
-    Up/Down move the selection (wrapping, skipping non-navigable footnotes);
+    Up/Down move the selection (wrapping, skipping non-navigable footnotes),
+    and scroll a line as the base does when nothing is selectable;
     PageUp/PageDown/Home/End keep scrolling, inherited from the base.
     Enter and Ctrl+J open the selection via the screen's ``open_citation``.
     """
@@ -42,8 +43,8 @@ class AskResults(VerticalScroll):
     """
 
     BINDINGS: ClassVar = [
-        Binding("up", "screen.focus_prev_citation", "Prev citation", show=False),
-        Binding("down", "screen.focus_next_citation", "Next citation", show=False),
+        Binding("up", "prev_citation", "Prev citation", show=False),
+        Binding("down", "next_citation", "Next citation", show=False),
         Binding("enter", "screen.open_citation", "Open citation", show=False),
     ]
 
@@ -96,18 +97,28 @@ class AskResults(VerticalScroll):
         self._restyle()
         self.mount(*widgets)
 
-    def step(self, delta: int) -> None:
-        """Move the selection by ``delta`` navigable citations, wrapping."""
-        if self._rendered is None:
-            return
+    def step(self, delta: int) -> bool:
+        """Move the selection by ``delta`` navigable citations, wrapping.
+
+        Returns False, changing nothing, when there is no selection to move.
+        """
+        if self._rendered is None or self._selected is None:
+            return False
         navigable = [b.n for b in self._rendered.footnotes if b.navigable]
-        if not navigable or self._selected is None:
-            return
         idx = (navigable.index(self._selected) + delta) % len(navigable)
         self._selected = navigable[idx]
         self._restyle()
         footnote = self._footnotes[self._selected]
         self.call_after_refresh(self.scroll_to_widget, footnote)
+        return True
+
+    def action_prev_citation(self) -> None:
+        if not self.step(-1):
+            self.action_scroll_up()
+
+    def action_next_citation(self) -> None:
+        if not self.step(1):
+            self.action_scroll_down()
 
     def _reset(self) -> None:
         self.remove_children()

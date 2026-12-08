@@ -303,10 +303,12 @@ citation")`; Up/Down are `Binding("up", "focus_prev_citation", ..., show=False)`
 Two things this claim did *not* clear, recorded so the next reader doesn't re-derive them:
 
 - **Up/Down are not free on the results widget — it rebinds them (`lode-sf7to.2`).** The answer
-  pane (`AskResults`, a `VerticalScroll`) binds `up`/`down` to the screen's citation-step actions
+  pane (`AskResults`, a `VerticalScroll`) binds `up`/`down` to its own citation-step actions
   and `enter` to `open_citation`, so the selection moves while the answer has focus (which it takes
-  once an answer with a navigable citation renders) as well as from the question `Input`. Plain
-  scrolling is `pageup`/`pagedown`/`home`/`end`, still inherited from `VerticalScroll`. `tab`
+  once an answer with a navigable citation renders) as well as from the question `Input`. With
+  nothing selectable (an abstention, or only unresolvable citations) `up`/`down` scroll a line, as
+  the base does. Plain scrolling is `pageup`/`pagedown`/`home`/`end`, still inherited from
+  `VerticalScroll`. `tab`
   and `shift+tab` are deliberately *not* bound to the selection: they stay Textual's focus
   traversal, which is the way back to the question field. `ctrl+j` reaches the Screen from both.
 - **The terminal-level `ctrl+j` caveat from the "No function keys" section still stands** and was

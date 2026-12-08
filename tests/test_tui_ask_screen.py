@@ -767,6 +767,54 @@ def test_selection_scrolls_its_footnote_into_view_and_pageup_still_scrolls(
     assert after_pageup < after_select, "PageUp still scrolls the pane"
 
 
+def test_down_scrolls_the_pane_when_nothing_is_selectable(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """With only unresolvable citations, Down on the pane scrolls a line."""
+    app = LodeApp(db_path=tmp_path / "lode.db")
+    canned = AskResult(
+        answer=CitedAnswer(
+            claims=(
+                Claim(
+                    text="claim one " * 400,
+                    support=[Support(version_id="vx", quoted_span="x")],
+                ),
+            ),
+            withheld_citations=(),
+        ),
+    )
+    monkeypatch.setattr(
+        "lode.tui.screens.ask.run_ask", lambda db_path, question, **kwargs: canned
+    )
+
+    async def _drive() -> tuple[bool, int, int]:
+        async with app.run_test() as pilot:
+            app.push_screen("ask")
+            await pilot.pause()
+            screen = app.screen
+            screen.query_one(f"#{QUESTION_ID}").value = "which notes?"
+            await pilot.press("enter")
+            await app.workers.wait_for_complete()
+            await pilot.pause()
+            pane = screen.query_one(f"#{RESULTS_ID}", AskResults)
+            assert pane.max_scroll_y > 0, (
+                "answer must overflow for this to mean anything"
+            )
+            stayed_on_input = screen.focused is screen.query_one(f"#{QUESTION_ID}")
+            await pilot.press("tab")
+            await pilot.pause()
+            assert screen.focused is pane
+            before = pane.scroll_offset.y
+            await pilot.press("down")
+            await pilot.pause()
+            return stayed_on_input, before, pane.scroll_offset.y
+
+    stayed_on_input, before, after = asyncio.run(_drive())
+
+    assert stayed_on_input, "no navigable citation, so focus stays on the question"
+    assert after > before
+
+
 def test_ctrl_j_opens_the_exact_cited_version_not_the_head(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

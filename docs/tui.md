@@ -520,7 +520,7 @@ marker's number, one block per footnote); joining them reproduces the plain text
 (prose, each footnote, trailer) from Rich `Text`, never markup. The selected citation is shown in
 both places: its `[n]` markers are reverse-styled in the prose and its footnote carries the
 `-selected` class. Up/Down move it (wrapping, skipping non-navigable footnotes) and scroll the
-footnote into view; Enter and Ctrl+J open it. When an answer with a navigable citation renders,
+footnote into view, or scroll a line when nothing is selectable; Enter and Ctrl+J open it. When an answer with a navigable citation renders,
 focus moves to the widget; Tab returns to the question field and PageUp/PageDown/Home/End scroll.
 The old one-line "Citation [n]" status is gone, since the highlight is the affordance. Save-as-note
 saves `RenderedAsk.text`, the unstyled text.
