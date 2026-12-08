@@ -1,4 +1,4 @@
-"""Ask-path wiring + rendering for the TUI's ask screen (lode-mkc.2).
+"""Ask-path wiring for the TUI's ask screen (lode-mkc.2).
 
 Wires the exact same seams ``lode ask`` drives -- the read pipeline
 (:func:`lode.retrieval._retrieve`) to build a trust-ranked context, then the
@@ -15,16 +15,14 @@ resolved by :func:`lode.citations_read.resolve_citations`, which owns that SQL
 and the ``versions.created`` / ``snapshots.fetched_at`` rule behind it --
 shared verbatim with the terminal's ``lode ask``, which used to keep a
 hand-copied as-of mirror of its own (lode-kuc7). This module only wires that
-call and renders its output.
+call.
 
 :func:`run_ask` is the screen's only entry point -- pure I/O (DB + the Q&A
 send), no widget/App state, so it is unit-testable without spinning up a
-Textual app, exactly like :mod:`lode.tui.services.capture`. :func:`render_ask_result`
-turns its output into the display text: cited claims each followed by its
-citation markers and footnotes, withheld markers, and the abstention line. The
-screen renders the same text as styleable blocks via
-:func:`lode.ask_render.render_ask_blocks`. The renderer and :class:`AskResult` live in :mod:`lode.ask_render`
-(shared with ``lode ask``) and are re-exported here.
+Textual app, exactly like :mod:`lode.tui.services.capture`. The screen renders
+its result as styleable blocks via :func:`lode.ask_render.render_ask_blocks`.
+The renderer and :class:`AskResult` live in :mod:`lode.ask_render` (shared with
+``lode ask``); :class:`AskResult` is re-exported here for the screen.
 """
 
 from __future__ import annotations
@@ -32,13 +30,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from pathlib import Path
 
-from lode.ask_render import (
-    ABSTAIN_LINE,
-    AskResult,
-    NumberedTarget,
-    citation_targets,
-    render_ask_result,
-)
+from lode.ask_render import AskResult
 from lode.citations_read import resolve_citations
 from lode.config import Settings, lance_dir
 from lode.storage import init_db
@@ -47,14 +39,10 @@ from lode.tui.services.reconcile import Conflict
 from lode.versions import SaveResult
 
 __all__ = [
-    "ABSTAIN_LINE",
     "STAGE_GATE",
     "STAGE_RETRIEVING",
     "STAGE_SYNTHESIZING",
     "AskResult",
-    "NumberedTarget",
-    "citation_targets",
-    "render_ask_result",
     "run_ask",
     "save_ask_answer_as_note",
 ]

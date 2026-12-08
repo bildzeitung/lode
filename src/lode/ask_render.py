@@ -8,8 +8,7 @@ footnote. Plain text is the canonical form; :class:`RenderedAsk` also exposes
 the same output as per-block segments so a widget can style it.
 
 Kept free of ``lode.tui`` imports so the CLI can build an :class:`AskResult`
-and render it without loading Textual; ``lode.tui.services.ask`` re-exports
-the public names.
+and render it without loading Textual.
 """
 
 from __future__ import annotations
@@ -136,8 +135,9 @@ def _is_navigable(identity: CitationIdentity | None) -> bool:
 def numbered_targets(result: AskResult) -> list[NumberedTarget]:
     """Every cited target, numbered 1.. in first-cited order.
 
-    The one traversal both the footnote numbering and :func:`citation_targets`
-    derive from, so footnote ``n`` is always navigable citation ``n``.
+    One traversal for the footnote numbering and the ask screen's navigation, so
+    footnote ``n`` is always navigable citation ``n`` (``navigable`` marks the
+    ones with something to open).
     """
     seen: set[str] = set()
     targets: list[NumberedTarget] = []
@@ -154,17 +154,6 @@ def numbered_targets(result: AskResult) -> list[NumberedTarget]:
                 )
             )
     return targets
-
-
-def citation_targets(result: AskResult) -> list[NumberedTarget]:
-    """Distinct navigable citation targets, in footnote-number order (lode-35nu.4).
-
-    Keyed by ``target_id`` (a specific ``version_id``/``snapshot_id``), so two
-    versions of one note are two entries and opening one shows the exact
-    version cited. Non-navigable targets are omitted; each entry carries its
-    own footnote number ``n``, so a list position is never a footnote number.
-    """
-    return [t for t in numbered_targets(result) if t.navigable]
 
 
 def render_ask_blocks(result: AskResult, *, context_chars: int) -> RenderedAsk:

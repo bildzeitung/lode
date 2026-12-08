@@ -501,8 +501,8 @@ format, rendered by `lode.ask_render` (no `lode.tui` import):
 - One prose paragraph: the surviving claims in claim order joined by a space, each followed
   verbatim by its `[n]` markers (`...format.[2]`, `...mark.[1][3]`); gated claim text is never altered.
 - One number per distinct cited target (a note version or external snapshot), in first-cited order.
-  `citation_targets` is the same traversal filtered to navigable targets, each entry carrying its
-  footnote number. The ask screen selects footnote blocks by that same `navigable` flag, so a highlighted
+  `numbered_targets` is that traversal, each entry carrying its footnote number and a
+  `navigable` flag. The ask screen selects footnote blocks by that same `navigable` flag, so a highlighted
   `[n]` always means footnote `n`. A target with
   no resolvable identity keeps its number, shows `version <id>` / `snapshot <id>` in place of the
   title, and is skipped by navigation.
