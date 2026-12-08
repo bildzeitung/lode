@@ -20,9 +20,10 @@ call and renders its output.
 :func:`run_ask` is the screen's only entry point -- pure I/O (DB + the Q&A
 send), no widget/App state, so it is unit-testable without spinning up a
 Textual app, exactly like :mod:`lode.tui.services.capture`. :func:`render_ask_result`
-turns its output into the screen's display text: cited claims each followed
-by its citation markers and footnotes, withheld markers, and the abstention
-line. The renderer and :class:`AskResult` live in :mod:`lode.ask_render`
+turns its output into the display text: cited claims each followed by its
+citation markers and footnotes, withheld markers, and the abstention line. The
+screen renders the same text as styleable blocks via
+:func:`lode.ask_render.render_ask_blocks`. The renderer and :class:`AskResult` live in :mod:`lode.ask_render`
 (shared with ``lode ask``) and are re-exported here.
 """
 

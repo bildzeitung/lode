@@ -24,9 +24,8 @@ from pathlib import Path
 import anthropic
 import httpx2
 import pytest
-from conftest import _wait_until
+from conftest import _press_and_settle, _wait_until
 from textual.binding import Binding
-from textual.containers import VerticalScroll
 from textual.widgets import Footer, Input, Static, TextArea
 from textual.widgets._footer import FooterKey
 from textual.widgets._toast import Toast
@@ -41,7 +40,6 @@ from lode.storage import init_db
 from lode.tui.app import LodeApp
 from lode.tui.screens.ask import (
     _PLACEHOLDER,
-    CITATION_STATUS_ID,
     QUESTION_ID,
     RESULTS_ID,
     AskScreen,
@@ -55,6 +53,7 @@ from lode.tui.screens.save_as_note_confirm import (
 from lode.tui.screens.snapshot_viewer import SnapshotViewerScreen
 from lode.tui.screens.version_view import VersionViewScreen
 from lode.tui.services.ask import STAGE_RETRIEVING, AskResult
+from lode.tui.widgets.ask_results import AskResults
 from lode.versions import save
 
 
@@ -241,7 +240,7 @@ def test_asking_a_question_renders_the_cited_claim_with_provenance(
             await pilot.press("enter")
             await app.workers.wait_for_complete()
             await pilot.pause()
-            return app.screen.query_one(f"#{RESULTS_ID}").content
+            return app.screen.query_one(f"#{RESULTS_ID}", AskResults).plain_text
 
     rendered = asyncio.run(_drive())
 
@@ -298,8 +297,8 @@ def test_citation_and_withheld_brackets_survive_the_actual_render(
             await pilot.press("enter")
             await app.workers.wait_for_complete()
             await pilot.pause()
-            results = app.screen.query_one(f"#{RESULTS_ID}", Static)
-            return results.visual.plain
+            results = app.screen.query_one(f"#{RESULTS_ID}", AskResults)
+            return "\n".join(child.visual.plain for child in results.query(Static))
 
     rendered = asyncio.run(_drive())
 
@@ -328,7 +327,7 @@ def test_asking_an_ungrounded_question_renders_the_abstention_line(
             await pilot.press("enter")
             await app.workers.wait_for_complete()
             await pilot.pause()
-            return app.screen.query_one(f"#{RESULTS_ID}").content
+            return app.screen.query_one(f"#{RESULTS_ID}", AskResults).plain_text
 
     rendered = asyncio.run(_drive())
 
@@ -369,7 +368,7 @@ def test_asking_shows_an_animated_spinner_with_the_current_stage(
                 None, reached_retrieving.wait, 5
             )
             await pilot.pause()
-            first = app.screen.query_one(f"#{RESULTS_ID}").content
+            first = app.screen.query_one(f"#{RESULTS_ID}", AskResults).plain_text
             # Poll until the animation timer ticks rather than sleeping a
             # fixed multiple of the interval -- exits as soon as the frame
             # advances, and does not assume exactly one tick landed.
@@ -377,7 +376,7 @@ def test_asking_shows_an_animated_spinner_with_the_current_stage(
             for _ in range(50):
                 await asyncio.sleep(0.02)
                 await pilot.pause()
-                second = app.screen.query_one(f"#{RESULTS_ID}").content
+                second = app.screen.query_one(f"#{RESULTS_ID}", AskResults).plain_text
                 if second != first:
                     break
             release_worker.set()
@@ -452,6 +451,10 @@ def test_a_superseded_asks_late_write_never_overwrites_the_newer_answer(
             await pilot.press("enter")
             await pilot.pause()
 
+            # The field is disabled in flight; re-enable it to exercise the
+            # generation guard, which stays the backstop for a superseded ask.
+            question_input.disabled = False
+            question_input.focus()
             question_input.value = "second (fast)"
             await pilot.press("enter")
             # Not ``app.workers.wait_for_complete()`` -- the STALE first
@@ -462,7 +465,7 @@ def test_a_superseded_asks_late_write_never_overwrites_the_newer_answer(
             for _ in range(50):
                 await pilot.pause()
                 await asyncio.sleep(0.02)
-                fresh = app.screen.query_one(f"#{RESULTS_ID}").content
+                fresh = app.screen.query_one(f"#{RESULTS_ID}", AskResults).plain_text
                 if "FRESH ANSWER" in fresh:
                     break
 
@@ -470,7 +473,9 @@ def test_a_superseded_asks_late_write_never_overwrites_the_newer_answer(
             release_first.set()
             await app.workers.wait_for_complete()
             await pilot.pause()
-            after_stale_completes = app.screen.query_one(f"#{RESULTS_ID}").content
+            after_stale_completes = app.screen.query_one(
+                f"#{RESULTS_ID}", AskResults
+            ).plain_text
             return fresh + "|" + after_stale_completes
 
     rendered = asyncio.run(_drive())
@@ -558,84 +563,165 @@ def test_footer_shows_each_action_once_with_no_duplicate_quit(
 # ---------------------------------------------------------------------------
 
 
-def test_down_then_up_steps_the_citation_status_line_and_wraps(
+def _selected_state(screen: AskScreen) -> tuple[int | None, list[int]]:
+    """(selected footnote n per the widget, ns of footnotes drawn highlighted)."""
+    results = screen.query_one(f"#{RESULTS_ID}", AskResults)
+    selected = results.selected
+    highlighted = [
+        int(child.content.split("]")[0].lstrip("["))
+        for child in results.query(".ask-footnote.-selected")
+    ]
+    return (selected.n if selected else None), highlighted
+
+
+def _marker_styles(screen: AskScreen) -> dict[str, str]:
+    """Style of each ``[n]`` marker span in the rendered prose."""
+    prose = screen.query_one(f"#{RESULTS_ID}", AskResults).query_one(".ask-prose")
+    text = prose.content
+    return {text.plain[sp.start : sp.end]: str(sp.style) for sp in text.spans}
+
+
+_TWO_NAVIGABLE = AskResult(
+    answer=CitedAnswer(
+        claims=(
+            Claim(
+                text="claim one", support=[Support(version_id="v1", quoted_span="a")]
+            ),
+            # Unresolvable: footnote [2], skipped by navigation.
+            Claim(
+                text="claim mid", support=[Support(version_id="vx", quoted_span="x")]
+            ),
+            Claim(
+                text="claim two", support=[Support(version_id="v2", quoted_span="b")]
+            ),
+        ),
+        withheld_citations=(),
+    ),
+    identities={
+        "v1": CitationIdentity(note_id="n1", title="Note One", is_head=True),
+        "v2": CitationIdentity(note_id="n2", title="Note Two", is_head=True),
+    },
+)
+
+
+def test_answer_takes_focus_highlights_first_citation_and_arrows_move_it(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    db_path = tmp_path / "lode.db"
-    app = LodeApp(db_path=db_path)
-
-    canned = AskResult(
-        answer=CitedAnswer(
-            claims=(
-                Claim(
-                    text="claim one",
-                    support=[Support(version_id="v1", quoted_span="a")],
-                ),
-                # Unresolvable: footnote [2], skipped by navigation.
-                Claim(
-                    text="claim mid",
-                    support=[Support(version_id="vx", quoted_span="x")],
-                ),
-                Claim(
-                    text="claim two",
-                    support=[Support(version_id="v2", quoted_span="b")],
-                ),
-            ),
-            withheld_citations=(),
-        ),
-        identities={
-            "v1": CitationIdentity(note_id="n1", title="Note One", is_head=True),
-            "v2": CitationIdentity(note_id="n2", title="Note Two", is_head=True),
-        },
-    )
+    app = LodeApp(db_path=tmp_path / "lode.db")
     monkeypatch.setattr(
-        "lode.tui.screens.ask.run_ask", lambda db_path, question, **kwargs: canned
+        "lode.tui.screens.ask.run_ask",
+        lambda db_path, question, **kwargs: _TWO_NAVIGABLE,
     )
 
-    async def _drive() -> tuple[str, str, str]:
+    async def _drive() -> list[tuple[tuple[int | None, list[int]], dict[str, str]]]:
         async with app.run_test() as pilot:
             app.push_screen("ask")
             await pilot.pause()
-            question_input = app.screen.query_one(f"#{QUESTION_ID}")
-            question_input.value = "which notes?"
+            screen = app.screen
+            screen.query_one(f"#{QUESTION_ID}").value = "which notes?"
             await pilot.press("enter")
             await app.workers.wait_for_complete()
             await pilot.pause()
-            status = app.screen.query_one(f"#{CITATION_STATUS_ID}")
-            first = status.content
-            await pilot.press("down")
-            second = status.content
-            # Wraps back to the first citation.
-            await pilot.press("down")
-            third = status.content
-            return first, second, third
+            assert screen.focused is screen.query_one(f"#{RESULTS_ID}")
+            states = [(_selected_state(screen), _marker_styles(screen))]
+            # No refocusing needed; wraps; skips unresolvable footnote [2].
+            for _ in range(2):
+                await pilot.press("down")
+                await pilot.pause()
+                states.append((_selected_state(screen), _marker_styles(screen)))
+            await pilot.press("up")
+            await pilot.pause()
+            states.append((_selected_state(screen), _marker_styles(screen)))
+            return states
 
-    first, second, third = asyncio.run(_drive())
+    states = asyncio.run(_drive())
 
-    assert "Citation [1]: Note One" in first
-    # The status names the footnote number, not the list position (2).
-    assert "Citation [3]: Note Two" in second
-    assert "Citation [1]: Note One" in third
+    assert [st[0] for st in states] == [(1, [1]), (3, [3]), (1, [1]), (3, [3])]
+    # Markers: selected one is reverse-styled, the others are not.
+    assert "reverse" in states[0][1]["[1]"]
+    assert "reverse" not in states[0][1]["[3]"]
+    assert "reverse" in states[1][1]["[3]"]
+    assert "reverse" not in states[1][1]["[1]"]
 
 
-def test_down_still_scrolls_the_answer_pane_when_the_pane_has_focus(
+def test_tab_returns_to_the_question_field_and_down_still_steps_from_there(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The citation cursor must not steal scrolling from a long answer.
-
-    ``up``/``down`` are SCREEN-level bindings, so they only fire when the
-    focused widget doesn't consume them first. ``#ask-results-pane`` is a
-    focusable ``VerticalScroll`` with its own arrow bindings, so tabbing to it
-    keeps scrolling intact and simply parks the citation cursor. ``ctrl+j`` is
-    bound on neither widget, so it still reaches the screen from the pane.
-    """
     app = LodeApp(db_path=tmp_path / "lode.db")
+    monkeypatch.setattr(
+        "lode.tui.screens.ask.run_ask",
+        lambda db_path, question, **kwargs: _TWO_NAVIGABLE,
+    )
 
+    async def _drive() -> tuple[bool, int | None]:
+        async with app.run_test() as pilot:
+            app.push_screen("ask")
+            await pilot.pause()
+            screen = app.screen
+            screen.query_one(f"#{QUESTION_ID}").value = "which notes?"
+            await pilot.press("enter")
+            await app.workers.wait_for_complete()
+            await pilot.pause()
+            await pilot.press("tab")
+            await pilot.pause()
+            on_input = screen.focused is screen.query_one(f"#{QUESTION_ID}")
+            await pilot.press("down")
+            await pilot.pause()
+            return on_input, _selected_state(screen)[0]
+
+    on_input, selected = asyncio.run(_drive())
+
+    assert on_input
+    assert selected == 3
+
+
+def test_enter_opens_the_selected_citation_and_escape_keeps_the_selection(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    app = LodeApp(db_path=tmp_path / "lode.db")
+    monkeypatch.setattr(
+        "lode.tui.screens.ask.run_ask",
+        lambda db_path, question, **kwargs: _TWO_NAVIGABLE,
+    )
+
+    async def _drive() -> tuple[str, str, int | None]:
+        async with app.run_test() as pilot:
+            app.push_screen("ask")
+            await pilot.pause()
+            ask_screen = app.screen
+            ask_screen.query_one(f"#{QUESTION_ID}").value = "which notes?"
+            await pilot.press("enter")
+            await app.workers.wait_for_complete()
+            await pilot.pause()
+            await pilot.press("down")
+            await pilot.press("enter")
+            await pilot.pause()
+            assert isinstance(app.screen, VersionViewScreen)
+            via_enter = app.screen.note_id
+            await pilot.press("escape")
+            await pilot.pause()
+            assert app.screen is ask_screen
+            kept = _selected_state(ask_screen)[0]
+            await pilot.press("up")
+            await pilot.press("ctrl+j")
+            await pilot.pause()
+            assert isinstance(app.screen, VersionViewScreen)
+            return via_enter, app.screen.note_id, kept
+
+    via_enter, via_ctrl_j, kept = asyncio.run(_drive())
+
+    assert via_enter == "n2"
+    assert via_ctrl_j == "n1"
+    assert kept == 3
+
+
+def test_selection_scrolls_its_footnote_into_view_and_pageup_still_scrolls(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    app = LodeApp(db_path=tmp_path / "lode.db")
     canned = AskResult(
         answer=CitedAnswer(
             claims=(
-                # Long enough to overflow the pane and give it something to
-                # scroll.
                 Claim(
                     text="claim one " * 400,
                     support=[Support(version_id="v1", quoted_span="a")],
@@ -656,7 +742,7 @@ def test_down_still_scrolls_the_answer_pane_when_the_pane_has_focus(
         "lode.tui.screens.ask.run_ask", lambda db_path, question, **kwargs: canned
     )
 
-    async def _drive() -> tuple[int, int, str, str]:
+    async def _drive() -> tuple[int, int, int]:
         async with app.run_test() as pilot:
             app.push_screen("ask")
             await pilot.pause()
@@ -666,25 +752,71 @@ def test_down_still_scrolls_the_answer_pane_when_the_pane_has_focus(
             await app.workers.wait_for_complete()
             await pilot.pause()
 
-            pane = screen.query_one("#ask-results-pane", VerticalScroll)
+            pane = screen.query_one(f"#{RESULTS_ID}", AskResults)
             assert pane.max_scroll_y > 0, (
                 "answer must overflow for this to mean anything"
             )
+            top = pane.scroll_offset.y
+            await pilot.press("down")
+            await pilot.pause()
+            await pilot.pause()
+            after_select = pane.scroll_offset.y
+            await pilot.press("pageup")
+            await pilot.pause()
+            return top, after_select, pane.scroll_offset.y
+
+    top, after_select, after_pageup = asyncio.run(_drive())
+
+    assert after_select > top, "selecting a footnote below the fold scrolls it in"
+    assert after_pageup < after_select, "PageUp still scrolls the pane"
+
+
+def test_down_scrolls_the_pane_when_nothing_is_selectable(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """With only unresolvable citations, Down on the pane scrolls a line."""
+    app = LodeApp(db_path=tmp_path / "lode.db")
+    canned = AskResult(
+        answer=CitedAnswer(
+            claims=(
+                Claim(
+                    text="claim one " * 400,
+                    support=[Support(version_id="vx", quoted_span="x")],
+                ),
+            ),
+            withheld_citations=(),
+        ),
+    )
+    monkeypatch.setattr(
+        "lode.tui.screens.ask.run_ask", lambda db_path, question, **kwargs: canned
+    )
+
+    async def _drive() -> tuple[bool, int, int]:
+        async with app.run_test() as pilot:
+            app.push_screen("ask")
+            await pilot.pause()
+            screen = app.screen
+            screen.query_one(f"#{QUESTION_ID}").value = "which notes?"
+            await pilot.press("enter")
+            await app.workers.wait_for_complete()
+            await pilot.pause()
+            pane = screen.query_one(f"#{RESULTS_ID}", AskResults)
+            assert pane.max_scroll_y > 0, (
+                "answer must overflow for this to mean anything"
+            )
+            stayed_on_input = screen.focused is screen.query_one(f"#{QUESTION_ID}")
             await pilot.press("tab")
             await pilot.pause()
             assert screen.focused is pane
-
-            before_y = pane.scroll_offset.y
-            before_status = screen.query_one(f"#{CITATION_STATUS_ID}").content
+            before = pane.scroll_offset.y
             await pilot.press("down")
             await pilot.pause()
-            after_status = screen.query_one(f"#{CITATION_STATUS_ID}").content
-            return before_y, pane.scroll_offset.y, before_status, after_status
+            return stayed_on_input, before, pane.scroll_offset.y
 
-    before_y, after_y, before_status, after_status = asyncio.run(_drive())
+    stayed_on_input, before, after = asyncio.run(_drive())
 
-    assert after_y > before_y, "down must still scroll the answer pane"
-    assert after_status == before_status, "and must not move the citation cursor"
+    assert stayed_on_input, "no navigable citation, so focus stays on the question"
+    assert after > before
 
 
 def test_ctrl_j_opens_the_exact_cited_version_not_the_head(
@@ -734,7 +866,9 @@ def test_ctrl_j_opens_the_exact_cited_version_not_the_head(
             await app.workers.wait_for_complete()
             await pilot.pause()
             ask_screen = app.screen
-            results_before = app.screen.query_one(f"#{RESULTS_ID}").content
+            results_before = app.screen.query_one(
+                f"#{RESULTS_ID}", AskResults
+            ).plain_text
 
             await pilot.press("ctrl+j")
             await pilot.pause()
@@ -747,7 +881,10 @@ def test_ctrl_j_opens_the_exact_cited_version_not_the_head(
             # Back on the same AskScreen instance, answer untouched -- not
             # re-queried.
             assert app.screen is ask_screen
-            assert app.screen.query_one(f"#{RESULTS_ID}").content == results_before
+            assert (
+                app.screen.query_one(f"#{RESULTS_ID}", AskResults).plain_text
+                == results_before
+            )
 
     asyncio.run(_drive())
 
@@ -847,7 +984,7 @@ def test_ctrl_j_with_nothing_asked_yet_notifies_instead_of_crashing(
     asyncio.run(_drive())
 
 
-def test_a_new_question_clears_the_previous_answers_citation_status(
+def test_a_new_question_clears_the_previous_answers_selection(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     db_path = tmp_path / "lode.db"
@@ -866,8 +1003,8 @@ def test_a_new_question_clears_the_previous_answers_citation_status(
         identities={"v1": CitationIdentity(note_id="n1", title="Note", is_head=True)},
     )
     # The second question's worker is held open with a threading.Event so the
-    # test can observe the status line cleared synchronously on submit --
-    # before that (stubbed) worker has any chance to repopulate it.
+    # test can observe the selection cleared synchronously on submit --
+    # before that (stubbed) worker has any chance to restore it.
     release_second = threading.Event()
 
     def _stub_run_ask(db_path, question, **kwargs):
@@ -877,7 +1014,7 @@ def test_a_new_question_clears_the_previous_answers_citation_status(
 
     monkeypatch.setattr("lode.tui.screens.ask.run_ask", _stub_run_ask)
 
-    async def _drive() -> tuple[str, str]:
+    async def _drive() -> tuple[int | None, int | None]:
         async with app.run_test() as pilot:
             app.push_screen("ask")
             await pilot.pause()
@@ -886,26 +1023,114 @@ def test_a_new_question_clears_the_previous_answers_citation_status(
             await pilot.press("enter")
             await app.workers.wait_for_complete()
             await pilot.pause()
-            assert app.screen.query_one(f"#{CITATION_STATUS_ID}").content != ""
+            assert _selected_state(app.screen)[0] == 1
 
             question_input = app.screen.query_one(f"#{QUESTION_ID}")
             question_input.value = "second question"
+            question_input.focus()
             await pilot.press("enter")
             await pilot.pause()
             # Cleared synchronously on submit -- the second worker is still
             # blocked on ``release_second`` at this point.
-            cleared = app.screen.query_one(f"#{CITATION_STATUS_ID}").content
+            cleared = _selected_state(app.screen)[0]
 
             release_second.set()
             await app.workers.wait_for_complete()
             await pilot.pause()
-            repopulated = app.screen.query_one(f"#{CITATION_STATUS_ID}").content
+            repopulated = _selected_state(app.screen)[0]
             return cleared, repopulated
 
     cleared, repopulated = asyncio.run(_drive())
 
-    assert cleared == ""
-    assert repopulated != ""
+    assert cleared is None
+    assert repopulated == 1
+
+
+def test_question_input_is_disabled_in_flight_and_typing_never_reaches_the_results(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    app = LodeApp(db_path=tmp_path / "lode.db")
+    release = threading.Event()
+
+    def _stub_run_ask(db_path, question, **kwargs):
+        release.wait(timeout=5)
+        return _TWO_NAVIGABLE
+
+    monkeypatch.setattr("lode.tui.screens.ask.run_ask", _stub_run_ask)
+
+    async def _drive() -> tuple[bool, bool, bool, bool, bool, str]:
+        async with app.run_test() as pilot:
+            app.push_screen("ask")
+            await pilot.pause()
+            screen = app.screen
+            question_input = screen.query_one(f"#{QUESTION_ID}", Input)
+            question_input.value = "which notes?"
+            await pilot.press("enter")
+            await pilot.pause()
+            disabled_in_flight = question_input.disabled
+            depth = len(app.screen_stack)
+            # Tab, typing and Enter during the window go nowhere: with the field
+            # disabled, Tab must not hand focus to the results pane either.
+            await _press_and_settle(pilot, "tab", "x", "y", "enter")
+            await pilot.pause()
+            unchanged = len(app.screen_stack) == depth
+            focus_on_results = screen.focused is screen.query_one(f"#{RESULTS_ID}")
+            release.set()
+            await app.workers.wait_for_complete()
+            await pilot.pause()
+            return (
+                disabled_in_flight,
+                question_input.disabled,
+                unchanged,
+                focus_on_results,
+                screen.focused is screen.query_one(f"#{RESULTS_ID}"),
+                question_input.value,
+            )
+
+    in_flight, after, unchanged, results_focused_in_flight, results_focused, value = (
+        asyncio.run(_drive())
+    )
+
+    assert in_flight
+    assert not after
+    assert unchanged  # Enter opened no citation
+    assert not results_focused_in_flight
+    assert results_focused
+    assert value == "which notes?"
+
+
+@pytest.mark.parametrize("outcome", ["abstention", "error"])
+def test_question_input_is_reenabled_and_focused_when_nothing_is_navigable(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, outcome: str
+) -> None:
+    app = LodeApp(db_path=tmp_path / "lode.db")
+
+    def _abstain(db_path, question, **kwargs):
+        return AskResult(answer=CitedAnswer(claims=(), withheld_citations=()))
+
+    monkeypatch.setattr(
+        "lode.tui.screens.ask.run_ask",
+        _abstain
+        if outcome == "abstention"
+        else _raising(LLMProviderError("boom", provider="anthropic")),
+    )
+
+    async def _drive() -> tuple[bool, bool]:
+        async with app.run_test() as pilot:
+            app.push_screen("ask")
+            await pilot.pause()
+            screen = app.screen
+            question_input = screen.query_one(f"#{QUESTION_ID}", Input)
+            question_input.value = "unanswerable?"
+            await pilot.press("enter")
+            await app.workers.wait_for_complete()
+            await pilot.pause()
+            return question_input.disabled, screen.focused is question_input
+
+    disabled, focused = asyncio.run(_drive())
+
+    assert not disabled
+    assert focused
 
 
 # ---------------------------------------------------------------------------
@@ -1039,7 +1264,7 @@ def test_ctrl_s_from_a_per_note_ask_pushes_the_confirm_preview(
             await pilot.press("enter")
             await app.workers.wait_for_complete()
             await pilot.pause()
-            results_text = app.screen.query_one(f"#{RESULTS_ID}").content
+            results_text = app.screen.query_one(f"#{RESULTS_ID}", AskResults).plain_text
 
             await pilot.press("ctrl+s")
             await pilot.pause()
@@ -1188,7 +1413,7 @@ def _ask_one_question(app: LodeApp) -> tuple[bool, str, list[tuple[str, bool]]]:
                 (str(toast.render()), toast.has_class("-error"))
                 for toast in screen.query(Toast)
             ]
-            rendered = str(screen.query_one(f"#{RESULTS_ID}").content)
+            rendered = screen.query_one(f"#{RESULTS_ID}", AskResults).plain_text
             return app.is_running, rendered, toasts
 
     return asyncio.run(_drive())
@@ -1256,7 +1481,7 @@ def test_a_render_failure_with_no_message_toasts_the_exception_class(
         lambda db_path, question, **kwargs: _canned_answer(),
     )
     monkeypatch.setattr(
-        "lode.tui.screens.ask.render_ask_result", _raising(ValueError())
+        "lode.tui.screens.ask.render_ask_blocks", _raising(ValueError())
     )
 
     running, rendered, toasts = _ask_one_question(app)

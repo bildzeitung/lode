@@ -245,9 +245,9 @@ footer entry would otherwise have to spell out.
 | | | `ctrl+f` | Focus related-notes panel | |
 | | | `ctrl+n` | Open link under cursor | |
 | `AskScreen` | `screens/ask.py` | `escape` | Back | — |
-| | | `up` | Move the focused-citation cursor to the previous citation (`show=False` — hidden the same way `BrowseScreen`'s own arrow-key row navigation is; the status line above the footer shows the current one) | |
-| | | `down` | Move the focused-citation cursor to the next citation (`show=False`, same reasoning) | |
-| | | `ctrl+j` | Open the focused citation's cited version/snapshot (`lode-35nu.4`) | |
+| | | `up` | Select the previous citation (`show=False` — hidden the same way `BrowseScreen`'s own arrow-key row navigation is; the highlight in the answer shows the current one) | |
+| | | `down` | Select the next citation (`show=False`, same reasoning) | |
+| | | `ctrl+j` | Open the selected citation's cited version/snapshot, from either widget; `AskResults` also binds `enter` to it (widget-level, so not a row here) (`lode-35nu.4`, `lode-sf7to.2`) | |
 | | | `ctrl+s` | Save the current answer as a new note (`lode-35nu.11.4`, per-note ask only) | |
 | `ConfigScreen` | `screens/config.py` | `escape` | Back | — |
 | `ReconcileScreen` | `screens/reconcile.py` | `r` | Re-apply | read-only diff |
@@ -302,12 +302,15 @@ citation")`; Up/Down are `Binding("up", "focus_prev_citation", ..., show=False)`
 
 Two things this claim did *not* clear, recorded so the next reader doesn't re-derive them:
 
-- **Up/Down are not globally free on this screen — they are free from the question `Input` only.**
-  The answer pane (`#ask-results-pane`) is a focusable `VerticalScroll` whose own `up`/`down`
-  bindings scroll the answer, and a focused widget wins over a Screen binding. Verified empirically
-  (tab to the pane, press Down: it scrolls and the citation cursor does *not* move). This is the
-  wanted outcome — scrolling a long answer is never stolen — but it means the citation cursor is
-  reachable only while the question field has focus. `ctrl+j` reaches the Screen from both.
+- **Up/Down are not free on the results widget — it rebinds them (`lode-sf7to.2`).** The answer
+  pane (`AskResults`, a `VerticalScroll`) binds `up`/`down` to its own citation-step actions
+  and `enter` to `open_citation`, so the selection moves while the answer has focus (which it takes
+  once an answer with a navigable citation renders) as well as from the question `Input`. With
+  nothing selectable (an abstention, or only unresolvable citations) `up`/`down` scroll a line, as
+  the base does. Plain scrolling is `pageup`/`pagedown`/`home`/`end`, still inherited from
+  `VerticalScroll`. `tab`
+  and `shift+tab` are deliberately *not* bound to the selection: they stay Textual's focus
+  traversal, which is the way back to the question field. `ctrl+j` reaches the Screen from both.
 - **The terminal-level `ctrl+j` caveat from the "No function keys" section still stands** and was
   not retired by this claim. Textual's own tables are clean (`\n` → `ctrl+j`, `\r` → `enter`, so a
   `ctrl+j` binding never sees a normal Return, verified against the installed 8.2.8 tables), but a
