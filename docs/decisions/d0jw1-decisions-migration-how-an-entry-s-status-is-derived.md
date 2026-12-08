@@ -63,12 +63,12 @@ carries the reviewer's reading of each row and blocks the cutover.
 
 **Update (lode-ebayj.12, 2026-11-29):** the paragraph above is out of date. Maintainer ruling
 2026-11-28 on `lode-zbcyn`: option (a), a status table in the script. The reviewer's reading was
-confirmed for the 18 rows open as the ruling intends and the 4 decided rows whose title says "left open"; the 8 rows that
-looked settled are decided; the 4 decisions with a "Revisit if" clause stay open, since the clause is
-a live trigger. `lode-ebayj.12` built the table, `STATUS_OVERRIDES`: one row per corrected entry with
-its status and a reason, applied after the wording rules. A row names its entry the way an
-`OVERRIDES` row does: a bd id, or other title text, found in exactly one entry's title. The report
-lists each row with the derived status, the wording it was read from, the new status and the
-reason. Run on this file at that branch's review, before the table the listing had the same 34
-rows as `lode-zbcyn`; with it the listing has 26 rows, and the count is 27 open, 143 decided, 4 of
-the open ones UNCLEAR.
+confirmed for the 18 rows open as the ruling intends and the 4 decided rows whose title says "left
+open"; the 8 rows that looked settled are decided; the 4 decisions with a "Revisit if" clause stay
+open, since the clause is a live trigger. `lode-ebayj.12` built the table, `STATUS_OVERRIDES`: one
+row per corrected entry with its status and a reason, applied after the wording rules. A row names
+its entry the way an `OVERRIDES` row does: a bd id, or other title text, found in exactly one
+entry's title. The report lists each row with the derived status, the wording it was read from, the
+new status and the reason. Run on this file at that branch's review, before the table the listing
+had the same 34 rows as `lode-zbcyn`; with it the listing has 26 rows, and the count is 27 open, 143
+decided, 4 of the open ones UNCLEAR.
