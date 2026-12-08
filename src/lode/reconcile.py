@@ -105,6 +105,7 @@ from datetime import UTC, datetime, timedelta
 
 from lode import jobs
 from lode.config import Settings
+from lode.curation import LINKED_EXTERNAL_SQL
 from lode.enrich import ENRICH_PROMPT_VER
 from lode.lexical import LexicalCacheBackend
 from lode.llm_provider import provider_identity
@@ -532,11 +533,14 @@ def _refresh_stale_step(
     revisit — nothing here prevents a *user* from re-pasting the URL to force
     a fresh draw-down.
 
-    **Unlinked exclusion (lode-xtyl5):** an external no edge points at is
-    skipped unless it is an Ask-time external (``discovered_via='ask'``,
-    edgeless by design, ``docs/externals.md``). The stranded case is the web
-    leftover ``drawdown._repoint_edges`` leaves behind with an ``ok`` head --
-    via ``backfill.repoint_edges`` or a followed redirect in
+    **Unlinked exclusion (lode-xtyl5):** only an external that is linked by
+    :data:`lode.curation.LINKED_EXTERNAL_SQL` -- the same predicate ``lode
+    stats`` counts by -- is refreshed: an Ask-time external (edgeless by
+    design, ``docs/externals.md``) or one with an edge that is not a
+    suppression tombstone. So an external whose only link the user deleted is
+    not refreshed either. The stranded case is the web leftover
+    ``drawdown._repoint_edges`` leaves behind with an ``ok`` head -- via
+    ``backfill.repoint_edges`` or a followed redirect in
     ``drawdown._refresh_web`` -- whose refresh would re-fetch a source nothing
     cites, every TTL, forever.
 
@@ -567,10 +571,7 @@ def _refresh_stale_step(
         WHERE e.head_snapshot_id IS NOT NULL
           AND s.status != 'tombstone'
           AND s.fetched_at <= ?
-          AND (
-              e.discovered_via = 'ask'
-              OR EXISTS (SELECT 1 FROM edges ed WHERE ed.to_id = e.external_id)
-          )
+          AND {LINKED_EXTERNAL_SQL}
           AND NOT EXISTS (
               SELECT 1 FROM jobs j
               WHERE j.type = 'refresh'

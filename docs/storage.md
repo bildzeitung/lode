@@ -1129,7 +1129,7 @@ added by lode-8a37) — there is **no dead-job arm**, so a `'dead'` refresh
 row neither blocks nor triggers a re-fetch. A guarded-out refresh success would
 therefore leave only an inert lie in the job row. What the sweep *does* exclude
 is a tombstoned head (`s.status != 'tombstone'`, `reconcile.py:438`), plus an
-external that is neither linked nor Ask-time (lode-xtyl5) — and the tombstone
+unlinked external (`lode.curation.LINKED_EXTERNAL_SQL`, lode-xtyl5) — and the tombstone
 exclusion, not the job status, is what makes the separate lode-uda1 corruption
 below permanently absorbing.
 
@@ -1526,9 +1526,9 @@ externals    external_id, source_type, head_snapshot_id, no_egress,    # logical
                                                                         # (lode-gpzn.2), NULL
                                                                         # for web. discovered_via:
                                                                         # 'ask' | NULL=draw-down
-                                                                        # (lode-35nu.11.7); only
-                                                                        # refresh_stale branches
-                                                                        # on it (lode-xtyl5)
+                                                                        # (lode-35nu.11.7); read
+                                                                        # only by the linked
+                                                                        # predicate (lode-xtyl5)
 snapshots    snapshot_id(=H(framed: external_id,body)), external_id, body,
              raw_payload, fetched_at, status(ok|tombstone)             # immutable, mirrored
                                                                         # (fetched_at excepted: bumped

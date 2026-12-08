@@ -15,7 +15,8 @@ current corpus state, and is excluded here the same way it is everywhere
 else.
 
 The snapshot/tombstone/source_type breakdowns are further scoped to **linked**
-externals (``_LINKED``, lode-53swt, lode-a76oa). An edge counts unless it is a
+externals (``lode.curation.LINKED_EXTERNAL_SQL``, lode-53swt, lode-a76oa, shared
+with the refresh sweep). An edge counts unless it is a
 suppression tombstone (a user-deleted link, ``lode.curation.delete_edge``); an
 edge from a soft-deleted note still counts, since soft delete is recoverable.
 Ask-time externals count as linked although they are edgeless by design
@@ -29,21 +30,14 @@ do not silently vanish.
 import sqlite3
 from typing import NamedTuple
 
+from lode.curation import LINKED_EXTERNAL_SQL
 from lode.externals import parse_tombstone_reason, tombstone_body
-
-# ``IS``, not ``=``: discovered_via is NULL on most rows, and NOT (NULL OR FALSE)
-# is NULL, which would silently drop zero-edge rows from unlinked_externals_count.
-_LINKED = (
-    "(e.discovered_via IS 'ask' OR EXISTS (SELECT 1 FROM edges ed "
-    "WHERE ed.to_id = e.external_id "
-    "AND NOT (ed.source = 'user' AND ed.status = 'orphaned')))"
-)
 
 
 def unlinked_externals_count(conn: sqlite3.Connection) -> int:
-    """Externals failing ``_LINKED`` -- the rows the linked breakdowns exclude."""
+    """Externals failing ``LINKED_EXTERNAL_SQL`` -- the rows the linked breakdowns exclude."""
     (count,) = conn.execute(
-        f"SELECT COUNT(*) FROM externals e WHERE NOT {_LINKED}"
+        f"SELECT COUNT(*) FROM externals e WHERE NOT {LINKED_EXTERNAL_SQL}"
     ).fetchone()
     return count
 
@@ -53,7 +47,7 @@ def snapshot_status_counts(conn: sqlite3.Connection) -> list[tuple[str, int]]:
     return conn.execute(
         "SELECT s.status, COUNT(*) FROM externals e "
         "JOIN snapshots s ON s.snapshot_id = e.head_snapshot_id "
-        f"WHERE {_LINKED} GROUP BY s.status ORDER BY s.status"
+        f"WHERE {LINKED_EXTERNAL_SQL} GROUP BY s.status ORDER BY s.status"
     ).fetchall()
 
 
@@ -62,7 +56,7 @@ def tombstone_reason_counts(conn: sqlite3.Connection) -> list[tuple[str, int]]:
     by_body = conn.execute(
         "SELECT s.body, COUNT(*) FROM externals e "
         "JOIN snapshots s ON s.snapshot_id = e.head_snapshot_id "
-        f"WHERE s.status = 'tombstone' AND {_LINKED} GROUP BY s.body"
+        f"WHERE s.status = 'tombstone' AND {LINKED_EXTERNAL_SQL} GROUP BY s.body"
     ).fetchall()
     counts: dict[str, int] = {}
     for body, count in by_body:
@@ -85,7 +79,7 @@ def empty_extract_raw_payload_retained_count(conn: sqlite3.Connection) -> int:
         "SELECT COUNT(*) FROM externals e "
         "JOIN snapshots s ON s.snapshot_id = e.head_snapshot_id "
         "WHERE s.status = 'tombstone' AND s.body = ? AND s.raw_payload IS NOT NULL "
-        f"AND {_LINKED}",
+        f"AND {LINKED_EXTERNAL_SQL}",
         (body,),
     ).fetchone()
     return count
@@ -141,7 +135,7 @@ def version_chain_stats(conn: sqlite3.Connection) -> VersionChainStats:
 def externals_by_source_type(conn: sqlite3.Connection) -> list[tuple[str, int]]:
     """``(source_type, count)`` over linked ``externals``, ordered by source_type."""
     return conn.execute(
-        f"SELECT source_type, COUNT(*) FROM externals e WHERE {_LINKED} "
+        f"SELECT source_type, COUNT(*) FROM externals e WHERE {LINKED_EXTERNAL_SQL} "
         "GROUP BY source_type ORDER BY source_type"
     ).fetchall()
 

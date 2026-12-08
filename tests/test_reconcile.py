@@ -30,6 +30,7 @@ from pathlib import Path
 import pytest
 
 from lode.config import Settings
+from lode.curation import delete_edge
 from lode.enrich import ENRICH_PROMPT_VER
 from lode.jobs import now_iso
 from lode.reconcile import (
@@ -559,6 +560,19 @@ def test_refresh_stale_skips_external_within_ttl(conn: sqlite3.Connection) -> No
 def test_refresh_stale_skips_unlinked_ok_head(conn: sqlite3.Connection) -> None:
     """A stale external no edge points at (backfill leftover) is not refreshed."""
     _insert_external_snapshot(conn, "ext-1", "snap-1", fetched_at=_old_timestamp(7200))
+    assert _refresh_stale_step(conn, Settings(refresh_ttl_s=3600)) == 0
+    assert _pending_refresh_jobs(conn, "ext-1") == []
+
+
+def test_refresh_stale_skips_external_whose_only_edge_user_deleted(
+    conn: sqlite3.Connection,
+) -> None:
+    """A suppression tombstone (user-deleted link) does not link (lode-xtyl5)."""
+    _insert_external_snapshot(
+        conn, "ext-1", "snap-1", fetched_at=_old_timestamp(7200), linked=True
+    )
+    (edge_id,) = conn.execute("SELECT id FROM edges WHERE to_id = 'ext-1'").fetchone()
+    delete_edge(conn, edge_id)
     assert _refresh_stale_step(conn, Settings(refresh_ttl_s=3600)) == 0
     assert _pending_refresh_jobs(conn, "ext-1") == []
 

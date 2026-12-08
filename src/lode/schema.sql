@@ -69,8 +69,9 @@ CREATE INDEX IF NOT EXISTS idx_versions_parent ON versions (parent_version_id);
 -- same NULL-means-default convention as annotations.provider above -- no
 -- backfill needed, every pre-existing row is implicitly draw-down. Written
 -- and displayed (Browse can filter, docs/externals.md). Never branched on by
--- retrieval or egress logic, with one exception: reconcile's refresh_stale
--- keeps refreshing an edgeless 'ask' external (lode-xtyl5). No CHECK.
+-- retrieval or egress logic; its one reader is lode.curation.LINKED_EXTERNAL_SQL
+-- (lode stats + the refresh sweep count an edgeless 'ask' external as linked,
+-- lode-xtyl5). No CHECK.
 CREATE TABLE IF NOT EXISTS externals (
     external_id      TEXT PRIMARY KEY,
     source_type      TEXT NOT NULL,
