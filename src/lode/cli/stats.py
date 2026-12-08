@@ -85,8 +85,8 @@ def stats(db: _DbOption = None) -> None:
     and the egress log's total entry count.
 
     The snapshot, tombstone, retained-count and source_type figures cover only
-    externals with at least one edge pointing at them (backfill leaves unlinked
-    web leftovers behind); the number excluded is printed on its own line.
+    externals with a live link (or fetched at Ask time); backfill leaves unlinked
+    web leftovers behind, and the number excluded is printed on its own line.
 
     All read-only SELECTs, no queue interaction, no writes -- see
     docs/externals.md's tombstone taxonomy (lode-w0h.1) for what each

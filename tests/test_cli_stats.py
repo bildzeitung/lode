@@ -265,3 +265,36 @@ def test_unlinked_externals_excluded_from_breakdowns(tmp_path: Path) -> None:
         "unlinked externals excluded from snapshot/tombstone/source_type counts: 1\n"
         in result.stdout
     )
+
+
+def test_linked_predicate_cases(tmp_path: Path) -> None:
+    """Ask-time in; suppression-tombstone-only out; soft-deleted-note link in; zero-edge out."""
+    conn = init_db(tmp_path / "lode.db")
+    try:
+        for name in ("ask", "supp", "softdel", "none"):
+            ingest_snapshot(
+                conn,
+                f"https://a.example/{name}",
+                "web",
+                "[tombstone: empty_extract]",
+                status="tombstone",
+                raw_payload="<html></html>",
+            )
+        conn.execute(
+            "UPDATE externals SET discovered_via = 'ask' WHERE external_id = ?",
+            ("https://a.example/ask",),
+        )
+        conn.execute(
+            "INSERT INTO edges (from_id, to_id, source, status) VALUES (?, ?, ?, ?)",
+            ("note-x", "https://a.example/supp", "user", "orphaned"),
+        )
+        conn.execute(
+            "INSERT INTO edges (from_id, to_id, source, status) VALUES (?, ?, ?, ?)",
+            ("deleted-note", "https://a.example/softdel", "user", "fresh"),
+        )
+        conn.commit()
+        assert dict(externals_by_source_type(conn)) == {"web": 2}
+        assert dict(tombstone_reason_counts(conn)) == {"empty_extract": 2}
+        assert unlinked_externals_count(conn) == 2
+    finally:
+        conn.close()

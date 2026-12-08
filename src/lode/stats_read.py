@@ -15,13 +15,16 @@ current corpus state, and is excluded here the same way it is everywhere
 else.
 
 The snapshot/tombstone/source_type breakdowns are further scoped to **linked**
-externals (``_LINKED``: at least one edge points at the external, any source,
-lode-53swt). The commonest unlinked external is the web leftover that
-``backfill.repoint_edges`` strands when it moves its edges to a minted
-jira/confluence external; those would otherwise inflate the metric lode-oni is
-judged by. Ask-time externals (``discovered_via='ask'``) are edgeless by design
-(``docs/externals.md``), so they are excluded too. ``unlinked_externals_count``
-reports how many were excluded, so neither kind silently vanishes.
+externals (``_LINKED``, lode-53swt, lode-a76oa): a live edge points at the
+external -- a suppression tombstone (``source='user'`` AND ``status='orphaned'``,
+a user-deleted link) does not count -- or the external is Ask-time
+(``discovered_via='ask'``), which is edgeless by design (``docs/externals.md``).
+Edges from soft-deleted notes still count (soft delete is recoverable). The
+commonest unlinked external is the web leftover that ``backfill.repoint_edges``
+strands when it moves its edges to a minted jira/confluence external; those
+would otherwise inflate the metric lode-oni is judged by.
+``unlinked_externals_count`` reports how many were excluded, so they do not
+silently vanish.
 """
 
 import sqlite3
@@ -29,11 +32,15 @@ from typing import NamedTuple
 
 from lode.externals import parse_tombstone_reason, tombstone_body
 
-_LINKED = "EXISTS (SELECT 1 FROM edges ed WHERE ed.to_id = e.external_id)"
+_LINKED = (
+    "(COALESCE(e.discovered_via = 'ask', 0) OR EXISTS (SELECT 1 FROM edges ed "
+    "WHERE ed.to_id = e.external_id "
+    "AND NOT (ed.source = 'user' AND ed.status = 'orphaned')))"
+)
 
 
 def unlinked_externals_count(conn: sqlite3.Connection) -> int:
-    """Externals no edge points at -- the rows the linked breakdowns exclude."""
+    """Externals with no live edge and not Ask-time -- the rows the breakdowns exclude."""
     (count,) = conn.execute(
         f"SELECT COUNT(*) FROM externals e WHERE NOT {_LINKED}"
     ).fetchone()
