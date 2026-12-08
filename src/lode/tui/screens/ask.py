@@ -28,7 +28,7 @@ never destroyed, so the answer is exactly as it was -- no re-query.
 letting it compete for retrieval rank like every other note. There is no
 separate screen for this -- ``docs/conventions.md``'s one-Screen-per-module
 fiat governs a *class*, and this is the same class, the same pipeline, the
-same gate, and the same grouped/cited rendering, parameterized; a second
+same gate, and the same footnoted rendering, parameterized; a second
 near-identical screen module would just be this one's logic forked in two.
 The zero-arg form (the App-level ``ctrl+l`` binding, via the ``SCREENS["ask"]``
 name-string push in :mod:`lode.tui.app`) is exactly the prior corpus-wide
@@ -60,6 +60,7 @@ from lode.tui.screens.snapshot_viewer import SnapshotViewerScreen
 from lode.tui.screens.version_view import VersionViewScreen
 from lode.tui.services.ask import (
     AskResult,
+    NumberedTarget,
     citation_targets,
     render_ask_result,
     run_ask,
@@ -167,10 +168,9 @@ class AskScreen(Screen[None]):
             Input(id=QUESTION_ID, placeholder=_PLACEHOLDER),
             VerticalScroll(
                 # LodeStatic defaults markup=False: render_ask_result emits
-                # literal bracket groups ("[version <id>, as of <ts>]",
-                # "[withheld] ...") around verbatim user text, and a
-                # markup=True Static -- the stock default -- would silently
-                # eat them.
+                # literal bracket groups ("[1]", "[withheld] ...") around
+                # verbatim user text, and a markup=True Static -- the stock
+                # default -- would silently eat them.
                 LodeStatic(_PLACEHOLDER, id=RESULTS_ID),
                 id="ask-results-pane",
             ),
@@ -330,7 +330,7 @@ class AskScreen(Screen[None]):
         self._citation_idx = 0
         self._update_citation_status()
 
-    def _targets(self) -> list[str]:
+    def _targets(self) -> list[NumberedTarget]:
         """The current answer's navigable citation targets, in rendered order.
 
         Re-derived from :attr:`_result` on demand rather than cached beside
@@ -352,11 +352,9 @@ class AskScreen(Screen[None]):
         if not targets or self._result is None:
             status.update("")
             return
-        identity = self._result.identities[targets[self._citation_idx]]
-        status.update(
-            f"Citation {self._citation_idx + 1}/{len(targets)}: "
-            f"{identity.title}  (Ctrl+J to open)"
-        )
+        target = targets[self._citation_idx]
+        identity = self._result.identities[target.target_id]
+        status.update(f"Citation [{target.n}]: {identity.title}  (Ctrl+J to open)")
 
     def _step_citation(self, delta: int) -> None:
         """Move the focused-citation cursor by ``delta``, wrapping at both ends."""
@@ -389,7 +387,7 @@ class AskScreen(Screen[None]):
         if not targets or self._result is None:
             self.notify("no citation to open", severity="warning")
             return
-        target_id = targets[self._citation_idx]
+        target_id = targets[self._citation_idx].target_id
         identity = self._result.identities[target_id]
         if identity.note_id is not None:
             self.app.push_screen(VersionViewScreen(identity.note_id, target_id))

@@ -33,6 +33,7 @@ from textual.widgets._toast import Toast
 
 from lode.answer import Claim, Support
 from lode.auth import AuthError
+from lode.citations_read import CitationIdentity
 from lode.cited_answer import CitedAnswer
 from lode.egress import WithheldCitation
 from lode.llm_provider import LLMAuthError, LLMProviderError
@@ -53,7 +54,7 @@ from lode.tui.screens.save_as_note_confirm import (
 )
 from lode.tui.screens.snapshot_viewer import SnapshotViewerScreen
 from lode.tui.screens.version_view import VersionViewScreen
-from lode.tui.services.ask import STAGE_RETRIEVING, AskResult, CitationIdentity
+from lode.tui.services.ask import STAGE_RETRIEVING, AskResult
 from lode.versions import save
 
 
@@ -205,8 +206,11 @@ def test_ctrl_a_is_not_bound_app_level_because_text_widgets_swallow_it() -> None
 
 
 def test_asking_a_question_renders_the_cited_claim_with_provenance(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    pin_local_tz: Callable[[str], None],
 ) -> None:
+    pin_local_tz("UTC")
     db_path = tmp_path / "lode.db"
     app = LodeApp(db_path=db_path)
 
@@ -243,8 +247,7 @@ def test_asking_a_question_renders_the_cited_claim_with_provenance(
 
     assert asked_with == ["what did we decide about auth?"]
     assert "We chose OAuth for service auth." in rendered
-    assert "version v1" in rendered
-    assert "as of 2026-06-18T00:00:00.000Z" in rendered
+    assert "[1] version v1 · 2026-06-18" in rendered
     assert '"use OAuth"' in rendered
     assert "[withheld] v9" in rendered
 
@@ -300,7 +303,8 @@ def test_citation_and_withheld_brackets_survive_the_actual_render(
 
     rendered = asyncio.run(_drive())
 
-    assert "[version v1, as of 2026-06-18T00:00:00.000Z]" in rendered
+    assert "service auth.[1]" in rendered
+    assert "[1] version v1 · " in rendered
     assert "[withheld] v9:" in rendered
 
 
@@ -567,6 +571,11 @@ def test_down_then_up_steps_the_citation_status_line_and_wraps(
                     text="claim one",
                     support=[Support(version_id="v1", quoted_span="a")],
                 ),
+                # Unresolvable: footnote [2], skipped by navigation.
+                Claim(
+                    text="claim mid",
+                    support=[Support(version_id="vx", quoted_span="x")],
+                ),
                 Claim(
                     text="claim two",
                     support=[Support(version_id="v2", quoted_span="b")],
@@ -603,9 +612,10 @@ def test_down_then_up_steps_the_citation_status_line_and_wraps(
 
     first, second, third = asyncio.run(_drive())
 
-    assert "1/2" in first and "Note One" in first
-    assert "2/2" in second and "Note Two" in second
-    assert "1/2" in third and "Note One" in third
+    assert "Citation [1]: Note One" in first
+    # The status names the footnote number, not the list position (2).
+    assert "Citation [3]: Note Two" in second
+    assert "Citation [1]: Note One" in third
 
 
 def test_down_still_scrolls_the_answer_pane_when_the_pane_has_focus(
