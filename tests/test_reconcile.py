@@ -154,6 +154,7 @@ def _insert_external_snapshot(
     status: str = "ok",
     is_head: bool = True,
     fetched_at: str | None = None,
+    linked: bool = False,
 ) -> None:
     """Insert an external + one snapshot; point head at it iff ``is_head``.
 
@@ -164,6 +165,9 @@ def _insert_external_snapshot(
     ``fetched_at`` (lode-w0h.6), if given, overrides the schema's ``now()``
     default — used by the ``refresh_stale`` step's tests to seed a snapshot
     that is already past (or well within) the TTL window.
+
+    ``linked`` adds one edge pointing at the external: ``refresh_stale`` skips
+    unlinked, non-Ask externals (lode-xtyl5).
     """
     with conn:
         conn.execute(
@@ -187,23 +191,12 @@ def _insert_external_snapshot(
                 "UPDATE externals SET head_snapshot_id = ? WHERE external_id = ?",
                 (snapshot_id, external_id),
             )
-
-
-def _insert_linked_external_snapshot(
-    conn: sqlite3.Connection, external_id: str = "ext-1", *args: object, **kw: object
-) -> None:
-    """``_insert_external_snapshot`` plus one edge pointing at the external.
-
-    ``refresh_stale`` skips unlinked, non-Ask externals (lode-xtyl5), so its
-    tests seed the external as cited.
-    """
-    _insert_external_snapshot(conn, external_id, *args, **kw)  # type: ignore[arg-type]
-    with conn:
-        conn.execute(
-            "INSERT INTO edges (from_id, to_id, source, status) "
-            "VALUES ('note-1', ?, 'user', 'fresh')",
-            (external_id,),
-        )
+        if linked:
+            conn.execute(
+                "INSERT INTO edges (from_id, to_id, source, status) "
+                "VALUES ('note-1', ?, 'user', 'fresh')",
+                (external_id,),
+            )
 
 
 def _insert_refresh_job(
@@ -543,8 +536,8 @@ def test_embed_gap_reenqueues_when_all_jobs_dead(conn: sqlite3.Connection) -> No
 
 def test_refresh_stale_enqueues_for_external_past_ttl(conn: sqlite3.Connection) -> None:
     """An external whose head snapshot is older than the TTL is re-enqueued."""
-    _insert_linked_external_snapshot(
-        conn, "ext-1", "snap-1", fetched_at=_old_timestamp(7200)
+    _insert_external_snapshot(
+        conn, "ext-1", "snap-1", fetched_at=_old_timestamp(7200), linked=True
     )
     settings = Settings(refresh_ttl_s=3600)
     count = _refresh_stale_step(conn, settings)
@@ -554,8 +547,8 @@ def test_refresh_stale_enqueues_for_external_past_ttl(conn: sqlite3.Connection) 
 
 def test_refresh_stale_skips_external_within_ttl(conn: sqlite3.Connection) -> None:
     """A recently-fetched external (within the TTL) is not swept."""
-    _insert_linked_external_snapshot(
-        conn, "ext-1", "snap-1", fetched_at=_old_timestamp(10)
+    _insert_external_snapshot(
+        conn, "ext-1", "snap-1", fetched_at=_old_timestamp(10), linked=True
     )
     settings = Settings(refresh_ttl_s=3600)
     count = _refresh_stale_step(conn, settings)
@@ -593,12 +586,13 @@ def test_refresh_stale_excludes_tombstone_head(conn: sqlite3.Connection) -> None
     every retry and dead-lettered) — mirrors _embed_gap_step's own tombstone
     exclusion; blindly re-fetching it is not this step's job.
     """
-    _insert_linked_external_snapshot(
+    _insert_external_snapshot(
         conn,
         "ext-1",
         "snap-1",
         status="tombstone",
         fetched_at=_old_timestamp(7200),
+        linked=True,
     )
     settings = Settings(refresh_ttl_s=3600)
     count = _refresh_stale_step(conn, settings)
@@ -608,12 +602,13 @@ def test_refresh_stale_excludes_tombstone_head(conn: sqlite3.Connection) -> None
 
 def test_refresh_stale_excludes_superseded_snapshot(conn: sqlite3.Connection) -> None:
     """Only the current head's age matters — a superseded snapshot is not swept."""
-    _insert_linked_external_snapshot(
+    _insert_external_snapshot(
         conn,
         "ext-1",
         "snap-old",
         is_head=False,
         fetched_at=_old_timestamp(7200),
+        linked=True,
     )
     settings = Settings(refresh_ttl_s=3600)
     count = _refresh_stale_step(conn, settings)
@@ -625,8 +620,8 @@ def test_refresh_stale_no_gap_when_refresh_job_pending(
     conn: sqlite3.Connection,
 ) -> None:
     """A pending refresh job (in-flight or just enqueued) means no gap."""
-    _insert_linked_external_snapshot(
-        conn, "ext-1", "snap-1", fetched_at=_old_timestamp(7200)
+    _insert_external_snapshot(
+        conn, "ext-1", "snap-1", fetched_at=_old_timestamp(7200), linked=True
     )
     _insert_refresh_job(conn, "ext-1", status="pending")
     settings = Settings(refresh_ttl_s=3600)
@@ -639,8 +634,8 @@ def test_refresh_stale_no_gap_when_refresh_job_running(
     conn: sqlite3.Connection,
 ) -> None:
     """A running refresh job means no gap — do not duplicate."""
-    _insert_linked_external_snapshot(
-        conn, "ext-1", "snap-1", fetched_at=_old_timestamp(7200)
+    _insert_external_snapshot(
+        conn, "ext-1", "snap-1", fetched_at=_old_timestamp(7200), linked=True
     )
     _insert_refresh_job(conn, "ext-1", status="running")
     settings = Settings(refresh_ttl_s=3600)
@@ -658,8 +653,8 @@ def test_refresh_stale_no_gap_when_refresh_job_failed(
     (:func:`lode.worker._reset_retryable`), not by re-enqueueing a second row
     here (lode-8a37).
     """
-    _insert_linked_external_snapshot(
-        conn, "ext-1", "snap-1", fetched_at=_old_timestamp(7200)
+    _insert_external_snapshot(
+        conn, "ext-1", "snap-1", fetched_at=_old_timestamp(7200), linked=True
     )
     _insert_refresh_job(conn, "ext-1", status="failed")
     settings = Settings(refresh_ttl_s=3600)
@@ -677,8 +672,8 @@ def test_refresh_stale_reenqueues_when_prior_job_done(
     the external's own age (fetched_at) is the only staleness signal, so a
     done job from the last revalidation cycle must not permanently cover it.
     """
-    _insert_linked_external_snapshot(
-        conn, "ext-1", "snap-1", fetched_at=_old_timestamp(7200)
+    _insert_external_snapshot(
+        conn, "ext-1", "snap-1", fetched_at=_old_timestamp(7200), linked=True
     )
     _insert_refresh_job(conn, "ext-1", status="done")
     settings = Settings(refresh_ttl_s=3600)
@@ -692,8 +687,8 @@ def test_refresh_stale_reenqueues_when_prior_job_dead(
     conn: sqlite3.Connection,
 ) -> None:
     """A dead-lettered refresh job from a past cycle does not block re-enqueue."""
-    _insert_linked_external_snapshot(
-        conn, "ext-1", "snap-1", fetched_at=_old_timestamp(7200)
+    _insert_external_snapshot(
+        conn, "ext-1", "snap-1", fetched_at=_old_timestamp(7200), linked=True
     )
     _insert_refresh_job(conn, "ext-1", status="dead")
     settings = Settings(refresh_ttl_s=3600)
@@ -705,11 +700,11 @@ def test_refresh_stale_reenqueues_when_prior_job_dead(
 
 def test_refresh_stale_multiple_stale_externals(conn: sqlite3.Connection) -> None:
     """Multiple stale externals all get a refresh job enqueued."""
-    _insert_linked_external_snapshot(
-        conn, "ext-1", "snap-1", fetched_at=_old_timestamp(7200)
+    _insert_external_snapshot(
+        conn, "ext-1", "snap-1", fetched_at=_old_timestamp(7200), linked=True
     )
-    _insert_linked_external_snapshot(
-        conn, "ext-2", "snap-2", fetched_at=_old_timestamp(7200)
+    _insert_external_snapshot(
+        conn, "ext-2", "snap-2", fetched_at=_old_timestamp(7200), linked=True
     )
     settings = Settings(refresh_ttl_s=3600)
     count = _refresh_stale_step(conn, settings)
@@ -720,11 +715,11 @@ def test_refresh_stale_multiple_stale_externals(conn: sqlite3.Connection) -> Non
 
 def test_refresh_stale_mixed_stale_and_fresh(conn: sqlite3.Connection) -> None:
     """Only the past-TTL external is in the gap; the fresh one is left alone."""
-    _insert_linked_external_snapshot(
-        conn, "ext-1", "snap-1", fetched_at=_old_timestamp(7200)
+    _insert_external_snapshot(
+        conn, "ext-1", "snap-1", fetched_at=_old_timestamp(7200), linked=True
     )  # stale
-    _insert_linked_external_snapshot(
-        conn, "ext-2", "snap-2", fetched_at=_old_timestamp(10)
+    _insert_external_snapshot(
+        conn, "ext-2", "snap-2", fetched_at=_old_timestamp(10), linked=True
     )  # fresh
     settings = Settings(refresh_ttl_s=3600)
     count = _refresh_stale_step(conn, settings)
@@ -735,8 +730,8 @@ def test_refresh_stale_mixed_stale_and_fresh(conn: sqlite3.Connection) -> None:
 
 def test_refresh_stale_idempotent_repeated_calls(conn: sqlite3.Connection) -> None:
     """Running _refresh_stale_step repeatedly must not duplicate jobs."""
-    _insert_linked_external_snapshot(
-        conn, "ext-1", "snap-1", fetched_at=_old_timestamp(7200)
+    _insert_external_snapshot(
+        conn, "ext-1", "snap-1", fetched_at=_old_timestamp(7200), linked=True
     )
     settings = Settings(refresh_ttl_s=3600)
     _refresh_stale_step(conn, settings)
@@ -749,8 +744,12 @@ def test_refresh_stale_uses_default_settings_when_none_given(
 ) -> None:
     """With no settings arg, the step falls back to Settings()'s default TTL."""
     default_ttl = Settings().refresh_ttl_s
-    _insert_linked_external_snapshot(
-        conn, "ext-1", "snap-1", fetched_at=_old_timestamp(default_ttl + 60)
+    _insert_external_snapshot(
+        conn,
+        "ext-1",
+        "snap-1",
+        fetched_at=_old_timestamp(default_ttl + 60),
+        linked=True,
     )
     count = _refresh_stale_step(conn)
     assert count == 1
@@ -775,8 +774,8 @@ def test_refresh_stale_full_reconcile_enqueues_stale_external(
     would have had to) — this is the actual threading path production code
     now uses too.
     """
-    _insert_linked_external_snapshot(
-        conn, "ext-1", "snap-1", fetched_at=_old_timestamp(7200)
+    _insert_external_snapshot(
+        conn, "ext-1", "snap-1", fetched_at=_old_timestamp(7200), linked=True
     )
     total = reconcile(
         conn,
@@ -803,8 +802,8 @@ def test_reconcile_threads_settings_to_refresh_stale_step(
     # 120s old — well within Settings()'s (much larger) default TTL, but past
     # a short caller-supplied override, so this only shows up as a refresh gap
     # if the override actually reaches the step.
-    _insert_linked_external_snapshot(
-        conn, "ext-1", "snap-1", fetched_at=_old_timestamp(120)
+    _insert_external_snapshot(
+        conn, "ext-1", "snap-1", fetched_at=_old_timestamp(120), linked=True
     )
     assert Settings().refresh_ttl_s > 120  # sanity: default TTL would NOT flag this
     reconcile(conn, settings=Settings(refresh_ttl_s=60))

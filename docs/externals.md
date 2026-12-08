@@ -279,8 +279,8 @@ runs alongside `embed_gap`/`enrich_gap` — at worker startup and every `--loop`
 whose current head snapshot is non-tombstone and older than `refresh_ttl_s`
 ([configuration.md](configuration.md), default 1h), which is either linked (some edge points at
 it) or Ask-time (`discovered_via='ask'`), and which has no `refresh` job already
-`pending`/`running` — an unlinked backfill leftover is never refreshed (`lode-xtyl5`) — and enqueue one via the same `lode.jobs.enqueue_derive_jobs` path every other
-step uses (`ON CONFLICT DO NOTHING` against `idx_jobs_live` — idempotent, safe to run any time or
+`pending`/`running` — an unlinked backfill leftover is never refreshed (`lode-xtyl5`) — and
+enqueue one via the same `lode.jobs.enqueue_derive_jobs` path every other step uses (`ON CONFLICT DO NOTHING` against `idx_jobs_live` — idempotent, safe to run any time or
 frequency). The enqueued job is handled by the *exact same* `lode.drawdown.refresh_external`
 (`lode-w0h.3`) the paste-triggered first draw-down uses — this ticket adds no second fetch path, only
 the staleness check and the enqueue. A changed body re-embeds and re-enriches-if-material exactly as

@@ -535,8 +535,10 @@ def _refresh_stale_step(
     **Unlinked exclusion (lode-xtyl5):** an external no edge points at is
     skipped unless it is an Ask-time external (``discovered_via='ask'``,
     edgeless by design, ``docs/externals.md``). The stranded case is the web
-    leftover ``backfill.repoint_edges`` leaves behind with an ``ok`` head:
-    refreshing it would re-fetch a source nothing cites, every TTL, forever.
+    leftover ``drawdown._repoint_edges`` leaves behind with an ``ok`` head --
+    via ``backfill.repoint_edges`` or a followed redirect in
+    ``drawdown._refresh_web`` -- whose refresh would re-fetch a source nothing
+    cites, every TTL, forever.
 
     **Idempotency:** the ``NOT EXISTS`` guard skips any external with a
     ``pending``/``running``/``failed`` ``refresh`` job already in flight (a
