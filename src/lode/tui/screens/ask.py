@@ -8,19 +8,18 @@ than hallucinating. This screen owns none of that; it only asks a question,
 runs the pipeline off the UI thread, and displays what
 :func:`lode.tui.services.ask.run_ask` / :func:`lode.tui.services.ask.render_ask_result` return.
 
-**Navigate from a cited result to the note it came from (lode-35nu.4).** Once
-an answer renders, Up/Down step a "focused citation" cursor through the
-distinct citation targets in the order they render
-(:func:`lode.tui.services.ask.citation_targets`) -- shown in
-:data:`CITATION_STATUS_ID`'s status line, since the answer itself still
-renders as plain text (:data:`RESULTS_ID`) with no per-citation widget to
-focus. ``Ctrl+J`` (the last formally-safe letter per ``docs/keybindings.md``)
-opens the focused citation's *exact cited version* -- not just the note's
-current head -- via :class:`~lode.tui.screens.version_view.VersionViewScreen`,
-or the cited snapshot via
-:class:`~lode.tui.screens.snapshot_viewer.SnapshotViewerScreen` for an
-external. Escape from either of those pops back to this screen, which was
-never destroyed, so the answer is exactly as it was -- no re-query.
+**Navigate from a cited result to the note it came from (lode-35nu.4, lode-sf7to.2).**
+The answer renders as footnoted prose in :class:`~lode.tui.widgets.ask_results.AskResults`
+(:data:`RESULTS_ID`), which takes focus once an answer with a navigable
+citation renders. The selected citation is highlighted in the prose markers
+and its footnote; Up/Down move it (wrapping, skipping unresolvable
+footnotes), PageUp/PageDown/Home/End scroll, and Tab returns to the question
+field. Enter (or ``Ctrl+J``, the alias that also reaches this screen from the
+question field) opens the selected citation's *exact cited version* via
+:class:`~lode.tui.screens.version_view.VersionViewScreen`, or the cited
+snapshot via :class:`~lode.tui.screens.snapshot_viewer.SnapshotViewerScreen`
+for an external. Escape from either of those pops back to this screen, which
+was never destroyed, so the answer and selection are as they were.
 
 **"Ask about THIS note" (lode-35nu.11.3).** The constructor's optional
 ``note_id`` pins that note as primary Q&A context
@@ -50,32 +49,28 @@ from typing import ClassVar
 from textual import work
 from textual.app import ComposeResult
 from textual.binding import Binding
-from textual.containers import Vertical, VerticalScroll
+from textual.containers import Vertical
 from textual.screen import Screen
 from textual.timer import Timer
 from textual.widgets import Header, Input
 
+from lode.ask_render import RenderedAsk, render_ask_blocks
 from lode.tui.screens.save_as_note_confirm import SaveAsNoteConfirmScreen
 from lode.tui.screens.snapshot_viewer import SnapshotViewerScreen
 from lode.tui.screens.version_view import VersionViewScreen
 from lode.tui.services.ask import (
     AskResult,
-    NumberedTarget,
-    citation_targets,
-    render_ask_result,
     run_ask,
     save_ask_answer_as_note,
 )
 from lode.tui.services.reconcile import Conflict
+from lode.tui.widgets.ask_results import AskResults
 from lode.tui.widgets.lode_footer import LodeFooter
-from lode.tui.widgets.lode_static import LodeStatic
 
 #: The question input's widget id -- read back in tests.
 QUESTION_ID = "ask-question"
 #: The results pane's widget id -- read back in tests.
 RESULTS_ID = "ask-results"
-#: The focused-citation status line's widget id (lode-35nu.4) -- read back in tests.
-CITATION_STATUS_ID = "ask-citation-status"
 
 log = logging.getLogger(__name__)
 
@@ -101,16 +96,11 @@ class AskScreen(Screen[None]):
 
     BINDINGS: ClassVar = [
         Binding("escape", "app.pop_screen", "Back"),
-        # Up/Down step the focused-citation cursor -- hidden from the footer,
-        # like a DataTable's own arrow-key row navigation elsewhere in this
-        # TUI. These are SCREEN-level, so they only fire when the focused
-        # widget doesn't consume the key first. Textual's ``Input`` (the
-        # question field, focused on mount) has no up/down binding, so they
-        # bubble here. The results pane deliberately still wins: it is a
-        # focusable ``VerticalScroll`` whose own up/down bindings scroll the
-        # answer, so tabbing to it keeps scrolling intact and simply parks
-        # the citation cursor -- verified empirically, not assumed. Ctrl+J
-        # is bound to nothing on either, so it reaches this screen from both.
+        # Up/Down step the selected citation -- hidden from the footer, like a
+        # DataTable's own arrow-key row navigation elsewhere in this TUI. The
+        # results widget binds the same keys to these actions while it has
+        # focus; these screen-level ones cover the question field, whose
+        # ``Input`` has no up/down binding. Ctrl+J reaches this screen from both.
         Binding("up", "focus_prev_citation", "Prev citation", show=False),
         Binding("down", "focus_next_citation", "Next citation", show=False),
         # ctrl+j: the one formally-safe letter docs/keybindings.md's letter
@@ -152,11 +142,10 @@ class AskScreen(Screen[None]):
         # answer and the SINGLE source of truth for what is navigable: the
         # target list is re-derived from it on demand by ``_targets`` rather
         # than cached alongside it, so the two can never drift out of sync.
-        # ``_citation_idx`` is which target Up/Down/Ctrl+J currently act on.
+        # The selection itself lives in the results widget.
         self._result: AskResult | None = None
-        self._citation_idx = 0
-        # The last rendered answer text (lode-35nu.11.4) -- exactly what
-        # ``RESULTS_ID`` shows. Kept alongside ``_result`` rather than
+        # The last rendered answer text (lode-35nu.11.4) -- the plain text of
+        # ``RESULTS_ID``, without the selection styling. Kept alongside ``_result`` rather than
         # re-rendered on demand so the confirm-preview and the note body
         # that gets saved are byte-for-byte the same text the user just
         # looked at, not a fresh render that could in principle drift.
@@ -166,17 +155,7 @@ class AskScreen(Screen[None]):
         yield Header()
         yield Vertical(
             Input(id=QUESTION_ID, placeholder=_PLACEHOLDER),
-            VerticalScroll(
-                # LodeStatic defaults markup=False: render_ask_result emits
-                # literal bracket groups ("[1]", "[withheld] ...") around
-                # verbatim user text, and a markup=True Static -- the stock
-                # default -- would silently eat them.
-                LodeStatic(_PLACEHOLDER, id=RESULTS_ID),
-                id="ask-results-pane",
-            ),
-            # Empty until an answer with at least one navigable citation
-            # renders -- see :meth:`_update_citation_status`.
-            LodeStatic("", id=CITATION_STATUS_ID),
+            AskResults(id=RESULTS_ID),
         )
         yield LodeFooter()
 
@@ -186,6 +165,7 @@ class AskScreen(Screen[None]):
             # sub_title -- selectable/copyable, no width budget to protect
             # here the way Browse's abbreviated Id column has.
             self.sub_title = f"about this note ({self._note_id})"
+        self.query_one(f"#{RESULTS_ID}", AskResults).show_message(_PLACEHOLDER)
         self.query_one(f"#{QUESTION_ID}", Input).focus()
 
     def on_input_submitted(self, event: Input.Submitted) -> None:
@@ -198,12 +178,10 @@ class AskScreen(Screen[None]):
         # worker's thread is slow to start.
         self._ask_generation += 1
         self._start_spinner()
-        # A new question invalidates the previous answer's citations --
-        # clear the focused-citation cursor now rather than leaving Ctrl+J
-        # briefly reachable against a stale target while the spinner runs.
+        # A new question invalidates the previous answer's citations -- drop
+        # them now rather than leaving Enter/Ctrl+J briefly reachable against
+        # a stale target while the spinner runs.
         self._result = None
-        self._citation_idx = 0
-        self._update_citation_status()
         self._ask(question, self._ask_generation)
 
     @work(thread=True, exclusive=True)
@@ -235,7 +213,7 @@ class AskScreen(Screen[None]):
                 on_stage=_on_stage,
                 pinned_note_id=self._note_id,
             )
-            rendered = render_ask_result(
+            rendered = render_ask_blocks(
                 result, context_chars=app.settings.ask_context_chars
             )
         except Exception as err:
@@ -291,8 +269,8 @@ class AskScreen(Screen[None]):
 
     def _render_spinner(self) -> None:
         frame = _SPINNER_FRAMES[self._spinner_frame]
-        results = self.query_one(f"#{RESULTS_ID}", LodeStatic)
-        results.update(f"{frame} {self._stage}" if self._stage else frame)
+        results = self.query_one(f"#{RESULTS_ID}", AskResults)
+        results.show_message(f"{frame} {self._stage}" if self._stage else frame)
 
     def _fail(self, generation: int, message: str) -> None:
         """Reset the pane and toast ``message`` for ``generation``. Main thread only.
@@ -305,75 +283,47 @@ class AskScreen(Screen[None]):
         """
         if self._is_stale(generation):
             return
-        self._finish(generation, _PLACEHOLDER, None)
+        self._finish(generation, None, None)
         self.notify(message, severity="error", markup=False)
 
-    def _finish(self, generation: int, text: str, result: AskResult | None) -> None:
+    def _finish(
+        self, generation: int, rendered: RenderedAsk | None, result: AskResult | None
+    ) -> None:
         """Stop the spinner and show the final result for ``generation``. Main thread only.
 
         Dropped (spinner left running for whichever worker *is* current) if
         a newer question has since superseded this one -- the late-write
-        guard. ``result`` is ``None`` on the error path (nothing to navigate)
-        and on an abstained answer's own citation set is simply empty --
-        either way :meth:`_update_citation_status` clears the status line
-        rather than special-casing them here.
+        guard. ``rendered`` and ``result`` are ``None`` on the error path
+        (placeholder, nothing to navigate). Focus moves to the results widget
+        only when the answer has something to select, so an abstention leaves
+        the question field ready for the next question.
         """
         if self._is_stale(generation):
             return
         if self._spinner_timer is not None:
             self._spinner_timer.stop()
             self._spinner_timer = None
-        results = self.query_one(f"#{RESULTS_ID}", LodeStatic)
-        results.update(text)
+        results = self.query_one(f"#{RESULTS_ID}", AskResults)
         self._result = result
-        self._rendered_text = text
-        self._citation_idx = 0
-        self._update_citation_status()
-
-    def _targets(self) -> list[NumberedTarget]:
-        """The current answer's navigable citation targets, in rendered order.
-
-        Re-derived from :attr:`_result` on demand rather than cached beside
-        it, so there is no second field to keep in sync (and no way for the
-        two to drift). Cheap: a pure in-memory walk of one already-resolved
-        answer's handful of citations, no I/O.
-        """
-        return citation_targets(self._result) if self._result is not None else []
-
-    def _update_citation_status(self) -> None:
-        """Refresh :data:`CITATION_STATUS_ID` for the current focused-citation cursor.
-
-        Empty when there is nothing navigable -- no answer yet, an
-        abstention, or an answer whose citations all failed to resolve an
-        identity (see :func:`~lode.tui.services.ask.citation_targets`).
-        """
-        status = self.query_one(f"#{CITATION_STATUS_ID}", LodeStatic)
-        targets = self._targets()
-        if not targets or self._result is None:
-            status.update("")
+        if rendered is None:
+            self._rendered_text = _PLACEHOLDER
+            results.show_message(_PLACEHOLDER)
             return
-        target = targets[self._citation_idx]
-        identity = self._result.identities[target.target_id]
-        status.update(f"Citation [{target.n}]: {identity.title}  (Ctrl+J to open)")
-
-    def _step_citation(self, delta: int) -> None:
-        """Move the focused-citation cursor by ``delta``, wrapping at both ends."""
-        targets = self._targets()
-        if not targets:
-            return
-        self._citation_idx = (self._citation_idx + delta) % len(targets)
-        self._update_citation_status()
+        self._rendered_text = rendered.text
+        results.show_answer(rendered)
+        if results.selected is not None:
+            results.focus()
 
     def action_focus_prev_citation(self) -> None:
-        """Up: move the focused-citation cursor to the previous citation, wrapping."""
-        self._step_citation(-1)
+        """Up: select the previous navigable citation, wrapping."""
+        self.query_one(f"#{RESULTS_ID}", AskResults).step(-1)
 
     def action_focus_next_citation(self) -> None:
-        """Down: move the focused-citation cursor to the next citation, wrapping."""
-        self._step_citation(1)
+        """Down: select the next navigable citation, wrapping."""
+        self.query_one(f"#{RESULTS_ID}", AskResults).step(1)
 
     def action_open_citation(self) -> None:
-        """Ctrl+J: open the focused citation's exact cited version/snapshot.
+        """Enter / Ctrl+J: open the selected citation's exact cited version/snapshot.
 
         Pushes :class:`~lode.tui.screens.version_view.VersionViewScreen` keyed to the
         cited ``version_id`` (not the note's current head) for a note citation, or
@@ -383,11 +333,11 @@ class AskScreen(Screen[None]):
         re-queried. A no-op (with a notification) when there is nothing navigable, e.g.
         no question has been asked yet or the answer abstained.
         """
-        targets = self._targets()
-        if not targets or self._result is None:
+        selected = self.query_one(f"#{RESULTS_ID}", AskResults).selected
+        if selected is None or self._result is None:
             self.notify("no citation to open", severity="warning")
             return
-        target_id = targets[self._citation_idx].target_id
+        target_id = selected.target_id
         identity = self._result.identities[target_id]
         if identity.note_id is not None:
             self.app.push_screen(VersionViewScreen(identity.note_id, target_id))

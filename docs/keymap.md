@@ -119,9 +119,12 @@ Each screen also has its own keys, active only while that screen is showing. A k
 | Key | Action |
 |---|---|
 | `escape` | Back |
-| `up` | Move the focused-citation cursor to the previous citation |
-| `down` | Move the focused-citation cursor to the next citation |
-| `ctrl+j` | Open the focused citation's cited version/snapshot |
+| `up` | Select the previous citation (highlighted in the prose and its footnote) |
+| `down` | Select the next citation |
+| `enter` | Open the selected citation's cited version/snapshot (while the answer has focus) |
+| `ctrl+j` | Same as `enter`; also works from the question field |
+| `pageup` / `pagedown` / `home` / `end` | Scroll the answer |
+| `tab` | Move focus back to the question field |
 | `ctrl+s` | Save the current answer as a new note |
 
 ### Config
