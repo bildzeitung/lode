@@ -120,7 +120,9 @@ staleness scanning and re-embedding like any other.
 Two qualifications keep that from being a silent corpus mutation:
 
 - **`discovered_via = 'ask'`** is recorded on the `externals` row, so Browse can filter and the
-  origin of a row is never a mystery. It is a provenance marker only — nothing branches on it.
+  origin of a row is never a mystery. The one thing that branches on it is the
+  [refresh sweep](#refresh-policy-ttl-based-revalidation-decided-for-web-lode-w0h6), which keeps
+  refreshing an Ask-time external even though no edge points at it (`lode-xtyl5`).
 - **No note→external edge is created.** Asking a question is not an assertion that the answer's
   sources belong to any note, so nothing links these rows into the [graph](#edges-explicit-vs-inferred).
   They are reachable and retrievable; they are not claimed by a note.
@@ -274,11 +276,10 @@ out of this ticket's "staleness detection + scheduling only, no second fetch pat
 **The policy: ride the reconciliation scan.** `lode.reconcile`'s `refresh_stale` step (`lode-w0h.6`)
 runs alongside `embed_gap`/`enrich_gap` — at worker startup and every `--loop`/`--wait` poll tick
 (`docs/storage.md` "Reconciliation scan on startup + periodically"). Each pass: find every external
-whose current head snapshot is non-tombstone and older than `refresh_ttl_s`, and which is
-either linked (some edge points at it) or Ask-time (`discovered_via='ask'`) — an unlinked
-backfill leftover is never refreshed (`lode-xtyl5`) —
-([configuration.md](configuration.md), default 1h) with no `refresh` job already
-`pending`/`running`, and enqueue one via the same `lode.jobs.enqueue_derive_jobs` path every other
+whose current head snapshot is non-tombstone and older than `refresh_ttl_s`
+([configuration.md](configuration.md), default 1h), which is either linked (some edge points at
+it) or Ask-time (`discovered_via='ask'`), and which has no `refresh` job already
+`pending`/`running` — an unlinked backfill leftover is never refreshed (`lode-xtyl5`) — and enqueue one via the same `lode.jobs.enqueue_derive_jobs` path every other
 step uses (`ON CONFLICT DO NOTHING` against `idx_jobs_live` — idempotent, safe to run any time or
 frequency). The enqueued job is handled by the *exact same* `lode.drawdown.refresh_external`
 (`lode-w0h.3`) the paste-triggered first draw-down uses — this ticket adds no second fetch path, only
