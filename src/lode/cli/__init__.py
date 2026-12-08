@@ -808,11 +808,6 @@ del _name
 # (unlike the call-through-the-package names documented in this module's own
 # docstring, which are never imported anywhere -- every INTERNAL call site
 # reaches them via `cli.<name>` instead).
-from lode.cli.ask import (  # noqa: F401
-    _ABSTAIN_LINE,
-    _format_citation,
-    _format_cited_answer,
-)
 from lode.cli.models import _FASTEMBED_EXHAUSTED_SOURCES, _warm  # noqa: F401
 from lode.cli.status import (  # noqa: F401
     EgressPurpose,

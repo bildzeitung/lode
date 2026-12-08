@@ -465,8 +465,8 @@ class Settings(BaseModel):
         80,
         Kind.RUNTIME,
         "Characters of a cited note/external body shown before and after a "
-        "citation's quoted_span in the ask screen's grouped-by-note view "
-        "(lode-35nu.3).",
+        "citation's quoted_span under each footnote of an ask result, in the "
+        "TUI ask screen and `lode ask` (lode-35nu.3).",
         ge=0,
     )
 

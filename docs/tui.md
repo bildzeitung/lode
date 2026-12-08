@@ -495,7 +495,7 @@ a previous open.
 
 ## Ask output: prose with footnotes (`lode-sf7to.1`)
 
-The ask result, the Ctrl+S save-as-note body and (once `lode-sf7to.3` lands) `lode ask` share one text
+The ask result, the Ctrl+S save-as-note body and `lode ask` (`lode-sf7to.3`) share one text
 format, rendered by `lode.ask_render` (no `lode.tui` import):
 
 - One prose paragraph: the surviving claims in claim order joined by a space, each followed

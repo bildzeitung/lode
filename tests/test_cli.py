@@ -53,8 +53,10 @@ from typer.testing import CliRunner
 
 from lode import __version__, cli, config, retrieval
 from lode.answer import Claim, Support
+from lode.ask_render import ABSTAIN_LINE, AskResult, render_ask_result
 from lode.auth import AuthError
 from lode.branding import TAGLINE
+from lode.citations_read import resolve_citations
 from lode.cited_answer import CitedAnswer
 from lode.cli import app
 from lode.config import Settings, load_settings
@@ -5215,6 +5217,30 @@ def _mock_qa(monkeypatch: pytest.MonkeyPatch, claims: list[Claim]) -> _FakeClien
     return client
 
 
+def _expected_ask_output(
+    db_path: Path,
+    claims: list[Claim],
+    withheld: tuple[WithheldCitation, ...] = (),
+) -> str:
+    """The shared renderer's text for ``claims``, via ``ask``'s own resolve path."""
+    conn = init_db(db_path)
+    try:
+        supports = [s for c in claims for s in c.support]
+        as_of, identities, bodies = resolve_citations(conn, supports)
+    finally:
+        conn.close()
+    answer = CitedAnswer(claims=tuple(claims), withheld_citations=withheld)
+    return render_ask_result(
+        AskResult(answer, as_of, identities, bodies),
+        context_chars=load_settings().ask_context_chars,
+    )
+
+
+def _local_date_of(stamp: str) -> str:
+    """Local ``YYYY-MM-DD`` of a stored UTC stamp, without lode's own parser."""
+    return datetime.fromisoformat(stamp).astimezone().strftime("%Y-%m-%d")
+
+
 class _ConstantEmbedder:
     """Offline stand-in for the embedder: every text maps to one fixed direction.
 
@@ -5306,15 +5332,13 @@ def test_ask_retrieves_and_renders_a_cited_claim(
     # The model's claim cites v1 with a span verbatim in the body, and its payload
     # lies inside that span (extractive coupling), so it survives the faithfulness
     # gate and renders with its citation.
-    client = _mock_qa(
-        monkeypatch,
-        [
-            Claim(
-                text="use OAuth",
-                support=[Support(version_id="v1", quoted_span="use OAuth")],
-            )
-        ],
-    )
+    claims = [
+        Claim(
+            text="use OAuth",
+            support=[Support(version_id="v1", quoted_span="use OAuth")],
+        )
+    ]
+    client = _mock_qa(monkeypatch, claims)
 
     conn = init_db(db_path)
     try:
@@ -5329,10 +5353,14 @@ def test_ask_retrieves_and_renders_a_cited_claim(
     )
 
     assert result.exit_code == 0
-    assert "use OAuth" in result.stdout
-    assert "version_id v1" in result.stdout
-    assert f"as of {created}" in result.stdout
-    assert '"use OAuth"' in result.stdout
+    # Output is exactly the shared renderer's text for the same answer, built
+    # from the same resolve_citations + settings path the command uses.
+    assert result.stdout == _expected_ask_output(db_path, claims) + "\n"
+    # Independent of the renderer: the footnote carries the note's title and the
+    # local date of the cited version's write time.
+    assert f"[1] {body} · {_local_date_of(created)}" in result.stdout
+    assert "use OAuth[1]" in result.stdout
+    assert "»use OAuth«" in result.stdout
     # Retrieval actually fed the cited context to the Q&A send (v1's body reached it).
     (call,) = client.messages.calls
     assert "OAuth" in call["messages"][0]["content"]
@@ -5367,26 +5395,24 @@ def test_ask_renders_as_of_fetched_at_for_a_cited_external(
     _offline_embedder(monkeypatch)
     # The model's claim cites the snapshot with a span verbatim in its body, so it
     # survives the faithfulness gate and renders with its citation.
-    _mock_qa(
-        monkeypatch,
-        [
-            Claim(
-                text="ticket is open",
-                support=[
-                    Support(
-                        snapshot_id=ingested.snapshot_id, quoted_span="ticket is open"
-                    )
-                ],
-            )
-        ],
-    )
+    claims = [
+        Claim(
+            text="ticket is open",
+            support=[
+                Support(snapshot_id=ingested.snapshot_id, quoted_span="ticket is open")
+            ],
+        )
+    ]
+    _mock_qa(monkeypatch, claims)
 
     result = runner.invoke(app, ["ask", "is the ticket open?", "--db", str(db_path)])
 
     assert result.exit_code == 0
-    assert "ticket is open" in result.stdout
-    assert f"snapshot_id {ingested.snapshot_id}" in result.stdout
-    assert f"as of {fetched_at}" in result.stdout
+    assert result.stdout == _expected_ask_output(db_path, claims) + "\n"
+    # Independent of the renderer: the footnote is dated by the snapshot's fetch.
+    assert f" · {_local_date_of(fetched_at)}\n" in result.stdout
+    assert "date unknown" not in result.stdout
+    assert "ticket is open[1]" in result.stdout
 
 
 @pytest.mark.slow
@@ -5403,7 +5429,7 @@ def test_ask_abstains_when_no_claim_survives(
     result = runner.invoke(app, ["ask", "what about auth?", "--db", str(db_path)])
 
     assert result.exit_code == 0
-    assert cli._ABSTAIN_LINE in result.stdout
+    assert ABSTAIN_LINE in result.stdout
 
 
 def test_ask_out_of_corpus_question_abstains(
@@ -5417,7 +5443,7 @@ def test_ask_out_of_corpus_question_abstains(
     result = runner.invoke(app, ["ask", "anything at all?", "--db", str(db_path)])
 
     assert result.exit_code == 0
-    assert cli._ABSTAIN_LINE in result.stdout
+    assert ABSTAIN_LINE in result.stdout
 
 
 def test_ask_exits_nonzero_with_actionable_message_on_llm_provider_error(
@@ -5813,7 +5839,7 @@ def test_ask_cli_threads_settings_to_gate(
     )
     strict = runner.invoke(app, ["ask", question, "--db", str(db_path)])
     assert strict.exit_code == 0
-    assert cli._ABSTAIN_LINE in strict.stdout
+    assert ABSTAIN_LINE in strict.stdout
 
     # Lax threshold (0.4 < 0.5): same claim, same scorer, the gate survives it.
     monkeypatch.setattr(
@@ -5824,58 +5850,25 @@ def test_ask_cli_threads_settings_to_gate(
     assert "rerank is on" in lax.stdout
 
 
-def test_format_cited_answer_renders_claim_with_citation() -> None:
-    answer = CitedAnswer(
-        claims=(
-            Claim(
-                text="lode is append-only.",
-                support=[Support(version_id="v9", quoted_span="append-only")],
-            ),
-        ),
-        withheld_citations=(),
+def test_ask_renders_withheld_with_the_shared_heading_even_on_abstention(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    db_path = tmp_path / "lode.db"
+    init_db(db_path).close()
+    _offline_embedder(monkeypatch)
+    withheld = (WithheldCitation("v-secret"),)
+    monkeypatch.setattr(
+        "lode.cited_answer.ask",
+        lambda *a, **k: CitedAnswer(claims=(), withheld_citations=withheld),
     )
 
-    lines = cli._format_cited_answer(answer, {"v9": "2026-06-18T00:00:00.000Z"})
+    result = runner.invoke(app, ["ask", "anything?", "--db", str(db_path)])
 
-    assert lines[0] == "lode is append-only."
-    assert "version_id v9" in lines[1]
-    assert "as of 2026-06-18T00:00:00.000Z" in lines[1]
-    assert '"append-only"' in lines[1]
-
-
-def test_format_cited_answer_renders_snapshot_citation_with_fetched_at() -> None:
-    """Acceptance (lode-w0h.4): an external citation's line carries its fetched_at."""
-    answer = CitedAnswer(
-        claims=(
-            Claim(
-                text="rotate the certs.",
-                support=[Support(snapshot_id="s3", quoted_span="rotate the certs")],
-            ),
-        ),
-        withheld_citations=(),
-    )
-
-    lines = cli._format_cited_answer(answer, {"s3": "2026-06-01T00:00:00.000Z"})
-
-    assert "snapshot_id s3" in lines[1]
-    assert "as of 2026-06-01T00:00:00.000Z" in lines[1]
-
-
-def test_format_citation_marks_an_unresolved_target_as_of_unknown() -> None:
-    """Practically unreachable (the gate already verified the body exists), but
-    rendered honestly rather than assumed away — mirrors ``lode.tui.services.ask``."""
-    line = cli._format_citation(Support(version_id="missing", quoted_span="x"), None)
-
-    assert "as of unknown" in line
-
-
-def test_format_cited_answer_surfaces_withheld_even_on_abstention() -> None:
-    answer = CitedAnswer(claims=(), withheld_citations=(WithheldCitation("v-secret"),))
-
-    lines = cli._format_cited_answer(answer, {})
-
-    assert lines[0] == cli._ABSTAIN_LINE
-    assert any("v-secret" in line and "withheld" in line for line in lines)
+    assert result.exit_code == 0
+    assert result.stdout == _expected_ask_output(db_path, [], withheld) + "\n"
+    assert ABSTAIN_LINE in result.stdout
+    assert "Withheld from cloud synthesis (present locally):" in result.stdout
+    assert "[withheld] v-secret" in result.stdout
 
 
 # --- lode config (resolved paths read-out, lode-ftc) ------------------------

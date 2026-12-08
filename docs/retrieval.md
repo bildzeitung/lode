@@ -164,8 +164,9 @@ answer = [
 > verify-don't-trust, the same principle the faithfulness gate below exists to enforce — a model
 > asserting its own reliability is exactly the kind of claim the gate refuses to take on trust, so
 > asking the model to grade itself reintroduces inside the schema the trust the gate removes
-> downstream. Claim **grouping** is not requested from the model either; it is
-> derived app-side from resolved note identity (lode-35nu.1) instead. The schema above —
+> downstream. Nothing about grouping or citation structure is asked of the
+> model either: claim numbering and footnoting are derived app-side from the cited targets
+> (`[n]` markers + footnotes, `lode.ask_render`). The schema above —
 > claim text plus pinned, verbatim evidence — is deliberately the full extent of what the model is
 > asked to assert.
 

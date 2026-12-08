@@ -40,8 +40,8 @@ See [Paths & locations](#paths--locations) below for where `config.toml` lives a
 | Related-notes result count | `5` | Max related past notes shown per pass. |
 | Related-notes minimum draft length | `20` chars | Below this (stripped) length, no pass runs at all — no DB connection opened. |
 
-<a id="tui--ask-screen-citation-rendering"></a>
-## TUI — ask screen citation rendering
+<a id="ask-citation-rendering--tui-and-lode-ask"></a>
+## Ask citation rendering — TUI and `lode ask`
 
 | Setting | Default | Notes |
 |---|---|---|
