@@ -247,8 +247,7 @@ footer entry would otherwise have to spell out.
 | `AskScreen` | `screens/ask.py` | `escape` | Back | — |
 | | | `up` | Select the previous citation (`show=False` — hidden the same way `BrowseScreen`'s own arrow-key row navigation is; the highlight in the answer shows the current one) | |
 | | | `down` | Select the next citation (`show=False`, same reasoning) | |
-| | | `enter` | Open the selected citation's cited version/snapshot — bound on the results widget (`AskResults`), so only while it has focus; the question field's Enter still asks (`lode-sf7to.2`) | |
-| | | `ctrl+j` | Same as `enter`, from either widget (`lode-35nu.4`) | |
+| | | `ctrl+j` | Open the selected citation's cited version/snapshot, from either widget; `AskResults` also binds `enter` to it (widget-level, so not a row here) (`lode-35nu.4`, `lode-sf7to.2`) | |
 | | | `ctrl+s` | Save the current answer as a new note (`lode-35nu.11.4`, per-note ask only) | |
 | `ConfigScreen` | `screens/config.py` | `escape` | Back | — |
 | `ReconcileScreen` | `screens/reconcile.py` | `r` | Re-apply | read-only diff |
