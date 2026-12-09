@@ -6,7 +6,6 @@ import typer
 
 from lode import cli
 from lode.auth import AuthError
-from lode.citations_read import resolve_citations
 from lode.cli import _abort_on_provider_error, _DbOption, _open_db, app
 from lode.config import default_db_path, lance_dir
 from lode.llm_provider import LLMProviderError
@@ -39,38 +38,26 @@ def ask(
     no_egress material that matched is surfaced as "present, withheld from
     cloud synthesis" rather than silently dropped.
     """
-    # Imported here, not at module scope: the retrieval/Q&A stack (cited_answer and
-    # the lode.retrieval it imports) and the answer renderer are needed only by ask,
-    # and lode.cli imports this module to register the command -- so at module scope
-    # every command, the instant capture path (``add``) included, would pay for them
-    # at startup.
-    from lode import cited_answer
-    from lode.ask_render import AskResult, render_ask_result
-    from lode.retrieval import _retrieve
+    # Imported here, not at module scope: the ask pipeline (lode.ask_pipeline, which
+    # loads citations_read and defers the retrieval/Q&A stack in turn) and the answer
+    # renderer are needed only by ask, and lode.cli imports this module to register
+    # the command -- so at module scope every command, the instant capture path
+    # (``add``) included, would pay for them at startup.
+    from lode.ask_pipeline import run_cited_ask
+    from lode.ask_render import render_ask_result
 
     db_path = db or default_db_path()
-    # Resolve settings once so gate-tuning knobs (entailment_threshold, etc.) come
-    # from a single configured object, not from per-call Settings() defaults buried
-    # inside _retrieve and cited_answer.ask. _resolve_settings() (not bare
-    # Settings()) so a config-file override actually reaches the pipeline.
+    # _resolve_settings() (not bare Settings()) so a config-file override actually
+    # reaches the pipeline.
     settings = cli._resolve_settings()
     conn = _open_db(db_path)
     try:
-        context = _retrieve(
-            conn, question, lance_dir=lance_dir(db_path), settings=settings
-        )
-        answer = cited_answer.ask(
-            conn, question, context, think_harder=think_harder, settings=settings
-        )
-        # Resolve each surviving citation's as-of provenance, identity and body
-        # while conn is still open (docs/externals.md "Every AI claim from an
-        # external must cite 'as of fetched_at'"); the same
-        # :func:`lode.citations_read.resolve_citations` pass the TUI's ask screen
-        # uses (lode-kuc7), rendered by the shared lode.ask_render.
-        supports = [support for claim in answer.claims for support in claim.support]
-        as_of, identities, bodies = resolve_citations(conn, supports)
-        result = AskResult(
-            answer=answer, as_of=as_of, identities=identities, bodies=bodies
+        result = run_cited_ask(
+            conn,
+            question,
+            lance_dir=lance_dir(db_path),
+            settings=settings,
+            think_harder=think_harder,
         )
     except (AuthError, LLMProviderError) as err:
         # `ask` is one-shot with no retry machinery, so every provider failure

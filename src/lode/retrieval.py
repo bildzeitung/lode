@@ -44,8 +44,9 @@ pipeline is the embedder's concern, distinct from the search node), so
 landed :meth:`VectorStore.search` signature and keeping the search legs model-free.
 
 Alongside those primitives this module also owns the **composed** pipeline that
-runs them end to end, :func:`_retrieve` (lode-z3es) — the single entry point both
-``lode ask`` and the TUI's ask screen call. It is the one place the embedder is
+runs them end to end, :func:`_retrieve` (lode-z3es) — the single entry point the
+shared ask pipeline (:func:`lode.ask_pipeline.run_cited_ask`, behind both ``lode ask``
+and the TUI's ask screen) calls. It is the one place the embedder is
 defaulted, so the search legs above stay model-free while the composition does not.
 """
 
@@ -955,8 +956,8 @@ def _retrieve(
     """Build the trust-ranked Q&A context for ``question`` — the full read pipeline (E4).
 
     The composed pipeline over this module's own primitives, and the single entry
-    point both ``lode ask`` (:mod:`lode.cli.ask`) and the TUI's ask screen
-    (:mod:`lode.tui.services.ask`) call to assemble a Q&A context.
+    point the shared ask pipeline (:func:`lode.ask_pipeline.run_cited_ask`, behind
+    both ``lode ask`` and the TUI's ask screen) calls to assemble a Q&A context.
 
     The full read side (``docs/retrieval.md`` "The v1 retrieval pipeline"): lexical
     search (FTS5/BM25, heads only) and the dense leg (cosine ANN over the LanceDB
